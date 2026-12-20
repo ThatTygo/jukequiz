@@ -1,0 +1,44 @@
+{
+  "title": "Demo-quiz",
+  "rounds": [
+    { "type": "title_artist", "title": "Wie en wat?", "questions": [
+      { "type": "title_artist", "songs": [{ "uri": "spotify:track:7tFiyTwD0nx5a1eklYtX2J", "title": "Bohemian Rhapsody - Remastered 2011", "artists": ["Queen"], "year": 1975, "startMs": 60000, "durationMs": 15000 }] }
+    ]},
+    { "type": "year_exact", "title": "Welk jaar?", "questions": [
+      { "type": "year_exact", "songs": [{ "uri": "spotify:track:2WfaOiMkCvy7F5fcp2zZ8L", "title": "Take On Me", "artists": ["a-ha"], "year": 1985, "startMs": 30000, "durationMs": 15000 }] }
+    ]},
+    { "type": "year_decade", "title": "Welk decennium?", "questions": [
+      { "type": "year_decade", "options": [1970, 1980, 1990, 2000], "songs": [{ "uri": "spotify:track:5ChkMS8OtdzJeqyybCc9R5", "title": "Billie Jean", "artists": ["Michael Jackson"], "year": 1982, "startMs": 30000, "durationMs": 15000 }] }
+    ]},
+    { "type": "year_order", "title": "Oud of nieuw?", "questions": [
+      { "type": "year_order", "songs": [
+        { "uri": "spotify:track:2WfaOiMkCvy7F5fcp2zZ8L", "title": "Take On Me", "artists": ["a-ha"], "year": 1985, "startMs": 30000, "durationMs": 8000 },
+        { "uri": "spotify:track:7tFiyTwD0nx5a1eklYtX2J", "title": "Bohemian Rhapsody", "artists": ["Queen"], "year": 1975, "startMs": 60000, "durationMs": 8000 },
+        { "uri": "spotify:track:5ChkMS8OtdzJeqyybCc9R5", "title": "Billie Jean", "artists": ["Michael Jackson"], "year": 1982, "startMs": 30000, "durationMs": 8000 }
+      ]}
+    ]},
+    { "type": "timeline", "title": "Tijdlijn", "startCards": [
+        { "title": "Billie Jean", "artists": ["Michael Jackson"], "year": 1982, "startMs": 0, "durationMs": 0 }
+      ], "questions": [
+      { "type": "timeline", "songs": [{ "uri": "spotify:track:7tFiyTwD0nx5a1eklYtX2J", "title": "Bohemian Rhapsody", "artists": ["Queen"], "year": 1975, "startMs": 60000, "durationMs": 15000 }] },
+      { "type": "timeline", "songs": [{ "uri": "spotify:track:2WfaOiMkCvy7F5fcp2zZ8L", "title": "Take On Me", "artists": ["a-ha"], "year": 1985, "startMs": 30000, "durationMs": 15000 }] }
+    ]},
+    { "type": "lyrics_finish", "title": "Finish the lyrics", "questions": [
+      { "type": "lyrics_finish", "answer": "Is this just fantasy?", "songs": [{ "uri": "spotify:track:7tFiyTwD0nx5a1eklYtX2J", "title": "Bohemian Rhapsody", "artists": ["Queen"], "year": 1975, "startMs": 0, "durationMs": 3500 }] }
+    ]},
+    { "type": "rebus", "title": "Rebus", "questions": [
+      { "type": "rebus", "variant": "emoji", "puzzle": ["🎩", "⬅️", "1️⃣"], "songs": [{ "uri": "spotify:track:2WfaOiMkCvy7F5fcp2zZ8L", "title": "Take On Me", "artists": ["a-ha"], "year": 1985, "startMs": 30000, "durationMs": 15000 }] },
+      { "type": "rebus", "variant": "missing", "puzzle": ["BLL JN"], "songs": [{ "uri": "spotify:track:5ChkMS8OtdzJeqyybCc9R5", "title": "Billie Jean", "artists": ["Michael Jackson"], "year": 1982, "startMs": 30000, "durationMs": 15000 }] }
+    ]},
+    { "type": "translated", "title": "Vertaald", "questions": [
+      { "type": "translated", "variant": "literal", "lines": ["Is dit het echte leven?", "Is dit gewoon fantasie?", "Gevangen in een aardverschuiving", "Geen ontsnapping aan de werkelijkheid"], "songs": [{ "uri": "spotify:track:7tFiyTwD0nx5a1eklYtX2J", "title": "Bohemian Rhapsody", "artists": ["Queen"], "year": 1975, "startMs": 0, "durationMs": 15000 }] }
+    ]},
+    { "type": "medley", "title": "Medley", "questions": [
+      { "type": "medley", "songs": [
+        { "uri": "spotify:track:2WfaOiMkCvy7F5fcp2zZ8L", "title": "Take On Me", "artists": ["a-ha"], "year": 1985, "startMs": 30000, "durationMs": 7000 },
+        { "uri": "spotify:track:5ChkMS8OtdzJeqyybCc9R5", "title": "Billie Jean", "artists": ["Michael Jackson"], "year": 1982, "startMs": 30000, "durationMs": 7000 },
+        { "uri": "spotify:track:7tFiyTwD0nx5a1eklYtX2J", "title": "Bohemian Rhapsody", "artists": ["Queen"], "year": 1975, "startMs": 60000, "durationMs": 7000 }
+      ]}
+    ]}
+  ]
+}

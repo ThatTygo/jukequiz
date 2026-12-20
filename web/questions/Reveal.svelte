@@ -1,0 +1,42 @@
+<script lang="ts">
+  import type { Question, Song } from '../../shared/types.ts';
+  import { artists, letter } from '../format.ts';
+  import { sortByYear } from '../../server/scoring.ts';
+
+  let { q, big = false }: { q: Question; big?: boolean } = $props();
+  const list: Song[] = $derived(q.type === 'year_order' ? sortByYear(q.songs) : q.songs);
+</script>
+
+<div class={['reveal', { big }]}>
+  {#if q.type === 'lyrics_finish'}
+    <p class="line pop">“{q.answer}”</p>
+  {/if}
+  {#if q.type === 'parody' && q.play}
+    <p class="muted">Parodie: {q.play.title} – {artists(q.play)} · origineel:</p>
+  {/if}
+  <div class="songs">
+    {#each list as s, i (i)}
+      <div class="song pop" style="animation-delay:{i * 0.2}s">
+        {#if s.cover}<img class="cover" src={s.cover} alt="" width={big ? 140 : 56} height={big ? 140 : 56} />{/if}
+        <div>
+          {#if q.type === 'year_order'}<span class="tag">{letter(q.songs.indexOf(s))}</span>{/if}
+          {#if q.type === 'medley'}<span class="tag">{i + 1}</span>{/if}
+          <div class="title">{s.title}</div>
+          <div class="muted">{artists(s)}</div>
+          <div class="year">{s.year}</div>
+        </div>
+      </div>
+    {/each}
+  </div>
+</div>
+
+<style>
+  .songs { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+  .song { display: flex; gap: 0.8rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0.6rem 1rem 0.6rem 0.6rem; text-align: left; }
+  .title { font-weight: 800; }
+  .year { color: var(--yellow); font-weight: 800; }
+  .tag { background: var(--pink); border-radius: 6px; padding: 0 0.4em; font-weight: 800; margin-right: 0.3em; float: left; }
+  .line { font-size: 1.4em; font-style: italic; color: var(--cyan); }
+  .big { font-size: 2rem; }
+  .big .song { padding: 1rem 1.6rem 1rem 1rem; gap: 1.4rem; }
+</style>

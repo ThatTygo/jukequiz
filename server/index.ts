@@ -1,0 +1,124 @@
+import express from 'express';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
+import { Server, type Socket } from 'socket.io';
+import type { PlayCommand } from '../shared/types.ts';
+import * as game from './game.ts';
+import { accessToken, handleCallback, hasLogin, loginUrl } from './spotify.ts';
+
+const PORT = Number(process.env.PORT ?? 3000);
+
+mkdirSync('data', { recursive: true });
+const HOST_KEY = existsSync('data/host-key.txt') ? readFileSync('data/host-key.txt', 'utf8').trim() : randomBytes(6).toString('hex');
+writeFileSync('data/host-key.txt', HOST_KEY);
+
+const lanIp = Object.values(networkInterfaces()).flat().find((i) => i?.family === 'IPv4' && !i.internal)?.address ?? '127.0.0.1';
+const lanUrl = `http://${lanIp}:${PORT}`;
+
+const app = express();
+const isLocal = (addr?: string) => !!addr && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(addr);
+
+app.get('/auth/login', (_req, res) => res.redirect(loginUrl()));
+app.get('/auth/callback', async (req, res) => {
+  try {
+    await handleCallback(String(req.query.code));
+    res.redirect('/#/tv');
+  } catch (e) {
+    res.status(500).send(String(e));
+  }
+});
+// Alleen de laptop zelf (tv-scherm) krijgt het Spotify-token, niet de telefoons op het netwerk.
+app.get('/api/spotify-token', async (req, res) => {
+  if (!isLocal(req.socket.remoteAddress)) return res.status(403).end();
+  try {
+    res.json({ token: await accessToken() });
+  } catch (e) {
+    res.status(401).json({ error: String(e) });
+  }
+});
+app.get('/api/info', (_req, res) => res.json({ lanUrl }));
+app.use(express.static('dist'));
+
+const http = createServer(app);
+const io = new Server(http);
+
+function broadcast() {
+  game.save();
+  io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin() });
+  io.to('tv').emit('state', { ...game.viewFor('tv'), lanUrl });
+  for (const p of game.state.players) io.to(`p:${p.id}`).emit('state', game.viewFor('player', p.id));
+}
+
+const play = (cmd?: PlayCommand) => cmd && io.to('tv').emit('play', cmd);
+
+function syncConnected() {
+  const rooms = io.sockets.adapter.rooms;
+  game.state.players.forEach((p) => (p.connected = !!rooms.get(`p:${p.id}`)?.size));
+}
+
+io.on('connection', (socket: Socket) => {
+  const { role, key } = socket.handshake.auth as { role?: string; key?: string };
+
+  if (role === 'host') {
+    if (key !== HOST_KEY) return socket.emit('fatal', 'Verkeerde host-sleutel'), socket.disconnect();
+    socket.join('host');
+    socket.on('host', (msg: { action: string; [k: string]: any }, ack?: (r: { error?: string }) => void) => {
+      try {
+        switch (msg.action) {
+          case 'load': game.loadQuiz(msg.file); break;
+          case 'mode': game.setMode(msg.mode); break;
+          case 'newRoom': game.newRoom(); io.socketsLeave(game.state.players.map((p) => `p:${p.id}`)); break;
+          case 'next': play(game.next()); break;
+          case 'skip': play(game.skip()); break;
+          case 'override': game.override(msg.qKey, msg.playerId, msg.part, msg.points); break;
+          case 'adjust': game.adjust(msg.playerId, msg.delta); break;
+          case 'kick': io.to(`p:${msg.playerId}`).emit('kicked'); game.kick(msg.playerId); break;
+          case 'play': {
+            const q = game.question();
+            if (q) play(msg.what === 'reveal' ? game.revealAudio(q) : game.questionAudio(q));
+            break;
+          }
+          case 'pause': io.to('tv').emit('pause'); break;
+          case 'resume': io.to('tv').emit('resume'); break;
+        }
+        broadcast();
+        ack?.({});
+      } catch (e) {
+        ack?.({ error: e instanceof Error ? e.message : String(e) });
+      }
+    });
+  } else if (role === 'tv') {
+    socket.join('tv');
+  } else {
+    socket.emit('state', game.viewFor('player')); // nog niet aangemeld: lobby-info (bv. team-modus)
+  }
+
+  socket.on('join', (msg: { code: string; name: string; id?: string }, ack: (r: { id?: string; error?: string }) => void) => {
+    const r = game.join(String(msg.code ?? ''), String(msg.name ?? ''), msg.id);
+    if (r.id) socket.join(`p:${r.id}`), (socket.data.playerId = r.id);
+    ack(r);
+    broadcast();
+  });
+
+  socket.on('answer', (answer) => {
+    if (socket.data.playerId) game.submit(socket.data.playerId, answer), broadcast();
+  });
+
+  socket.on('disconnect', () => {
+    syncConnected();
+    broadcast();
+  });
+
+  broadcast();
+});
+
+http.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n🎵 Muziekquiz draait\n`);
+  console.log(`  Tv-scherm (op deze laptop): http://127.0.0.1:${PORT}/#/tv`);
+  console.log(`  Host-paneel:                http://127.0.0.1:${PORT}/#/host?key=${HOST_KEY}`);
+  console.log(`  Host-paneel op telefoon:    ${lanUrl}/#/host?key=${HOST_KEY}`);
+  console.log(`  Spelers:                    ${lanUrl}\n`);
+  if (!hasLogin()) console.log(`  ⚠ Nog niet ingelogd bij Spotify: open http://127.0.0.1:${PORT}/auth/login\n`);
+});

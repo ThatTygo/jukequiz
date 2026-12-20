@@ -1,0 +1,240 @@
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import type { Answer, GameState, Part, PlayCommand, Question, Quiz, Song, View } from '../shared/types.ts';
+import { grade, sortByYear } from './scoring.ts';
+
+const SAVE = 'data/game.json';
+const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+
+export let state: GameState = existsSync(SAVE)
+  ? JSON.parse(readFileSync(SAVE, 'utf8'))
+  : { code: newCode(), quizFile: '', quiz: { title: '', rounds: [] }, mode: 'solo', phase: 'lobby', round: 0, q: 0, players: [], answers: {} };
+state.players.forEach((p) => (p.connected = false));
+
+export function save() {
+  mkdirSync('data', { recursive: true });
+  writeFileSync(SAVE, JSON.stringify(state));
+}
+
+export const listQuizzes = () => (existsSync('quizzes') ? readdirSync('quizzes').filter((f) => f.endsWith('.json')) : []);
+
+const key = (r = state.round, q = state.q) => `${r}.${q}`;
+const round = () => state.quiz.rounds[state.round];
+export const question = (): Question | undefined => round()?.questions[state.q];
+
+// ---------- spelers ----------
+
+export function join(code: string, name: string, id?: string): { id?: string; error?: string } {
+  if (code.trim().toUpperCase() !== state.code) return { error: 'Onbekende kamercode' };
+  const existing = state.players.find((p) => p.id === id);
+  if (existing) {
+    existing.connected = true;
+    return { id: existing.id };
+  }
+  name = name.trim().slice(0, 24);
+  if (!name) return { error: 'Vul een naam in' };
+  if (state.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return { error: 'Die naam is al bezet' };
+  const p = { id: randomBytes(8).toString('hex'), name, connected: true, adjust: 0 };
+  state.players.push(p);
+  return { id: p.id };
+}
+
+export function submit(playerId: string, answer: Answer) {
+  if (state.phase !== 'open' || !state.players.some((p) => p.id === playerId)) return;
+  (state.answers[key()] ??= {})[playerId] = { answer };
+}
+
+/** Tijdlijn van een speler in de huidige ronde: startkaart + goed geplaatste nummers vóór vraag `upTo`. */
+export function timelineOf(playerId: string, upTo = state.q): Song[] {
+  const r = round();
+  if (r?.type !== 'timeline' || !r.startCards?.length) return [];
+  const idx = state.players.findIndex((p) => p.id === playerId);
+  const cards = [r.startCards[idx % r.startCards.length]];
+  for (let i = 0; i < upTo; i++) {
+    if ((state.answers[key(state.round, i)]?.[playerId]?.parts?.[0]?.points ?? 0) > 0) cards.push(r.questions[i].songs[0]);
+  }
+  return sortByYear(cards);
+}
+
+export function score(playerId: string): number {
+  let total = state.players.find((p) => p.id === playerId)?.adjust ?? 0;
+  for (const subs of Object.values(state.answers))
+    for (const p of subs[playerId]?.parts ?? []) total += p.points;
+  return total;
+}
+
+// ---------- host ----------
+
+export function loadQuiz(file: string) {
+  if (!listQuizzes().includes(file)) throw new Error('Quiz niet gevonden');
+  const quiz: Quiz = JSON.parse(readFileSync(`quizzes/${file}`, 'utf8'));
+  state = { ...state, quizFile: file, quiz, phase: 'lobby', round: 0, q: 0, answers: {} };
+  state.players.forEach((p) => (p.adjust = 0));
+}
+
+function closeQuestion() {
+  const q = question();
+  if (!q) return;
+  const subs = (state.answers[key()] ??= {});
+  for (const p of state.players) {
+    const s = (subs[p.id] ??= { answer: undefined });
+    s.parts = grade(q, s.answer, timelineOf(p.id));
+  }
+}
+
+/** Eén stap vooruit. Geeft terug welke audio de tv moet afspelen. */
+export function next(): PlayCommand | undefined {
+  const r = round();
+  switch (state.phase) {
+    case 'lobby':
+      if (!state.quiz.rounds.length) throw new Error('Laad eerst een quiz');
+      Object.assign(state, { round: 0, q: 0, phase: 'intro' });
+      return;
+    case 'intro':
+      state.phase = 'open';
+      return questionAudio(question()!);
+    case 'open':
+      closeQuestion();
+      state.phase = 'closed';
+      return;
+    case 'closed':
+      state.phase = 'reveal';
+      return revealAudio(question()!);
+    case 'reveal':
+      if (state.q + 1 < r.questions.length) {
+        state.q++;
+        state.phase = 'open';
+        return questionAudio(question()!);
+      }
+      state.phase = 'scores';
+      return;
+    case 'scores':
+      if (state.round + 1 < state.quiz.rounds.length) Object.assign(state, { round: state.round + 1, q: 0, phase: 'intro' });
+      else state.phase = 'end';
+      return;
+  }
+}
+
+/** Vraag overslaan zonder punten. */
+export function skip(): PlayCommand | undefined {
+  if (!['open', 'closed', 'reveal'].includes(state.phase)) return;
+  delete state.answers[key()];
+  state.phase = 'reveal';
+  return next();
+}
+
+export function override(qKey: string, playerId: string, partIdx: number, points: number) {
+  const p: Part | undefined = state.answers[qKey]?.[playerId]?.parts?.[partIdx];
+  if (!p) return;
+  p.points = Math.max(0, Math.min(p.max, points));
+  p.verdict = p.points === p.max ? 'ok' : p.points ? 'partial' : 'wrong';
+}
+
+export function adjust(playerId: string, delta: number) {
+  const p = state.players.find((x) => x.id === playerId);
+  if (p) p.adjust += delta;
+}
+
+export function kick(playerId: string) {
+  state.players = state.players.filter((p) => p.id !== playerId);
+}
+
+export function setMode(mode: 'solo' | 'teams') {
+  state.mode = mode;
+}
+
+export function newRoom() {
+  state = { ...state, code: newCode(), players: [], answers: {}, phase: 'lobby', round: 0, q: 0 };
+}
+
+// ---------- audio ----------
+
+const after = (s: Song, ms = 20000): Song => ({ ...s, startMs: s.startMs + s.durationMs, durationMs: ms });
+const letters = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
+
+export function questionAudio(q: Question): PlayCommand | undefined {
+  switch (q.type) {
+    case 'rebus':
+    case 'translated':
+      return;
+    case 'year_order':
+      return { segments: q.songs, labels: letters(q.songs.length) };
+    case 'medley':
+      return { segments: q.songs, labels: q.songs.map((_, i) => `${i + 1}`) };
+    case 'parody':
+      return q.play ? { segments: [q.play] } : undefined;
+    default:
+      return { segments: [q.songs[0]] };
+  }
+}
+
+export function revealAudio(q: Question): PlayCommand | undefined {
+  switch (q.type) {
+    case 'year_order':
+    case 'medley':
+      return;
+    case 'rebus':
+    case 'translated':
+    case 'parody':
+      return { segments: [q.songs[0]] };
+    default:
+      return { segments: [after(q.songs[0])] };
+  }
+}
+
+// ---------- wat elk scherm ziet ----------
+
+const hidden: Song = { title: '?', artists: [], year: 0, startMs: 0, durationMs: 0 };
+
+function publicQuestion(q: Question | undefined, reveal: boolean): Question | undefined {
+  if (!q || reveal) return q;
+  return {
+    ...q,
+    songs: q.songs.map((s) => (q.variant === 'cover' ? { ...hidden, cover: s.cover } : hidden)),
+    play: undefined,
+    answer: undefined,
+  };
+}
+
+export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View {
+  const r = round();
+  const qKey = key();
+  const subs = state.answers[qKey] ?? {};
+  const reveal = state.phase === 'reveal' || role === 'host';
+  const showQuestion = ['open', 'closed', 'reveal'].includes(state.phase);
+  const results = Object.fromEntries(Object.entries(subs).flatMap(([id, s]) => (s.parts ? [[id, s.parts]] : [])));
+  const v: View = {
+    code: state.code,
+    mode: state.mode,
+    phase: state.phase,
+    quizTitle: state.quiz.title,
+    round: state.round,
+    q: state.q,
+    roundCount: state.quiz.rounds.length,
+    roundTitle: r?.title ?? '',
+    roundType: r?.type,
+    questionCount: r?.questions.length ?? 0,
+    question: showQuestion ? publicQuestion(question(), reveal) : undefined,
+    players: state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id), answered: !!subs[p.id]?.answer })),
+  };
+  if (role === 'host') {
+    v.answers = subs;
+    v.results = results;
+    v.quizzes = listQuizzes();
+  }
+  if (role === 'tv' && state.phase === 'reveal') v.results = results;
+  if (role === 'player' && playerId) {
+    const p = state.players.find((x) => x.id === playerId);
+    if (p) {
+      const sub = subs[playerId];
+      v.me = {
+        id: p.id,
+        name: p.name,
+        score: score(p.id),
+        submission: sub && (state.phase === 'reveal' ? sub : { answer: sub.answer }),
+        timeline: timelineOf(p.id, state.phase === "reveal" ? state.q + 1 : state.q),
+      };
+    }
+  }
+  return v;
+}

@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { matchArtist, matchLyrics, matchText, normalize } from './grading.ts';
+import { grade, timelineOk, yearPoints } from './scoring.ts';
+import type { Question, Song } from '../shared/types.ts';
+
+const song = (title: string, artists: string[], year: number): Song => ({ title, artists, year, startMs: 0, durationMs: 1 });
+
+test('normalize strips noise', () => {
+  assert.equal(normalize('Bohemian Rhapsody - Remastered 2011'), 'bohemian rhapsody');
+  assert.equal(normalize('The Final Countdown'), 'final countdown');
+  assert.equal(normalize('Señorita (feat. X)'), 'senorita');
+  assert.equal(normalize("Don't Stop Me Now"), 'don t stop me now');
+});
+
+test('matchText tolerates typos', () => {
+  assert.equal(matchText('bohemian rapsody', ['Bohemian Rhapsody - Remastered 2011']), 'ok');
+  assert.equal(matchText('final countdown', ['The Final Countdown']), 'ok');
+  assert.equal(matchText('bohem rhaps', ['Bohemian Rhapsody']), 'doubt');
+  assert.equal(matchText('Thriller', ['Bohemian Rhapsody']), 'wrong');
+  assert.equal(matchText('', ['Bohemian Rhapsody']), 'wrong');
+});
+
+test('matchArtist accepts any artist', () => {
+  assert.equal(matchArtist('freddie mercury', ['Queen', 'Freddie Mercury']), 'ok');
+  assert.equal(matchArtist('Simon and Garfunkel', ['Simon & Garfunkel']), 'ok');
+  assert.equal(matchArtist('ABBA', ['Queen']), 'wrong');
+  assert.equal(matchArtist('aha', ['a-ha']), 'ok');
+});
+
+test('matchLyrics by word overlap', () => {
+  const line = "Is this the real life? Is this just fantasy?";
+  assert.equal(matchLyrics('is this the real life is this just fantasy', line), 'ok');
+  assert.equal(matchLyrics('is this real life just fantasy', line), 'ok');
+  assert.equal(matchLyrics('this is life', line), 'wrong');
+});
+
+test('year points', () => {
+  assert.deepEqual([0, 1, -1, 3, 4].map((d) => yearPoints(1980 + d, 1980)), [3, 2, 2, 1, 0]);
+});
+
+test('timeline placement', () => {
+  const tl = [song('a', [], 1970), song('b', [], 1990)];
+  assert.equal(timelineOk(tl, 1, 1980), true);
+  assert.equal(timelineOk(tl, 0, 1980), false);
+  assert.equal(timelineOk(tl, 2, 1995), true);
+  assert.equal(timelineOk(tl, 0, 1970), true);
+});
+
+test('grade order and medley', () => {
+  const songs = [song('x', ['X'], 2000), song('y', ['Y'], 1980), song('z', ['Z'], 1990)];
+  const order: Question = { type: 'year_order', songs };
+  assert.equal(grade(order, { order: [1, 2, 0] })[0].points, 2);
+  assert.equal(grade(order, { order: [0, 1, 2] })[0].points, 0);
+  const medley: Question = { type: 'medley', songs };
+  const parts = grade(medley, { items: [{ title: 'x', artist: 'X' }, { title: 'nope', artist: 'Y' }] });
+  assert.equal(parts.length, 6);
+  assert.equal(parts.reduce((s, p) => s + p.points, 0), 3);
+});

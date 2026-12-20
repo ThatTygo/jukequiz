@@ -1,0 +1,137 @@
+// Quiz-bestand (output van `npm run prep`, met de hand aan te passen)
+
+export interface Song {
+  uri?: string; // spotify:track:…
+  youtubeId?: string; // alternatief voor uri (parodieën die niet op Spotify staan)
+  title: string;
+  artists: string[];
+  year: number;
+  cover?: string;
+  alt?: string[]; // andere geldige titels
+  fromPlaylist?: boolean;
+  startMs: number; // fragment
+  durationMs: number;
+}
+
+export type QuestionType =
+  | 'title_artist'
+  | 'year_exact'
+  | 'year_decade'
+  | 'year_order'
+  | 'timeline'
+  | 'lyrics_finish'
+  | 'rebus'
+  | 'translated'
+  | 'medley'
+  | 'parody';
+
+export type RebusPart = string | { emoji: string; minus?: string };
+
+export interface Question {
+  type: QuestionType;
+  songs: Song[]; // de te raden nummers (meestal 1; medley/volgorde meerdere)
+  variant?: 'emoji' | 'classic' | 'cover' | 'missing' | 'literal' | 'chain';
+  play?: Song; // wat er klinkt als dat niet het antwoord is (parodie)
+  puzzle?: RebusPart[]; // rebus: emoji/klassiek/missing
+  lines?: string[]; // vertaalde lyrics
+  answer?: string; // finish the lyrics: de te raden zin
+  options?: number[]; // decennium-opties, bv. [1970, 1980, 1990, 2000]
+}
+
+export interface Round {
+  type: QuestionType;
+  title: string;
+  questions: Question[];
+  startCards?: Song[]; // tijdlijn: startkaart per deelnemer
+}
+
+export interface Quiz {
+  title: string;
+  rounds: Round[];
+}
+
+// Spel
+
+export type Phase = 'lobby' | 'intro' | 'open' | 'closed' | 'reveal' | 'scores' | 'end';
+
+export type Answer =
+  | { title: string; artist: string }
+  | { year: number }
+  | { decade: number }
+  | { order: number[] } // indexen van songs, oud → nieuw
+  | { slot: number } // plek in eigen tijdlijn
+  | { text: string }
+  | { items: { title: string; artist: string }[] };
+
+export type Verdict = 'ok' | 'wrong' | 'doubt' | 'partial';
+
+export interface Part {
+  label: string;
+  points: number;
+  max: number;
+  verdict: Verdict;
+}
+
+export interface Submission {
+  answer?: Answer;
+  parts?: Part[]; // gevuld bij sluiten van de vraag
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  connected: boolean;
+  adjust: number; // handmatige punten van de host
+}
+
+export interface GameState {
+  code: string;
+  quizFile: string;
+  quiz: Quiz;
+  mode: 'solo' | 'teams';
+  phase: Phase;
+  round: number;
+  q: number;
+  players: Player[];
+  answers: Record<string, Record<string, Submission>>; // "ronde.vraag" → speler-id → inzending
+}
+
+// Wat een scherm ziet
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  connected: boolean;
+  score: number;
+  answered: boolean;
+}
+
+export interface View {
+  code: string;
+  mode: 'solo' | 'teams';
+  phase: Phase;
+  quizTitle: string;
+  round: number;
+  q: number;
+  roundCount: number;
+  roundTitle: string;
+  roundType?: QuestionType;
+  questionCount: number;
+  question?: Question; // zonder antwoorden behalve bij reveal (zie viewFor)
+  players: PublicPlayer[];
+  // alleen speler
+  me?: { id: string; name: string; score: number; submission?: Submission; timeline?: Song[] };
+  // tv bij reveal / host altijd
+  results?: Record<string, Part[]>;
+  // alleen host
+  answers?: Record<string, Submission>;
+  quizzes?: string[];
+  lanUrl?: string;
+  spotify?: boolean;
+}
+
+// Afspelen: server → tv
+export interface PlayCommand {
+  segments: Song[]; // achter elkaar afspelen
+  labels?: string[]; // tv toont welk fragment speelt ("A", "B", …)
+}
