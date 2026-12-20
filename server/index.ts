@@ -122,6 +122,12 @@ io.on('connection', (socket: Socket) => {
   broadcast();
 });
 
+http.on('error', (e: NodeJS.ErrnoException) => {
+  if (e.code !== 'EADDRINUSE') throw e;
+  console.error(`\n⚠ Poort ${PORT} is al in gebruik. Draait de quiz al in een ander venster? Stop die eerst, of start met PORT=3001 npm start.\n`);
+  process.exit(1);
+});
+
 http.listen(PORT, '0.0.0.0', () => {
   console.log(`\n🎵 Muziekquiz draait\n`);
   console.log(`  Tv-scherm (op deze laptop): http://127.0.0.1:${PORT}/#/tv`);
