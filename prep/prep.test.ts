@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chorusStart, cleanTitle, parseLrc, playlistId, type Track } from './sources.ts';
-import { decadeOptions, lyricsQuestion, missingPuzzle, picker } from './build.ts';
+import { anagram, decadeOptions, lyricsQuestion, missingPuzzle, picker } from './build.ts';
 import { extractJson } from './claude.ts';
 
 const track = (over: Partial<Track> = {}): Track => ({
@@ -45,8 +45,13 @@ test('decadeOptions always contains the right decade', () => {
 
 test('missingPuzzle', () => {
   assert.deepEqual(missingPuzzle('Bohemian Rhapsody', true), ['BHMN RHPSDY']);
-  assert.deepEqual(missingPuzzle('Bohemian Rhapsody', false), ['________ Rhapsody']);
-  assert.deepEqual(missingPuzzle('Thriller', false), ['THRLLR']);
+  const sorted = (s: string) => s.split(' ').map((w) => [...w].sort().join(''));
+  for (const title of ['Bohemian Rhapsody', 'Mr. Brightside', 'Zij Gelooft In Mij', 'Thriller']) {
+    const [a] = missingPuzzle(title, false) as string[];
+    assert.deepEqual(sorted(a), sorted(title.toUpperCase().replace(/[^\p{L}\p{N} ]/gu, '')), `${title} → ${a}`);
+    assert.notEqual(a, title.toUpperCase());
+  }
+  assert.equal(anagram('A'), 'A');
 });
 
 test('picker prefers unused songs', () => {

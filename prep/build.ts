@@ -30,12 +30,26 @@ export function decadeOptions(year: number): number[] {
   return [0, 1, 2, 3].map((i) => start + 10 * i);
 }
 
-/** Klinkers weg ("BHMN RHPSDY") of het langste woord weggelaten ("Bohemian _______"). */
+/** Letters per woord gehusseld ("BOHEMIAN RHAPSODY" → "MHIEOBAN SDYRPHOA"); leestekens vallen weg. */
+export function anagram(title: string): string {
+  return title
+    .replace(/\s*[([].*?[)\]]/g, '') // "(Mach' den Hub Hub Hub)" laten we weg
+    .toUpperCase()
+    .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
+    .filter(Boolean)
+    .map((w) => {
+      let s = w;
+      for (let i = 0; i < 20 && s === w && new Set(w).size > 1; i++) s = shuffle([...w]).join('');
+      return s;
+    })
+    .join(' ');
+}
+
+/** Klinkers weg ("BHMN RHPSDY") of een anagram van de titel. */
 export function missingPuzzle(title: string, vowels: boolean): RebusPart[] {
-  const words = title.split(/\s+/);
-  if (vowels || words.length < 2) return [title.toUpperCase().replace(/[AEIOUÀ-ÖØ-Ý]/g, '').replace(/\s+/g, ' ')];
-  const longest = words.reduce((a, b) => (b.length > a.length ? b : a));
-  return [words.map((w) => (w === longest ? '_'.repeat(w.length) : w)).join(' ')];
+  if (vowels) return [title.toUpperCase().replace(/[AEIOUÀ-ÖØ-Ý]/g, '').replace(/\s+/g, ' ')];
+  return [anagram(title)];
 }
 
 /** Kiest nummers uit de pool; liefst nog niet gebruikt, anders het minst gebruikte. */
