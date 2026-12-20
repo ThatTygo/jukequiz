@@ -47,7 +47,7 @@
       <button class="ghost" onclick={() => (ready = true)}>Zonder Spotify verder (geen geluid)</button>
       {#if error}
         <p class="wrong">{error}</p>
-        <p><a href="/auth/login">Inloggen bij Spotify</a> (Premium nodig)</p>
+        <p><a href="/auth/login">Inloggen bij Spotify</a> (Premium nodig). Gebruik Chrome, Firefox of Edge: Spotify werkt niet in elke browser.</p>
       {/if}
     </div>
   {:else if v}

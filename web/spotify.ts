@@ -34,7 +34,7 @@ export function startPlayer(): Promise<void> {
     player.addListener('ready', ({ device_id }: { device_id: string }) => ((deviceId = device_id), resolve()));
     for (const e of ['initialization_error', 'authentication_error', 'account_error'])
       player.addListener(e, ({ message }: { message: string }) => ((player = undefined), reject(new Error(`${e}: ${message}`))));
-    token().then(() => player.connect(), (e) => ((player = undefined), reject(e)));
+    token().then(() => player?.connect(), (e) => ((player = undefined), reject(e)));
   });
 }
 
@@ -73,11 +73,11 @@ export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube
       const s = cmd.segments[i];
       if (s.youtubeId) {
         await player?.pause();
-        onSegment(cmd.labels?.[i], s);
+        onSegment(cmd.labels?.[i] ?? "", s);
         const t0 = performance.now();
         while (my === run && performance.now() - t0 < s.durationMs) await sleep(50);
       } else {
-        onSegment(cmd.labels?.[i]);
+        onSegment(cmd.labels?.[i] ?? ""); // "" = speelt, zonder label
         await playSpotify(s, my);
       }
     }
