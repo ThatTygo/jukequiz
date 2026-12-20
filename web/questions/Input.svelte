@@ -85,9 +85,9 @@
   form { display: grid; gap: 0.7rem; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .grid button { padding: 1em; font-size: 1.2em; }
-  fieldset { border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 0.5rem; }
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.5rem; }
   .timeline { display: grid; gap: 0.4rem; }
   .gap { padding: 0.3em; font-size: 0.9em; }
-  .tcard { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.5rem 0.8rem; }
-  .tcard b { color: var(--yellow); font-size: 1.3em; }
+  .tcard { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.8rem; }
+  .tcard b { color: var(--accent); font-size: 1.3em; }
 </style>

@@ -135,17 +135,17 @@
 <style>
   main { max-width: 1100px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
-  .code { color: var(--yellow); letter-spacing: 0.15em; }
+  .code { color: var(--accent); letter-spacing: 0.15em; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .row select { width: auto; }
   .controls { display: grid; gap: 0.7rem; }
   .main { font-size: 1.3rem; padding: 0.8rem 1.6rem; }
-  .status { color: var(--cyan); }
+  .status { color: var(--accent); font-weight: 500; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 0.45rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   .parts { display: grid; gap: 0.3rem; }
   .part { white-space: nowrap; }
-  a { color: var(--cyan); }
-  .yes:not(.ghost) { background: var(--green); color: #000; }
+  a { color: var(--accent); }
+  .yes:not(.ghost) { background: var(--green); color: #fff; }
   .no:not(.ghost) { background: var(--red); color: #fff; }
 </style>

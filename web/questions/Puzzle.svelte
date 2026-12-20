@@ -44,15 +44,15 @@
   .blur { animation: unblur 45s linear both; margin: 0 auto; }
   @keyframes unblur { from { filter: blur(40px) saturate(0.4); } to { filter: blur(3px); } }
   .rebus { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; align-items: center; font-size: 6rem; }
-  .rebus.missing { font-size: 4.5rem; font-weight: 800; letter-spacing: 0.08em; }
+  .rebus.missing { font-size: 4.5rem; font-weight: 600; letter-spacing: 0.08em; }
   .pic { position: relative; }
-  .pic small { position: absolute; right: -0.6em; top: -0.3em; font-size: 0.4em; color: var(--yellow); font-weight: 800; }
-  .txt { font-weight: 800; color: var(--yellow); }
+  .pic small { position: absolute; right: -0.6em; top: -0.3em; font-size: 0.4em; color: var(--accent); font-weight: 600; }
+  .txt { font-weight: 600; color: var(--accent); }
   .lines p { font-size: 2.6rem; margin: 0.4em 0; font-style: italic; }
   .opts { display: flex; gap: 1.2rem; justify-content: center; font-size: 2.5rem; }
   .slot {
-    width: 5rem; height: 5rem; display: grid; place-items: center; border-radius: 18px;
-    background: var(--card); border: 2px solid var(--line); font-weight: 800; transition: 0.2s;
+    width: 5rem; height: 5rem; display: grid; place-items: center; border-radius: var(--radius);
+    background: var(--card); border: 2px solid var(--line); font-weight: 600; transition: 0.2s;
   }
-  .slot.active { background: var(--pink); border-color: var(--pink); transform: scale(1.15); }
+  .slot.active { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.15); }
 </style>

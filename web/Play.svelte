@@ -93,9 +93,9 @@
   main { max-width: 480px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
   form.card { display: grid; gap: 0.8rem; }
   label { display: grid; gap: 0.3rem; }
-  header { display: flex; justify-content: space-between; background: var(--card); border-radius: 12px; padding: 0.6rem 1rem; }
-  header span { color: var(--yellow); font-weight: 800; }
+  header { display: flex; justify-content: space-between; background: var(--card); border-radius: var(--radius); padding: 0.6rem 1rem; }
+  header span { color: var(--accent); font-weight: 600; }
   .center { text-align: center; }
-  .big { font-size: 2rem; font-weight: 800; }
+  .big { font-size: 2rem; font-weight: 600; }
   ul { list-style: none; padding: 0; }
 </style>
