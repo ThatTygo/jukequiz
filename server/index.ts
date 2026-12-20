@@ -124,7 +124,7 @@ io.on('connection', (socket: Socket) => {
 
 http.on('error', (e: NodeJS.ErrnoException) => {
   if (e.code !== 'EADDRINUSE') throw e;
-  console.error(`\n⚠ Poort ${PORT} is al in gebruik. Draait de quiz al in een ander venster? Stop die eerst, of start met PORT=3001 npm start.\n`);
+  console.error(`\n⚠ Poort ${PORT} is al in gebruik. Draait de quiz al in een ander venster? Stop die eerst (Ctrl+C in dat venster).\n`);
   process.exit(1);
 });
 
