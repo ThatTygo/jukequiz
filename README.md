@@ -13,7 +13,11 @@ De laptop van de host draait de server en is aangesloten op de tv. Spelers (of t
    - Redirect URI: `http://127.0.0.1:3000/auth/callback`
    - Vink *Web API* en *Web Playback SDK* aan
    - Kopieer `.env.example` naar `.env` en vul je Client ID in bij `SPOTIFY_CLIENT_ID`
-3. **Claude Code inloggen** (voor rebussen, vertalingen, parodieën en de jaartal-check). Start `claude` in een terminal en typ `/login`. Dit gebruikt je eigen Pro-abonnement.
+3. **ffmpeg** (voor kant-en-klare medley-mixen; zonder ffmpeg mixt de tv de medley live):
+   ```bash
+   sudo apt install ffmpeg
+   ```
+4. **Claude Code inloggen** (voor rebussen, vertalingen, parodieën en de jaartal-check). Start `claude` in een terminal en typ `/login`. Dit gebruikt je eigen Pro-abonnement.
 
 > ⚠ Spotify verbiedt in zijn Developer Policy quizzen en games via de API. Dit project is alleen voor privégebruik. Spotify kan een app blokkeren.
 > In development mode mag je maximaal 5 gebruikers toevoegen; hier gebruikt alleen de host de app.
@@ -38,6 +42,15 @@ De laptop van de host draait de server en is aangesloten op de tv. Spelers (of t
    Standaard: 9 rondes, ongeveer een uur.
 3. Controleer `quizzes/<naam>.json`. Lees de waarschuwingen in de terminal (aangepaste jaartallen, YouTube-parodieën). Je kunt alles in het bestand aanpassen of weghalen.
    Een bestaand bestand wordt nooit overschreven.
+
+### Medley-mixen
+
+Medleys zijn echte mixen: 9 seconden per nummer met 2 seconden overlap, gemaakt van de fragmenten van 30 sec van Deezer. Met ffmpeg wordt dat bij het voorbereiden één mp3 in `media/`. Zonder ffmpeg mixt de tv de nummers live. Staat een nummer niet bij Deezer, dan speelt die medley de nummers na elkaar via Spotify. Het host-paneel laat zien welke van de drie het is.
+
+Voor een bestaande quiz (bijvoorbeeld nadat je ffmpeg hebt geïnstalleerd):
+```bash
+npm run remix -- quizzes/<naam>.json
+```
 
 ## Spelen
 
