@@ -32,11 +32,11 @@
 
 <style>
   .songs { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
-  .song { display: flex; gap: 0.8rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 1rem 0.6rem 0.6rem; text-align: left; }
+  .song { color: var(--text); --muted: #666; display: flex; gap: 0.8rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 1rem 0.6rem 0.6rem; text-align: left; }
   .title { font-weight: 600; }
   .year { color: var(--accent); font-weight: 600; }
   .tag { background: var(--accent); color: #fff; border-radius: 3px; padding: 0 0.4em; font-weight: 600; margin-right: 0.3em; float: left; }
-  .line { font-size: 1.4em; font-style: italic; color: var(--accent); }
+  .line { font-size: 1.4em; font-style: italic; color: #fff; }
   .big { font-size: 2rem; }
   .big .song { padding: 1rem 1.6rem 1rem 1rem; gap: 1.4rem; }
 </style>

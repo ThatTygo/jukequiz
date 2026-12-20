@@ -1,16 +1,18 @@
 :root {
-  --page: #efebe6;
+  --page: #d9151b;
+  --page-dark: #c81218;
+  --ink: #22282e;
   --bg: #ffffff;
   --card: #ffffff;
-  --line: #ddd6ce;
-  --text: #2a2a2a;
-  --muted: #767676;
-  --accent: #e4002b;
-  --accent-soft: #fde8eb;
+  --line: #e2e2e2;
+  --text: #101010;
+  --muted: rgba(255, 255, 255, 0.8);
+  --accent: #d9151b;
+  --accent-soft: #fde7e8;
   --green: #1a8f4c;
   --red: #c4001f;
   --warn: #b86e00;
-  --radius: 5px;
+  --radius: 2px;
   color-scheme: light;
 }
 
@@ -19,13 +21,16 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--page);
-  border-top: 4px solid var(--accent);
-  color: var(--text);
+  /* grote schuine banen in twee tinten rood */
+  background: repeating-linear-gradient(135deg, var(--page) 0 180px, var(--page-dark) 180px 360px) fixed;
+  color: #fff;
   font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-h1, h2, h3 { font-weight: 600; }
+h1, h2, h3 { font-weight: 700; }
+
+/* wit vlak met donkere tekst op de rode pagina */
+.surface, .card, .chip, input, select, button.ghost { color: var(--text); --muted: #666; }
 
 button, input, select {
   font: inherit;
@@ -72,14 +77,14 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
   border-radius: var(--radius);
   padding: 0.3em 0.9em;
 }
-.chip.done { background: var(--accent); color: #fff; }
+.chip.done { background: var(--ink); color: #fff; }
 .chip.off { opacity: 0.4; }
 
 .cover { border-radius: var(--radius); display: block; object-fit: cover; }
 
 /* tv: geluidsgolf-animatie terwijl er muziek speelt */
 .eq { display: inline-flex; gap: 6px; align-items: flex-end; height: 60px; }
-.eq span { width: 12px; background: var(--accent); border-radius: 2px; animation: eq 0.9s ease-in-out infinite; }
+.eq span { width: 12px; background: #fff; border-radius: 2px; animation: eq 0.9s ease-in-out infinite; }
 .eq span:nth-child(2) { animation-delay: 0.15s; }
 .eq span:nth-child(3) { animation-delay: 0.3s; }
 .eq span:nth-child(4) { animation-delay: 0.45s; }

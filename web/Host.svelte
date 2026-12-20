@@ -29,7 +29,7 @@
 
 <main>
   {#if store.fatal}
-    <p class="wrong">{store.fatal}. Gebruik de host-link uit de terminal.</p>
+    <p class="card wrong">{store.fatal}. Gebruik de host-link uit de terminal.</p>
   {:else if v}
     <section class="card top">
       <div>Code <b class="code">{v.code}</b> · spelers via <b>{v.lanUrl}</b></div>

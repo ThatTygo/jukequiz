@@ -46,13 +46,13 @@
   .rebus { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; align-items: center; font-size: 6rem; }
   .rebus.missing { font-size: 4.5rem; font-weight: 600; letter-spacing: 0.08em; }
   .pic { position: relative; }
-  .pic small { position: absolute; right: -0.6em; top: -0.3em; font-size: 0.4em; color: var(--accent); font-weight: 600; }
-  .txt { font-weight: 600; color: var(--accent); }
+  .pic small { position: absolute; right: -0.6em; top: -0.3em; font-size: 0.4em; color: #fff; font-weight: 700; }
+  .txt { font-weight: 700; color: #fff; }
   .lines p { font-size: 2.6rem; margin: 0.4em 0; font-style: italic; }
   .opts { display: flex; gap: 1.2rem; justify-content: center; font-size: 2.5rem; }
   .slot {
     width: 5rem; height: 5rem; display: grid; place-items: center; border-radius: var(--radius);
-    background: var(--card); border: 2px solid var(--line); font-weight: 600; transition: 0.2s;
+    background: var(--card); color: var(--text); border: 2px solid var(--line); font-weight: 700; transition: 0.2s;
   }
-  .slot.active { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.15); }
+  .slot.active { background: var(--ink); border-color: #fff; color: #fff; transform: scale(1.15); }
 </style>

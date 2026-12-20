@@ -45,7 +45,7 @@
   const qKey = $derived(v ? `${v.round}.${v.q}` : '');
 </script>
 
-<main>
+<main class="surface">
   {#if !joined || !v || !me}
     <h1>🎵 Muziekquiz</h1>
     <form class="card" onsubmit={join}>
@@ -90,7 +90,7 @@
 </main>
 
 <style>
-  main { max-width: 480px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+  main { max-width: 480px; margin: 1rem auto; padding: 1rem; display: grid; gap: 1rem; background: var(--bg); border-radius: var(--radius); }
   form.card { display: grid; gap: 0.8rem; }
   label { display: grid; gap: 0.3rem; }
   header { display: flex; justify-content: space-between; background: var(--card); border-radius: var(--radius); padding: 0.6rem 1rem; }

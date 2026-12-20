@@ -55,12 +55,12 @@
     <div class="center">
       <h1>🎵 Muziekquiz</h1>
       {#if location.hostname !== '127.0.0.1'}
-        <p class="wrong">Open dit tv-scherm op <b>http://127.0.0.1:{location.port}/#/tv</b> (nodig voor Spotify).</p>
+        <p class="card wrong">Open dit tv-scherm op <b>http://127.0.0.1:{location.port}/#/tv</b> (nodig voor Spotify).</p>
       {/if}
       <button class="huge" disabled={!sdkReady} onclick={start}>{sdkReady ? 'Start tv-scherm' : 'Spotify laden…'}</button>
       <button class="ghost" onclick={() => (ready = true)}>Zonder Spotify verder (geen geluid)</button>
       {#if error}
-        <p class="wrong">{error}</p>
+        <p class="card wrong">{error}</p>
         <p><a href="/auth/login">Inloggen bij Spotify</a> (Premium nodig). Gebruik Chrome, Firefox of Edge: Spotify werkt niet in elke browser.</p>
       {/if}
     </div>
@@ -129,22 +129,23 @@
 </main>
 
 <style>
-  main { min-height: calc(100vh - 4px); display: grid; place-items: center; padding: 3vh 4vw; font-size: 1.6rem; }
+  main { min-height: 100vh; display: grid; place-items: center; padding: 3vh 4vw; font-size: 1.6rem; }
   .center { text-align: center; width: 100%; display: grid; gap: 1.5rem; justify-items: center; }
-  h1 { font-size: 4.5rem; margin: 0; font-weight: 600; line-height: 1.05; }
-  .kicker { color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin: 0; }
+  h1 { font-size: 4.5rem; margin: 0; font-weight: 700; line-height: 1.05; }
+  a { color: #fff; }
+  .kicker { color: #fff; background: var(--ink); padding: 0.2em 0.8em; border-radius: var(--radius); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin: 0; }
   .info { font-size: 2rem; max-width: 50ch; }
   .join { font-size: 2.4rem; margin: 0; }
-  .code { color: var(--accent); letter-spacing: 0.2em; font-size: 1.4em; }
+  .code { color: var(--accent); background: #fff; padding: 0 0.3em; border-radius: var(--radius); letter-spacing: 0.2em; font-size: 1.4em; }
   .big-chips { font-size: 1.8rem; justify-content: center; }
   .answered { justify-content: center; font-size: 1.3rem; }
   .stage { min-height: 30vh; display: grid; place-items: center; width: 100%; }
-  .huge { font-size: 2rem; padding: 1rem 2.5rem; }
-  .ended { margin: 0; font-size: 2rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: var(--radius); padding: 0.3em 1.2em; }
+  .huge { font-size: 2rem; padding: 1rem 2.5rem; background: #fff; color: var(--accent); }
+  .ended { margin: 0; font-size: 2rem; font-weight: 700; color: var(--accent); background: #fff; border-radius: var(--radius); padding: 0.3em 1.2em; }
   .toast { position: fixed; top: 1rem; right: 1rem; background: var(--accent-soft); color: var(--red); padding: 0.6rem 1rem; border-radius: var(--radius); font-size: 1rem; max-width: 40ch; cursor: pointer; }
   .board { list-style: none; padding: 0; width: min(900px, 90vw); display: grid; gap: 0.6rem; }
-  .board li { position: relative; display: flex; justify-content: space-between; background: var(--card); border-radius: var(--radius); padding: 0.7rem 1.2rem; overflow: hidden; font-size: 2rem; }
+  .board li { position: relative; display: flex; justify-content: space-between; background: var(--card); color: var(--text); border-radius: var(--radius); padding: 0.7rem 1.2rem; overflow: hidden; font-size: 2rem; }
   .board li > * { position: relative; }
   .board .bar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); }
-  .board .winner { outline: 3px solid var(--accent); }
+  .board .winner { outline: 4px solid var(--ink); }
 </style>
