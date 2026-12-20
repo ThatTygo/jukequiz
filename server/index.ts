@@ -91,6 +91,8 @@ io.on('connection', (socket: Socket) => {
           case 'pause': io.to('tv').emit('pause'); break;
           case 'resume': io.to('tv').emit('resume'); break;
         }
+        // Geen vraag in beeld (stand, intro, eind, lobby): muziek van de onthulling stoppen.
+        if (['next', 'skip'].includes(msg.action) && ['scores', 'intro', 'end', 'lobby'].includes(game.state.phase)) io.to('tv').emit('pause');
         broadcast();
         ack?.({});
       } catch (e) {
