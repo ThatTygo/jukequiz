@@ -19,7 +19,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** "Bohemian Rhapsody - Remastered 2011" → "Bohemian Rhapsody" */
 export function cleanTitle(t: string): string {
   return t
-    .replace(/\s+-\s+.*\b(remaster|remastered|live|version|edit|mix|mono|stereo|single|radio|bonus|deluxe|anniversary)\b.*$/i, '')
+    .replace(/\s+-\s+(from\b.*|.*\b(remaster|remastered|live|version|edit|mix|mono|stereo|single|radio|bonus|deluxe|anniversary|soundtrack)\b.*)$/i, '')
     .replace(/\s*[([][^)\]]*\b(remaster|remastered|feat\.?|ft\.?|with|live|version|edit|mono|stereo)\b[^)\]]*[)\]]/gi, '')
     .trim();
 }

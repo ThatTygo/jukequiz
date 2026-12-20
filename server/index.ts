@@ -97,6 +97,7 @@ io.on('connection', (socket: Socket) => {
     });
   } else if (role === 'tv') {
     socket.join('tv');
+    socket.on('tvlog', (m) => console.log('[tv]', JSON.stringify(m)));
   } else {
     socket.emit('state', game.viewFor('player')); // nog niet aangemeld: lobby-info (bv. team-modus)
   }

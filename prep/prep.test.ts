@@ -14,6 +14,7 @@ test('cleanTitle', () => {
   assert.equal(cleanTitle('Hey Jude - 2015 Remaster'), 'Hey Jude');
   assert.equal(cleanTitle('Smells Like Teen Spirit'), 'Smells Like Teen Spirit');
   assert.equal(cleanTitle('Dancing Queen (Live)'), 'Dancing Queen');
+  assert.equal(cleanTitle('Stayin\' Alive - From "Saturday Night Fever" Soundtrack'), "Stayin' Alive");
 });
 
 test('playlistId', () => {

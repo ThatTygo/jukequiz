@@ -4,12 +4,18 @@ declare global {
   interface Window { onSpotifyWebPlaybackSDKReady: () => void; Spotify: any }
 }
 
+let cached = { token: '', until: 0 };
 async function token(): Promise<string> {
+  if (Date.now() < cached.until) return cached.token; // scheelt een rondje naar de server per fragment
   const r = await fetch('/api/spotify-token');
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error ?? 'Geen Spotify-token (open het tv-scherm op 127.0.0.1)');
+  cached = { token: j.token, until: Date.now() + 5 * 60 * 1000 };
   return j.token;
 }
+
+const VOLUME = 0.8;
+export type Log = (msg: Record<string, unknown>) => void;
 
 let player: any;
 let deviceId = '';
@@ -28,7 +34,7 @@ export function loadSdk(): Promise<void> {
 
 /** Moet synchroon vanuit een klik starten (browser-autoplay), na loadSdk(). */
 export function startPlayer(): Promise<void> {
-  player = new window.Spotify.Player({ name: 'Muziekquiz', getOAuthToken: (cb: (t: string) => void) => token().then(cb, () => {}), volume: 0.8 });
+  player = new window.Spotify.Player({ name: 'Muziekquiz', getOAuthToken: (cb: (t: string) => void) => token().then(cb, () => {}), volume: VOLUME });
   player.activateElement();
   return new Promise((resolve, reject) => {
     player.addListener('ready', ({ device_id }: { device_id: string }) => ((deviceId = device_id), resolve()));
@@ -38,50 +44,59 @@ export function startPlayer(): Promise<void> {
   });
 }
 
-async function playSpotify(s: Song, my: number) {
+/** Speelt één fragment. Volume staat op 0 tot het juiste stuk echt klinkt (Spotify speelt bij het laden soms even vanaf 0:00). */
+async function playSpotify(s: Song, my: number, onAudible: () => void, log?: Log) {
   if (!player) {
     // tv draait zonder Spotify (testmodus): alleen de tijd laten lopen
+    onAudible();
     const t0 = performance.now();
     while (my === run && performance.now() - t0 < s.durationMs) await sleep(50);
     return;
   }
+  const requested = performance.now();
+  await player.setVolume(0);
   const r = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ uris: [s.uri], position_ms: s.startMs }),
   });
-  if (!r.ok) throw new Error(`Afspelen mislukt: ${r.status} ${await r.text()}`);
-  // Wacht tot het echt speelt, meet dan de duur lokaal (de SDK-positie wordt niet continu bijgewerkt).
+  if (!r.ok) {
+    await player.setVolume(VOLUME);
+    throw new Error(`Afspelen mislukt: ${r.status} ${await r.text()}`);
+  }
+  // Wacht tot het NIEUWE nummer op de goede plek speelt; meet de duur daarna lokaal.
   let t0 = 0;
-  for (let i = 0; i < 50 && my === run; i++) {
+  for (let i = 0; i < 100 && my === run; i++) {
     const st = await player.getCurrentState();
     const cur = st?.track_window?.current_track;
-    // Pas meten als het NIEUWE nummer speelt, niet het vorige dat nog doorloopt.
-    const isNew = cur && (cur.uri === s.uri || cur.linked_from?.uri === s.uri) && Math.abs(st.position - s.startMs) < 5000;
+    const isNew = cur && (cur.uri === s.uri || cur.linked_from?.uri === s.uri) && st.position >= s.startMs - 500 && st.position < s.startMs + 5000;
     if (st && !st.paused && isNew) {
       t0 = performance.now() - Math.max(0, st.position - s.startMs);
       break;
     }
-    await sleep(100);
+    await sleep(50);
   }
+  log?.({ uri: s.uri, loadMs: Math.round(performance.now() - requested), detected: !!t0 });
   if (!t0) t0 = performance.now();
+  await player.setVolume(VOLUME);
+  onAudible();
   while (my === run && performance.now() - t0 < s.durationMs) await sleep(50);
+  if (my === run) await player.pause(); // strakke knip voor het volgende fragment
 }
 
 /** Speelt fragmenten achter elkaar. `onSegment` krijgt het label en (bij YouTube) het fragment om te tonen. */
-export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube?: Song) => void) {
+export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube?: Song) => void, log?: Log) {
   const my = ++run;
   try {
     for (let i = 0; i < cmd.segments.length && my === run; i++) {
       const s = cmd.segments[i];
       if (s.youtubeId) {
         await player?.pause();
-        onSegment(cmd.labels?.[i] ?? "", s);
+        onSegment(cmd.labels?.[i] ?? '', s);
         const t0 = performance.now();
         while (my === run && performance.now() - t0 < s.durationMs) await sleep(50);
       } else {
-        onSegment(cmd.labels?.[i] ?? ""); // "" = speelt, zonder label
-        await playSpotify(s, my);
+        await playSpotify(s, my, () => onSegment(cmd.labels?.[i] ?? ''), log); // '' = speelt, zonder label
       }
     }
   } finally {
@@ -95,8 +110,10 @@ export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube
 export async function pause() {
   run++;
   await player?.pause();
+  await player?.setVolume(VOLUME);
 }
 
 export async function resume() {
+  await player?.setVolume(VOLUME);
   await player?.resume();
 }

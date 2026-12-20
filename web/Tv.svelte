@@ -26,7 +26,9 @@
 
   let ended = $state(false); // fragment is klaar: duidelijk tonen op tv
   socket.on('play', (cmd: PlayCommand) =>
-    spotify.play(cmd, (l, yt) => ((label = l), (youtube = yt), (ended = l === undefined))).catch((e) => (error = String(e))),
+    spotify
+      .play(cmd, (l, yt) => ((label = l), (youtube = yt), (ended = l === undefined)), (m) => socket.emit('tvlog', m))
+      .catch((e) => (error = String(e))),
   );
   socket.on('pause', () => ((youtube = undefined), (label = undefined), (ended = true), spotify.pause()));
   socket.on('resume', () => ((label = ''), (ended = false), spotify.resume()));
