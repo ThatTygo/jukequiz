@@ -52,11 +52,12 @@ const io = new Server(http);
 
 function broadcast() {
   game.save();
-  io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin() });
+  io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(), playing });
   io.to('tv').emit('state', { ...game.viewFor('tv'), lanUrl });
-  for (const p of game.state.players) io.to(`p:${p.id}`).emit('state', game.viewFor('player', p.id));
+  for (const p of game.state.players) io.to(`p:${p.id}`).emit('state', { ...game.viewFor('player', p.id), playing });
 }
 
+let playing = false; // gemeld door de tv
 const play = (cmd?: PlayCommand) => cmd && io.to('tv').emit('play', cmd);
 
 function syncConnected() {
@@ -99,6 +100,9 @@ io.on('connection', (socket: Socket) => {
   } else if (role === 'tv') {
     socket.join('tv');
     socket.on('tvlog', (m) => console.log('[tv]', JSON.stringify(m)));
+    socket.on('tvplaying', (p) => {
+      if (playing !== !!p) (playing = !!p), broadcast();
+    });
   } else {
     socket.emit('state', game.viewFor('player')); // nog niet aangemeld: lobby-info (bv. team-modus)
   }
@@ -115,6 +119,7 @@ io.on('connection', (socket: Socket) => {
   });
 
   socket.on('disconnect', () => {
+    if (role === 'tv') playing = false;
     syncConnected();
     broadcast();
   });

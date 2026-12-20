@@ -128,6 +128,7 @@ export interface View {
   quizzes?: string[];
   lanUrl?: string;
   spotify?: boolean;
+  playing?: boolean; // tv speelt nu muziek
 }
 
 // Afspelen: server → tv

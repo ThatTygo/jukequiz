@@ -28,11 +28,11 @@
   let ended = $state(false); // fragment is klaar: duidelijk tonen op tv
   socket.on('play', (cmd: PlayCommand) =>
     spotify
-      .play(cmd, (l, yt) => ((label = l), (youtube = yt), (ended = l === undefined)), (m) => socket.emit('tvlog', m))
+      .play(cmd, (l, yt) => ((label = l), (youtube = yt), (ended = l === undefined), socket.emit('tvplaying', l !== undefined)), (m) => socket.emit('tvlog', m))
       .catch((e) => (error = String(e))),
   );
-  socket.on('pause', () => ((youtube = undefined), (label = undefined), (ended = true), spotify.pause()));
-  socket.on('resume', () => ((label = ''), (ended = false), spotify.resume()));
+  socket.on('pause', () => ((youtube = undefined), (label = undefined), (ended = true), socket.emit('tvplaying', false), spotify.pause()));
+  socket.on('resume', () => ((label = ''), (ended = false), socket.emit('tvplaying', true), spotify.resume()));
 
   const v = $derived(store.view);
   $effect(() => {
@@ -145,7 +145,7 @@
   .toast { position: fixed; top: 1rem; right: 1rem; background: var(--accent-soft); color: var(--red); padding: 0.6rem 1rem; border-radius: var(--radius); font-size: 1rem; max-width: 40ch; cursor: pointer; }
   .board { list-style: none; padding: 0; width: min(900px, 90vw); display: grid; gap: 0.6rem; }
   .board li { position: relative; display: flex; justify-content: space-between; background: var(--card); color: var(--text); border-radius: var(--radius); padding: 0.7rem 1.2rem; overflow: hidden; font-size: 2rem; }
-  .board li > * { position: relative; }
+  .board li > *:not(.bar) { position: relative; z-index: 1; }
   .board .bar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); }
   .board .winner { outline: 4px solid var(--ink); }
 </style>

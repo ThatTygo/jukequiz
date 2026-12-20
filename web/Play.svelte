@@ -65,6 +65,7 @@
     {:else if v.question && v.phase === 'open'}
       <p class="muted">Vraag {v.q + 1}/{v.questionCount}</p>
       <h2>{prompt[v.question.type]}</h2>
+      {#if v.playing}<div class="playing"><span class="eq"><span></span><span></span><span></span><span></span><span></span></span> Muziek speelt</div>{/if}
       {#key qKey}
         <Input q={v.question} timeline={me.timeline} sent={me.submission?.answer} onsubmit={answer} />
       {/key}
@@ -98,4 +99,7 @@
   .center { text-align: center; }
   .big { font-size: 2rem; font-weight: 600; }
   ul { list-style: none; padding: 0; }
+  .playing { display: flex; align-items: center; gap: 0.6rem; color: var(--accent); font-weight: 600; margin-top: -0.5rem; }
+  .playing .eq { height: 24px; gap: 3px; }
+  .playing .eq span { width: 5px; background: var(--accent); }
 </style>
