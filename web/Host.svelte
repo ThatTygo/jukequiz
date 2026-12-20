@@ -77,7 +77,12 @@
       <section class="card">
         <h3>Antwoord</h3>
         {#if q.answer}<p>Zin: <b>{q.answer}</b></p>{/if}
-        {#if q.play}<p>Speelt: {q.play.title} – {artists(q.play)} {q.play.youtubeId ? '(YouTube)' : ''}</p>{/if}
+        {#if q.play}
+          <p>
+            Speelt: {q.play.title} – {artists(q.play)}
+            {#if q.play.youtubeId}<a href="https://youtu.be/{q.play.youtubeId}?t={Math.floor(q.play.startMs / 1000)}" target="_blank" rel="noreferrer">YouTube ↗</a>{/if}
+          </p>
+        {/if}
         <ol>{#each q.songs as s, i (i)}<li>{songText(s)}{s.fromPlaylist === false ? ' · (extra)' : ''}</li>{/each}</ol>
       </section>
     {/if}

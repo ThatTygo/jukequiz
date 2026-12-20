@@ -1,0 +1,1173 @@
+{
+  "title": "Tobias + ThatTygo big bled",
+  "rounds": [
+    {
+      "type": "title_artist",
+      "title": "Ronde 1: Wie en wat?",
+      "questions": [
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:7N3PAbqfTjSEU1edb2tY8j",
+              "title": "Jump",
+              "artists": [
+                "Van Halen"
+              ],
+              "year": 1983,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273b414c63fb435b622238c15ed",
+              "fromPlaylist": true,
+              "startMs": 133790,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:3lN8PP6R2IxbLP05QpYXng",
+              "title": "Born To Be Wild",
+              "artists": [
+                "Steppenwolf"
+              ],
+              "year": 1968,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273e2aacda30b100cc33d523be0",
+              "fromPlaylist": true,
+              "startMs": 69350,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:3EYOJ48Et32uATr9ZmLnAo",
+              "title": "Roxanne",
+              "artists": [
+                "The Police"
+              ],
+              "year": 1978,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2732043dd3544a339547d04b436",
+              "fromPlaylist": true,
+              "startMs": 59250,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:5tf1VVWniHgryyumXyJM7w",
+              "title": "Sugar",
+              "artists": [
+                "Robin Schulz",
+                "Francesco Yates"
+              ],
+              "year": 2015,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27370dd2ebd8a41b3cab44f0c7b",
+              "fromPlaylist": true,
+              "startMs": 71860,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:5l3CML2OnzfNs5RfVgbcLt",
+              "title": "Talk Dirty",
+              "artists": [
+                "Jason Derulo",
+                "2 Chainz"
+              ],
+              "year": 2013,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273ba30e4d27e93015180b4924d",
+              "fromPlaylist": true,
+              "startMs": 42090,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "year_exact",
+      "title": "Ronde 2: Welk jaar?",
+      "questions": [
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:6FE2iI43OZnszFLuLtvvmg",
+              "title": "Classic",
+              "artists": [
+                "MKTO"
+              ],
+              "year": 2012,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2739474419f15773875a495eed3",
+              "fromPlaylist": true,
+              "startMs": 47420,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:4Dvkj6JhhA12EX05fT7y2e",
+              "title": "As It Was",
+              "artists": [
+                "Harry Styles"
+              ],
+              "year": 2022,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27382ce362511fb3d9dda6578ee",
+              "fromPlaylist": true,
+              "startMs": 42040,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:54ipXppHLA8U4yqpOFTUhr",
+              "title": "Bones",
+              "artists": [
+                "Imagine Dragons"
+              ],
+              "year": 2022,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273fc915b69600dce2991a61f13",
+              "fromPlaylist": true,
+              "startMs": 33260,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:3RiPr603aXAoi4GHyXx0uy",
+              "title": "Hymn for the Weekend",
+              "artists": [
+                "Coldplay"
+              ],
+              "year": 2015,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2738ff7c3580d429c8212b9a3b6",
+              "fromPlaylist": true,
+              "startMs": 104660,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:2ThroYFQQFTyhd2Vi8FwSW",
+              "title": "Glijpanter",
+              "artists": [
+                "De Jeugd Van Tegenwoordig"
+              ],
+              "year": 2023,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273baac5588e2ffb003604b294d",
+              "fromPlaylist": true,
+              "startMs": 154170,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "lyrics_finish",
+      "title": "Ronde 3: Finish the lyrics",
+      "questions": [
+        {
+          "type": "lyrics_finish",
+          "answer": "Now I'll run from you",
+          "songs": [
+            {
+              "uri": "spotify:track:58E1XVmZTODC67YNjneuXM",
+              "title": "Tainted Love",
+              "artists": [
+                "Soft Cell"
+              ],
+              "year": 1981,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273db5f42a5cd45458926cab59d",
+              "fromPlaylist": true,
+              "startMs": 25910,
+              "durationMs": 14700
+            }
+          ]
+        },
+        {
+          "type": "lyrics_finish",
+          "answer": "I'm gonna learn how to fly",
+          "songs": [
+            {
+              "uri": "spotify:track:5CI1FP2Volc9wjz2MBZsGx",
+              "title": "Fame",
+              "artists": [
+                "Irene Cara"
+              ],
+              "year": 1980,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2732b206abec461b4ca3682bc19",
+              "fromPlaylist": true,
+              "startMs": 57380,
+              "durationMs": 14700
+            }
+          ]
+        },
+        {
+          "type": "lyrics_finish",
+          "answer": "Shawty got down low, she said, \"Come and get me\" (yeah! Yeah!)",
+          "songs": [
+            {
+              "uri": "spotify:track:5rb9QrpfcKFHM1EUbSIurX",
+              "title": "Yeah!",
+              "artists": [
+                "USHER",
+                "Lil Jon",
+                "Ludacris"
+              ],
+              "year": 2004,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273365b3fb800c19f7ff72602da",
+              "fromPlaylist": true,
+              "startMs": 42970,
+              "durationMs": 14700
+            }
+          ]
+        },
+        {
+          "type": "lyrics_finish",
+          "answer": "I wanna see you and me on a bird flyin' away",
+          "songs": [
+            {
+              "uri": "spotify:track:6L931X4LbkLbvOpJp04YbE",
+              "title": "Rainbow in the Sky",
+              "artists": [
+                "Paul Elstak"
+              ],
+              "year": 1995,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273ff07e44e64bc4b215f0b1216",
+              "fromPlaylist": true,
+              "startMs": 54030,
+              "durationMs": 14700
+            }
+          ]
+        },
+        {
+          "type": "lyrics_finish",
+          "answer": "I've been locked out of heaven",
+          "songs": [
+            {
+              "uri": "spotify:track:5g7sDjBhZ4I3gcFIpkrLuI",
+              "title": "Locked out of Heaven",
+              "artists": [
+                "Bruno Mars"
+              ],
+              "year": 2012,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27349055dce3554e72e82082980",
+              "fromPlaylist": true,
+              "startMs": 43830,
+              "durationMs": 14700
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "rebus",
+      "title": "Ronde 4: Rebus",
+      "questions": [
+        {
+          "type": "rebus",
+          "variant": "emoji",
+          "puzzle": [
+            "🏒",
+            "2️⃣",
+            "🫵",
+            "🛤️"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:3YU5kaYun2AdIII0AqFJRN",
+              "title": "Stick To Your Ways",
+              "artists": [
+                "Joël Domingos"
+              ],
+              "year": 2024,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273144cb333acd9cfe217332d8b",
+              "fromPlaylist": true,
+              "startMs": 19360,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "rebus",
+          "variant": "classic",
+          "puzzle": [
+            "l",
+            {
+              "emoji": "🔪",
+              "minus": "kn"
+            },
+            "+",
+            "t",
+            {
+              "emoji": "🍋‍🟩",
+              "minus": "l"
+            }
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:69uxyAqqPIsUyTO8txoP2M",
+              "title": "Adventure of a Lifetime",
+              "artists": [
+                "Coldplay"
+              ],
+              "year": 2015,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2738ff7c3580d429c8212b9a3b6",
+              "fromPlaylist": true,
+              "startMs": 233350,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "rebus",
+          "variant": "cover",
+          "songs": [
+            {
+              "uri": "spotify:track:4xTjO1NgHBEbINFUQ9Kgao",
+              "title": "Zoet, Zout, Zuur",
+              "artists": [
+                "Robert van Hemert"
+              ],
+              "year": 2023,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2739f4d10b48cd99fdd01643865",
+              "fromPlaylist": true,
+              "startMs": 50090,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "rebus",
+          "variant": "missing",
+          "puzzle": [
+            "___ It Be"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:7iN1s7xHE4ifF5povM6A48",
+              "title": "Let It Be",
+              "artists": [
+                "The Beatles"
+              ],
+              "year": 1970,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27384243a01af3c77b56fe01ab1",
+              "fromPlaylist": true,
+              "startMs": 20360,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "rebus",
+          "variant": "emoji",
+          "puzzle": [
+            "👉",
+            "💣",
+            "💥"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:3i2ZaFbGMZmerAEoVHvsmB",
+              "title": "De Bom",
+              "artists": [
+                "Doe Maar"
+              ],
+              "year": 1981,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2732b2a5261d9454e4d2b232b13",
+              "fromPlaylist": true,
+              "startMs": 14960,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "year_order",
+      "title": "Ronde 5: Oud of nieuw?",
+      "questions": [
+        {
+          "type": "year_order",
+          "songs": [
+            {
+              "uri": "spotify:track:5cbTCQ14BC974Zsx6OlXF8",
+              "title": "Boulevard of Broken Dreams",
+              "artists": [
+                "Green Day"
+              ],
+              "year": 2004,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273459936b6756db7e04eef6074",
+              "fromPlaylist": true,
+              "startMs": 47290,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:5ImaYkWsroSsnfa0mD7vpD",
+              "title": "Venus",
+              "artists": [
+                "WIES",
+                "Noor"
+              ],
+              "year": 2024,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273f5b9ed025aca87452910fce6",
+              "fromPlaylist": true,
+              "startMs": 51940,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:3WMbD1OyfKuwWDWMNbPQ4g",
+              "title": "Daddy Cool",
+              "artists": [
+                "Boney M."
+              ],
+              "year": 1976,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273dafd1cd6e9537ec8463ea691",
+              "fromPlaylist": true,
+              "startMs": 48950,
+              "durationMs": 10000
+            }
+          ]
+        },
+        {
+          "type": "year_order",
+          "songs": [
+            {
+              "uri": "spotify:track:0cGG2EouYCEEC3xfa0tDFV",
+              "title": "Tainted Love",
+              "artists": [
+                "Soft Cell"
+              ],
+              "year": 1981,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27349c982dae436bac27c336f45",
+              "fromPlaylist": true,
+              "startMs": 120630,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:5zWZ9iNevP0397xB3jWV2z",
+              "title": "Brother Louie",
+              "artists": [
+                "Modern Talking"
+              ],
+              "year": 1986,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273be1421122cef4940f500ac06",
+              "fromPlaylist": true,
+              "startMs": 54650,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:2DDNjoAssaFfxX8XzKTyNn",
+              "title": "Had Ik Maar",
+              "artists": [
+                "Merijn Scholten"
+              ],
+              "year": 2025,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27306ad862f3847720e6d7b8990",
+              "fromPlaylist": true,
+              "startMs": 23140,
+              "durationMs": 10000
+            }
+          ]
+        },
+        {
+          "type": "year_order",
+          "songs": [
+            {
+              "uri": "spotify:track:5T8EDUDqKcs6OSOwEsfqG7",
+              "title": "Don't Stop Me Now",
+              "artists": [
+                "Queen"
+              ],
+              "year": 1978,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2737c39dd133836c2c1c87e34d6",
+              "fromPlaylist": true,
+              "startMs": 64510,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:1ot6jEe4w4hYnsOPjd3xKQ",
+              "title": "I'm So Excited",
+              "artists": [
+                "The Pointer Sisters"
+              ],
+              "year": 1982,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2734650ca0a8f88129d4667acc5",
+              "fromPlaylist": true,
+              "startMs": 65970,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:7hCNBVRhHzcsRAv0TQnOzq",
+              "title": "Runaway Baby",
+              "artists": [
+                "Bruno Mars"
+              ],
+              "year": 2010,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2738a9eb5a1f701d1d367a5ea10",
+              "fromPlaylist": true,
+              "startMs": 27250,
+              "durationMs": 10000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "translated",
+      "title": "Ronde 6: Lost in translation",
+      "questions": [
+        {
+          "type": "translated",
+          "variant": "literal",
+          "lines": [
+            "Goede morgen, zonneschijn",
+            "Wek mij op en kom hierin",
+            "Alles kan jij ja zien",
+            "Op deze aarde, op deze aarde"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:5lpXFKgD6PeT6endUq5EX9",
+              "title": "Guten Morgen Sonnenschein",
+              "artists": [
+                "Nana Mouskouri"
+              ],
+              "year": 1977,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2733cde9671a2f32228afa8b554",
+              "fromPlaylist": true,
+              "startMs": 17820,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "translated",
+          "variant": "chain",
+          "lines": [
+            "Met de naam van de Heer begint het",
+            "Nee, wij staan uw vertrek niet toe (hij mag vertrekken)",
+            "Met de naam van de Heer begint het",
+            "Uw vertrek is door ons niet toegestaan (hij mag vertrekken)"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:4u7EnebtmKWzUH433cf5Qv",
+              "title": "Bohemian Rhapsody",
+              "artists": [
+                "Queen"
+              ],
+              "year": 1975,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273e319baafd16e84f0408af2a0",
+              "fromPlaylist": true,
+              "startMs": 214780,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "translated",
+          "variant": "literal",
+          "lines": [
+            "Donder (ah-ah-ah-ah-ah-ah-ah)",
+            "Donder (ah-ah-ah-ah-ah-ah-ah)",
+            "Donder (ah-ah-ah-ah-ah-ah-ah)",
+            "Donder (ah-ah-ah-ah-ah-ah-ah)"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:57bgtoPSgt236HzfBOd8kj",
+              "title": "Thunderstruck",
+              "artists": [
+                "AC/DC"
+              ],
+              "year": 1990,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2739a9b1cc067e4460da04adce2",
+              "fromPlaylist": true,
+              "startMs": 27030,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "translated",
+          "variant": "chain",
+          "lines": [
+            "Ik denk niet dat er een persoon is die op dit moment zoals ik over u gevoelens heeft",
+            "En de achterste trommel, het gerucht loopt over de weg dat de brand in uw hartorgaan geblust is",
+            "Ik ben overtuigd dat u dit allemaal eerder hebt vernomen, maar twijfel bezat u nooit werkelijk",
+            "Ik denk niet dat er een persoon is die op dit moment zoals ik over u gevoelens heeft"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:5qqabIl2vWzo9ApSC317sa",
+              "title": "Wonderwall",
+              "artists": [
+                "Oasis"
+              ],
+              "year": 1995,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27385e5dcc05cc216a10f141480",
+              "fromPlaylist": true,
+              "startMs": 31730,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "translated",
+          "variant": "literal",
+          "lines": [
+            "Awake with a beer-little",
+            "And my day can not more broken",
+            "And my day can not more broken",
+            "(Second refrain)"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:1r4B01B0IxHGd6sLVplmNP",
+              "title": "Wakker Met Een Biertje",
+              "artists": [
+                "Lamme Frans"
+              ],
+              "year": 2015,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2736ca7748de241172650b829d3",
+              "fromPlaylist": true,
+              "startMs": 50170,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "medley",
+      "title": "Ronde 7: Medley",
+      "questions": [
+        {
+          "type": "medley",
+          "songs": [
+            {
+              "uri": "spotify:track:1ufm3zszexVlsNpayLSsiA",
+              "title": "Alles Kan Kapot",
+              "artists": [
+                "Samuel Welten"
+              ],
+              "year": 2025,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273880d69ad44d4d0a7638365f3",
+              "fromPlaylist": true,
+              "startMs": 32430,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:547CS3a05csbbZLDIEkWVS",
+              "title": "If I tell you",
+              "artists": [
+                "René le Blanc"
+              ],
+              "year": 2020,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273eadda3ea62115633bb7c87aa",
+              "fromPlaylist": true,
+              "startMs": 23820,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:4aVuWgvD0X63hcOCnZtNFA",
+              "title": "Hold the Line",
+              "artists": [
+                "TOTO"
+              ],
+              "year": 1978,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273105ef588df1ef91bfa811f94",
+              "fromPlaylist": true,
+              "startMs": 45780,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:3mRM4NM8iO7UBqrSigCQFH",
+              "title": "Stayin' Alive",
+              "artists": [
+                "Bee Gees"
+              ],
+              "year": 1977,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27352038992fc6d7868f31d23b7",
+              "fromPlaylist": true,
+              "startMs": 115140,
+              "durationMs": 8000
+            }
+          ]
+        },
+        {
+          "type": "medley",
+          "songs": [
+            {
+              "uri": "spotify:track:7hIR9M1Gz5COo3UQGfM0sy",
+              "title": "Stiekem Gedanst",
+              "artists": [
+                "Toontje Lager"
+              ],
+              "year": 1983,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2730605b27ffa0b5d5a7e9ac7ae",
+              "fromPlaylist": true,
+              "startMs": 50070,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:70LcF31zb1H0PyJoS1Sx1r",
+              "title": "Creep",
+              "artists": [
+                "Radiohead"
+              ],
+              "year": 1992,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273ec548c00d3ac2f10be73366d",
+              "fromPlaylist": true,
+              "startMs": 47970,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:7sq75DLp8cjuP0bfxCxgZY",
+              "title": "ABC",
+              "artists": [
+                "Turfy Gang",
+                "Mr. Polska",
+                "LA$$A"
+              ],
+              "year": 2022,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2730a007236f7b69c9e3dd970f5",
+              "fromPlaylist": true,
+              "startMs": 57030,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:30VrBsh1STRBoIrhQOAwzK",
+              "title": "Disturbia",
+              "artists": [
+                "Rihanna"
+              ],
+              "year": 2008,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273c10fafad6a659f2802b32421",
+              "fromPlaylist": true,
+              "startMs": 76770,
+              "durationMs": 8000
+            }
+          ]
+        },
+        {
+          "type": "medley",
+          "songs": [
+            {
+              "uri": "spotify:track:2zYzyRzz6pRmhPzyfMEC8s",
+              "title": "Highway to Hell",
+              "artists": [
+                "AC/DC"
+              ],
+              "year": 1979,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27343058ea096fa35ac33c43587",
+              "fromPlaylist": true,
+              "startMs": 50710,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:2LcmbuYX7tyR4DWy3b273L",
+              "title": "Noodgeval",
+              "artists": [
+                "Goldband"
+              ],
+              "year": 2021,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2731592b8a03555f62a3463bca5",
+              "fromPlaylist": true,
+              "startMs": 56130,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:4fYte8ZvTK14NEhAOZocBi",
+              "title": "I Ain't Worried",
+              "artists": [
+                "OneRepublic"
+              ],
+              "year": 2022,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273fedd3df3fa6f52c42fbb9e08",
+              "fromPlaylist": true,
+              "startMs": 31030,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:0ee1DiZF94NSqqpG0XHUzH",
+              "title": "Livin' On A Prayer",
+              "artists": [
+                "Bon Jovi"
+              ],
+              "year": 1986,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27349e6168f69625252689c2526",
+              "fromPlaylist": true,
+              "startMs": 75063,
+              "durationMs": 8000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "parody",
+      "title": "Ronde 8: Parodie!",
+      "questions": [
+        {
+          "type": "parody",
+          "play": {
+            "uri": "spotify:track:5plT9JEaW0ygCv4lDzqDFj",
+            "title": "Bohemian Polka",
+            "artists": [
+              "\"Weird Al\" Yankovic"
+            ],
+            "year": 1993,
+            "cover": "https://i.scdn.co/image/ab67616d0000b273dcd163fbb184c183b91f98d6",
+            "fromPlaylist": false,
+            "startMs": 30000,
+            "durationMs": 25000
+          },
+          "songs": [
+            {
+              "uri": "spotify:track:2JiDi0qAXsPwhPqA2qaKGt",
+              "title": "Bohemian Rhapsody",
+              "artists": [
+                "Queen"
+              ],
+              "year": 1975,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273fdab4a163ab9f6db72c952ee",
+              "fromPlaylist": false,
+              "startMs": 106296,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "parody",
+          "play": {
+            "uri": "spotify:track:23tktWr4FmFoJ6xEGqj3u2",
+            "title": "Another One Rides the Bus",
+            "artists": [
+              "\"Weird Al\" Yankovic"
+            ],
+            "year": 1983,
+            "cover": "https://i.scdn.co/image/ab67616d0000b2733c696470ebbe79c63bd4cdf2",
+            "fromPlaylist": false,
+            "startMs": 30000,
+            "durationMs": 25000
+          },
+          "songs": [
+            {
+              "uri": "spotify:track:1KPuohcXPmJYQfdyg9zKmR",
+              "title": "Another One Bites The Dust",
+              "artists": [
+                "Queen"
+              ],
+              "year": 1980,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273a4e6eac83c0fe38bf682f643",
+              "fromPlaylist": false,
+              "startMs": 64396,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "parody",
+          "play": {
+            "uri": "spotify:track:4uiOr8JwetRPONxHH60a7M",
+            "title": "Perform This Way (Parody of \"Born This Way\" by Lady Gaga)",
+            "artists": [
+              "\"Weird Al\" Yankovic"
+            ],
+            "year": 2011,
+            "cover": "https://i.scdn.co/image/ab67616d0000b27336e0af1e81995d870e37ea79",
+            "fromPlaylist": false,
+            "startMs": 50000,
+            "durationMs": 25000
+          },
+          "songs": [
+            {
+              "uri": "spotify:track:30XU4suKzCeoCK9YFzdufg",
+              "title": "Born This Way",
+              "artists": [
+                "Lady Gaga"
+              ],
+              "year": 2011,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273a5d31644260279be8d0c46c0",
+              "fromPlaylist": false,
+              "startMs": 78076,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "parody",
+          "play": {
+            "uri": "spotify:track:4vHb50VkxDzHYwLiHfWczK",
+            "title": "Ebay (Parody of \"I Want It That Way\" by the Backstreet Boys)",
+            "artists": [
+              "\"Weird Al\" Yankovic"
+            ],
+            "year": 2003,
+            "cover": "https://i.scdn.co/image/ab67616d0000b273888e02cdd21a478f1a642311",
+            "fromPlaylist": false,
+            "startMs": 45000,
+            "durationMs": 25000
+          },
+          "songs": [
+            {
+              "uri": "spotify:track:2KMwtsWwL5QDtSpm814tju",
+              "title": "I Want It That Way",
+              "artists": [
+                "Backstreet Boys"
+              ],
+              "year": 1999,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273789e2700e86caa8ef4ab7b3c",
+              "fromPlaylist": false,
+              "startMs": 64036,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "timeline",
+      "title": "Ronde 9: De tijdlijn",
+      "questions": [
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:2FNwzESowVeqcFo17og2h5",
+              "title": "gemengde signalen",
+              "artists": [
+                "MEROL"
+              ],
+              "year": 2022,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273c63f72ea559b54e9dc44587f",
+              "fromPlaylist": true,
+              "startMs": 55800,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:3nl5bm0fcO4iJCM0ppWV3n",
+              "title": "Licht Uit",
+              "artists": [
+                "The Opposites"
+              ],
+              "year": 2009,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273a5a37916e20e410bdf176f80",
+              "fromPlaylist": true,
+              "startMs": 44210,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:7pYfyrMNPn3wtoCyqcTVoI",
+              "title": "Moves Like Jagger - Studio Recording From \"The Voice\" Performance",
+              "artists": [
+                "Maroon 5",
+                "Christina Aguilera"
+              ],
+              "year": 2011,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2739585ff55fff75c5c07a619cb",
+              "fromPlaylist": true,
+              "startMs": 51610,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:5zA8vzDGqPl2AzZkEYQGKh",
+              "title": "Uptown Girl",
+              "artists": [
+                "Billy Joel"
+              ],
+              "year": 1983,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27329c68eb2726f08eca5ba8613",
+              "fromPlaylist": true,
+              "startMs": 59488,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:48UPSzbZjgc449aqz8bxox",
+              "title": "Californication",
+              "artists": [
+                "Red Hot Chili Peppers"
+              ],
+              "year": 1999,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27394d08ab63e57b0cae74e8595",
+              "fromPlaylist": true,
+              "startMs": 88350,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ],
+      "startCards": [
+        {
+          "uri": "spotify:track:5ImaYkWsroSsnfa0mD7vpD",
+          "title": "Venus",
+          "artists": [
+            "WIES",
+            "Noor"
+          ],
+          "year": 2024,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273f5b9ed025aca87452910fce6",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:1ot6jEe4w4hYnsOPjd3xKQ",
+          "title": "I'm So Excited",
+          "artists": [
+            "The Pointer Sisters"
+          ],
+          "year": 1982,
+          "cover": "https://i.scdn.co/image/ab67616d0000b2734650ca0a8f88129d4667acc5",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:2374M0fQpWi3dLnB54qaLX",
+          "title": "Africa",
+          "artists": [
+            "TOTO"
+          ],
+          "year": 1982,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273ebd6d20c0082524244ef83df",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:4o6BgsqLIBViaGVbx5rbRk",
+          "title": "You Make My Dreams (Come True)",
+          "artists": [
+            "Daryl Hall & John Oates"
+          ],
+          "year": 1980,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273fe1a9aa59e3c6189a09ae37a",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:7sq75DLp8cjuP0bfxCxgZY",
+          "title": "ABC",
+          "artists": [
+            "Turfy Gang",
+            "Mr. Polska",
+            "LA$$A"
+          ],
+          "year": 2022,
+          "cover": "https://i.scdn.co/image/ab67616d0000b2730a007236f7b69c9e3dd970f5",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:5lpXFKgD6PeT6endUq5EX9",
+          "title": "Guten Morgen Sonnenschein",
+          "artists": [
+            "Nana Mouskouri"
+          ],
+          "year": 1977,
+          "cover": "https://i.scdn.co/image/ab67616d0000b2733cde9671a2f32228afa8b554",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:4Dvkj6JhhA12EX05fT7y2e",
+          "title": "As It Was",
+          "artists": [
+            "Harry Styles"
+          ],
+          "year": 2022,
+          "cover": "https://i.scdn.co/image/ab67616d0000b27382ce362511fb3d9dda6578ee",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:3YU5kaYun2AdIII0AqFJRN",
+          "title": "Stick To Your Ways",
+          "artists": [
+            "Joël Domingos"
+          ],
+          "year": 2024,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273144cb333acd9cfe217332d8b",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:6dgkHkbtXg4mGwRPJiE1LV",
+          "title": "Van Goes Tot Purmerend",
+          "artists": [
+            "Jan Smit",
+            "Marco Schuitmaker"
+          ],
+          "year": 2023,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273c520fdf2ed308e5768687bdd",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:3d9DChrdc6BOeFsbrZ3Is0",
+          "title": "Under the Bridge",
+          "artists": [
+            "Red Hot Chili Peppers"
+          ],
+          "year": 1991,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273153d79816d853f2694b2cc70",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        }
+      ]
+    }
+  ]
+}

@@ -50,4 +50,6 @@ ${list(ts)}
 
 Zoek voor elke parodie op YouTube een video waarin de parodie te horen is en geef de video-ID (het deel na "v=" of "youtu.be/"). Geef ook het aantal seconden waarop het herkenbare deel (bv. het refrein) begint.
 
-Formaat: [{"original": {"title": "...", "artist": "..."}, "parody": {"title": "...", "artist": "..."}, "youtubeId": "...", "startSeconds": 30}]`;
+Geef bij het origineel ook het jaar waarin het oorspronkelijk uitkwam.
+
+Formaat: [{"original": {"title": "...", "artist": "...", "year": 1984}, "parody": {"title": "...", "artist": "..."}, "youtubeId": "...", "startSeconds": 30}]`;

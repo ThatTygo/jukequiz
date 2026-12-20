@@ -128,6 +128,11 @@ async function parodyQuestions(): Promise<Question[]> {
     if (!orig) { warnings.push(`Parodie overgeslagen, origineel niet op Spotify: ${p.original.title} – ${p.original.artist}`); continue; }
     if (orig.isrc) orig.mbYear = await musicBrainzYear(orig.isrc);
     orig.year = orig.mbYear && orig.mbYear < orig.spotifyYear ? orig.mbYear : orig.spotifyYear;
+    const claudeYear = Number(p.original.year);
+    if (claudeYear > 1900 && claudeYear !== orig.year) {
+      if (Math.abs(claudeYear - orig.year) >= 2) warnings.push(`Jaar aangepast: ${orig.title} – ${orig.artists[0]}: ${orig.year} → ${claudeYear} (origineel van parodie)`);
+      orig.year = claudeYear;
+    }
     const startMs = (Number(p.startSeconds) || 30) * 1000;
     const onSpotify = found(await searchTrack(p.parody.title, p.parody.artist).catch(() => undefined), p.parody.title, p.parody.artist);
     let play: Song | undefined;

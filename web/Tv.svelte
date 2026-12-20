@@ -33,6 +33,14 @@
   socket.on('pause', () => ((youtube = undefined), (label = undefined), (ended = true), spotify.pause()));
   socket.on('resume', () => ((label = ''), (ended = false), spotify.resume()));
 
+  // YouTube meldt via postMessage als een video niet ingesloten mag worden.
+  window.addEventListener('message', (e) => {
+    if (!/youtube/.test(e.origin)) return;
+    try {
+      if (JSON.parse(e.data).event === 'onError') error = 'YouTube-video niet afspeelbaar (mag niet ingesloten worden). Host: sla deze vraag over.';
+    } catch {}
+  });
+
   const v = $derived(store.view);
   $effect(() => {
     v?.round, v?.q; // nieuwe vraag: melding weg
@@ -84,8 +92,9 @@
             <iframe
               title="Fragment"
               width="640" height="360"
-              src="https://www.youtube.com/embed/{youtube.youtubeId}?autoplay=1&start={Math.floor(youtube.startMs / 1000)}&end={Math.floor((youtube.startMs + youtube.durationMs) / 1000)}&controls=0"
+              src="https://www.youtube.com/embed/{youtube.youtubeId}?autoplay=1&start={Math.floor(youtube.startMs / 1000)}&end={Math.floor((youtube.startMs + youtube.durationMs) / 1000)}&controls=0&enablejsapi=1"
               allow="autoplay; encrypted-media"
+              onload={(e) => (e.currentTarget as HTMLIFrameElement).contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*')}
             ></iframe>
           {:else}
             <Puzzle q={v.question} {label} />

@@ -55,11 +55,16 @@ async function playSpotify(s: Song, my: number, onAudible: () => void, log?: Log
   }
   const requested = performance.now();
   await player.setVolume(0);
-  const r = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ uris: [s.uri], position_ms: s.startMs }),
-  });
+  let r: Response;
+  for (let attempt = 0; ; attempt++) {
+    r = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uris: [s.uri], position_ms: s.startMs }),
+    });
+    if (r.status !== 429 || attempt >= 3 || my !== run) break;
+    await sleep((Number(r.headers.get('Retry-After')) || 1) * 1000); // te veel verzoeken: even wachten
+  }
   if (!r.ok) {
     await player.setVolume(VOLUME);
     throw new Error(`Afspelen mislukt: ${r.status} ${await r.text()}`);
