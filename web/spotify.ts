@@ -1,4 +1,4 @@
-import type { PlayCommand, Song } from '../shared/types.ts';
+import type { Mix, PlayCommand, Song } from '../shared/types.ts';
 
 declare global {
   interface Window { onSpotifyWebPlaybackSDKReady: () => void; Spotify: any }
@@ -89,10 +89,78 @@ async function playSpotify(s: Song, my: number, onAudible: () => void, log?: Log
   if (my === run) await player.pause(); // strakke knip voor het volgende fragment
 }
 
+// Medley-mix: kant-en-klaar mp3-bestand, of live gemixt uit Deezer-fragmenten met Web Audio.
+let ctx: AudioContext | undefined;
+let mixAudio: HTMLAudioElement | undefined;
+let mixSources: AudioBufferSourceNode[] = [];
+
+function stopMix() {
+  mixAudio?.pause();
+  mixAudio = undefined;
+  for (const src of mixSources) {
+    try { src.stop(); } catch {}
+  }
+  mixSources = [];
+}
+
+async function playMix(mix: Mix, my: number, onPart: (i: number) => void, log?: Log) {
+  stopMix();
+  let t0: number;
+  if (mix.file) {
+    mixAudio = new Audio(mix.file);
+    await mixAudio.play();
+    t0 = performance.now();
+  } else {
+    ctx ??= new AudioContext();
+    await ctx.resume();
+    const c = ctx;
+    const bufs = await Promise.all(
+      mix.deezerIds.map(async (id) => {
+        const r = await fetch(`/api/preview/${id}`);
+        if (!r.ok) throw new Error(`Deezer-fragment ${id} niet beschikbaar (${r.status})`);
+        return c.decodeAudioData(await r.arrayBuffer());
+      }),
+    );
+    if (my !== run) return;
+    const start = c.currentTime + 0.1, seg = mix.segMs / 1000, xf = mix.xfMs / 1000;
+    bufs.forEach((buf, i) => {
+      const src = c.createBufferSource();
+      const gain = c.createGain();
+      src.buffer = buf;
+      src.connect(gain).connect(c.destination);
+      const at = start + mix.starts[i] / 1000;
+      const fadeIn = i ? xf : 0.3, fadeOut = i < bufs.length - 1 ? xf : 0.8;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(1, at + fadeIn);
+      gain.gain.setValueAtTime(1, at + seg - fadeOut);
+      gain.gain.linearRampToValueAtTime(0, at + seg);
+      src.start(at, mix.offsetMs / 1000, seg);
+      mixSources.push(src);
+    });
+    t0 = performance.now() + 100;
+  }
+  log?.({ mix: mix.file ?? 'live', parts: mix.deezerIds.length });
+  // Label wisselt halverwege de overgang naar het volgende nummer.
+  const total = mix.starts.at(-1)! + mix.segMs;
+  let shown = -1;
+  while (my === run && performance.now() - t0 < total) {
+    const t = performance.now() - t0;
+    let i = 0;
+    while (i + 1 < mix.starts.length && t >= mix.starts[i + 1] + mix.xfMs / 2) i++;
+    if (i !== shown) onPart((shown = i));
+    await sleep(100);
+  }
+}
+
 /** Speelt fragmenten achter elkaar. `onSegment` krijgt het label en (bij YouTube) het fragment om te tonen. */
 export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube?: Song) => void, log?: Log) {
   const my = ++run;
   try {
+    if (cmd.mix) {
+      await player?.pause();
+      await playMix(cmd.mix, my, (i) => onSegment(cmd.labels?.[i] ?? ''), log);
+      return;
+    }
     for (let i = 0; i < cmd.segments.length && my === run; i++) {
       const s = cmd.segments[i];
       if (s.youtubeId) {
@@ -107,6 +175,7 @@ export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube
   } finally {
     if (my === run) {
       onSegment();
+      stopMix();
       await player?.pause();
     }
   }
@@ -114,6 +183,7 @@ export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube
 
 export async function pause() {
   run++;
+  stopMix();
   await player?.pause();
   await player?.setVolume(VOLUME);
 }

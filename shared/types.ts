@@ -36,6 +36,17 @@ export interface Question {
   lines?: string[]; // vertaalde lyrics
   answer?: string; // finish the lyrics: de te raden zin
   options?: number[]; // decennium-opties, bv. [1970, 1980, 1990, 2000]
+  mix?: Mix; // medley als echte mix (Deezer-fragmenten)
+}
+
+/** Medley-mix: kant-en-klaar bestand (ffmpeg) of live gemixt op de tv uit Deezer-fragmenten. */
+export interface Mix {
+  file?: string; // bv. /media/feest/medley-1.mp3
+  deezerIds: number[];
+  starts: number[]; // ms waarop elk nummer begint in de mix
+  segMs: number; // lengte per nummer
+  offsetMs: number; // waar in het fragment van 30 sec we beginnen
+  xfMs: number; // overlap (crossfade)
 }
 
 export interface Round {
@@ -135,4 +146,5 @@ export interface View {
 export interface PlayCommand {
   segments: Song[]; // achter elkaar afspelen
   labels?: string[]; // tv toont welk fragment speelt ("A", "B", …)
+  mix?: Mix; // in plaats van segments
 }

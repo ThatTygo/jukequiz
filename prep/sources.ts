@@ -1,4 +1,5 @@
 import { api } from '../server/spotify.ts';
+import { matchArtist, similarity } from '../server/grading.ts';
 
 export interface Track {
   uri: string;
@@ -128,4 +129,20 @@ export function chorusStart(t: Track): number {
   const best = [...count.entries()].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1])[0]?.[0];
   const hit = lines.find((l) => l.text.toLowerCase() === best && l.ms > 15000);
   return hit ? Math.max(0, hit.ms - 2000) : Math.round(t.durationMs * 0.3);
+}
+
+/** Deezer-nummer met een fragment van 30 sec (voor medley-mixen). */
+export async function deezerTrack(title: string, artist: string): Promise<number | undefined> {
+  const queries = [`artist:"${artist}" track:"${title}"`, `${title} ${artist}`];
+  for (const q of queries) {
+    const r = await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=10`).then((x) => (x.ok ? x.json() : undefined)).catch(() => undefined);
+    const hit = r?.data?.find((d: any) => d.preview && similarity(cleanTitle(d.title), title) >= 0.7 && matchArtist(artist, [d.artist?.name ?? '']) !== 'wrong');
+    if (hit) return hit.id;
+  }
+}
+
+/** Verse fragment-URL (Deezer-links verlopen na een tijdje, dus niet opslaan). */
+export async function deezerPreviewUrl(id: number): Promise<string | undefined> {
+  const j = await fetch(`https://api.deezer.com/track/${id}`).then((x) => (x.ok ? x.json() : undefined)).catch(() => undefined);
+  return j?.preview || undefined;
 }

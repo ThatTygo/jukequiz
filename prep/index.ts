@@ -4,7 +4,8 @@ import type { Question, QuestionType, Quiz, RebusPart, Round, Song } from '../sh
 import { matchArtist, similarity } from '../server/grading.ts';
 import { askClaude } from './claude.ts';
 import * as P from './prompts.ts';
-import { chorusStart, fetchPlaylist, lyrics, musicBrainzYear, playlistId, searchTrack, type Track } from './sources.ts';
+import { chorusStart, deezerTrack, fetchPlaylist, lyrics, musicBrainzYear, playlistId, searchTrack, type Track } from './sources.ts';
+import { buildMix, hasFfmpeg } from './mix.ts';
 import { clip, decadeOptions, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, shuffle, simple, song } from './build.ts';
 
 const DEFAULT_ROUNDS: [QuestionType, number][] = [
@@ -81,7 +82,8 @@ pool = pool.filter((t) => t.year > 0);
 // ---------- 4. nummers verdelen over de rondes ----------
 const pick = picker(pool);
 const hasLyrics = (t: Track) => (t.lyrics?.length ?? 0) >= 8;
-const alloc = plan.map(([type, n]) => (type === 'parody' ? [] : pick(n * (SONGS_PER_Q[type] ?? 1), NEEDS_LYRICS.includes(type) ? hasLyrics : undefined)));
+const spare = (type: QuestionType) => (type === 'medley' ? 4 : 0); // reserve voor nummers die Deezer niet heeft
+const alloc = plan.map(([type, n]) => (type === 'parody' ? [] : pick(n * (SONGS_PER_Q[type] ?? 1) + spare(type), NEEDS_LYRICS.includes(type) ? hasLyrics : undefined)));
 const songsOf = (type: QuestionType) => alloc[plan.findIndex(([t]) => t === type)] ?? [];
 
 function chunkFrom(t: Track): string[] {
@@ -146,6 +148,13 @@ async function parodyQuestions(): Promise<Question[]> {
   return out;
 }
 
+const slug = (values.name ?? name).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'quiz';
+let file = `quizzes/${slug}.json`;
+for (let n = 2; existsSync(file); n++) file = `quizzes/${slug}-${n}.json`; // nooit een (handmatig aangepaste) quiz overschrijven
+const mediaDir = file.replace(/^quizzes\//, 'media/').replace(/\.json$/, ''); // eigen map per quiz-bestand
+const ffmpeg = hasFfmpeg();
+if (!ffmpeg && plan.some(([t]) => t === 'medley')) warnings.push('ffmpeg niet gevonden: medleys worden live gemixt op de tv. Voor kant-en-klare mixen: sudo apt install ffmpeg');
+
 const rounds: Round[] = [];
 for (const [r, [type]] of plan.entries()) {
   const ts = alloc[r];
@@ -163,9 +172,16 @@ for (const [r, [type]] of plan.entries()) {
     case 'year_order':
       questions = chunks(ts, 3).map(orderQuestion);
       break;
-    case 'medley':
-      questions = chunks(ts, 4).map(medleyQuestion);
+    case 'medley': {
+      console.log(`🎛  Medley-mixen maken${ffmpeg ? '' : ' (zonder ffmpeg: de tv mixt live)'}…`);
+      // Nummers die bij Deezer staan eerst, zodat zoveel mogelijk medleys echt gemixt worden.
+      const onDeezer = new Set<string>();
+      for (const t of ts) if (await deezerTrack(t.title, t.artists[0])) onDeezer.add(t.uri);
+      const ordered = [...ts.filter((t) => onDeezer.has(t.uri)), ...ts.filter((t) => !onDeezer.has(t.uri))];
+      questions = chunks(ordered.slice(0, ts.length - spare(type)), 4).map(medleyQuestion);
+      for (const [i, q] of questions.entries()) q.mix = await buildMix(q.songs, `${mediaDir}/medley-${i + 1}.mp3`, ffmpeg, (m) => warnings.push(m));
       break;
+    }
     case 'lyrics_finish':
       questions = ts.flatMap((t, i) => lyricsQuestion(t, lyricPicks?.find((p: any) => p?.i === i)?.line ?? fallbackLine(t)) ?? []);
       break;
@@ -197,9 +213,6 @@ for (const [r, [type]] of plan.entries()) {
 rounds.forEach((r, i) => (r.title = `Ronde ${i + 1}: ${r.title}`));
 
 // ---------- 7. opslaan ----------
-const slug = (values.name ?? name).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'quiz';
-let file = `quizzes/${slug}.json`;
-for (let n = 2; existsSync(file); n++) file = `quizzes/${slug}-${n}.json`; // nooit een (handmatig aangepaste) quiz overschrijven
 mkdirSync('quizzes', { recursive: true });
 writeFileSync(file, JSON.stringify({ title: values.name ?? name, rounds } satisfies Quiz, null, 2));
 

@@ -35,9 +35,10 @@
   socket.on('resume', () => ((label = ''), (ended = false), socket.emit('tvplaying', true), spotify.resume()));
 
   const v = $derived(store.view);
+  let shownKey = ''; // bewust niet reactief
   $effect(() => {
-    v?.round, v?.q; // nieuwe vraag: melding weg
-    ended = false;
+    const k = `${v?.round}.${v?.q}`;
+    if (k !== shownKey) (shownKey = k), (ended = false); // alleen bij een echt nieuwe vraag de melding weg
   });
   const ranked = $derived(v ? [...v.players].sort((a, b) => b.score - a.score) : []);
   const host = $derived(v?.lanUrl?.replace(/^http:\/\//, ''));

@@ -73,3 +73,15 @@ test('extractJson', () => {
   assert.deepEqual(extractJson('Hier:\n```json\n[[0, 1975]]\n```'), [[0, 1975]]);
   assert.deepEqual(extractJson('[{"a":1}]'), [{ a: 1 }]);
 });
+
+test('mix timing and ffmpeg graph', async () => {
+  const { MIX, mixStarts, ffmpegArgs } = await import('./mix.ts');
+  assert.deepEqual(mixStarts(4), [0, 7000, 14000, 21000]); // 9 sec per nummer, 2 sec overlap
+  const args = ffmpegArgs(['a.mp3', 'b.mp3', 'c.mp3'], 'out.mp3');
+  assert.equal(args.filter((a) => a === '-i').length, 3);
+  const graph = args[args.indexOf('-filter_complex') + 1];
+  assert.equal(graph.match(/acrossfade/g)?.length, 2);
+  assert.match(graph, /\[x2\]afade=t=in/);
+  assert.match(graph, new RegExp(`afade=t=out:st=${(14000 + MIX.segMs) / 1000 - 0.8}:`));
+  assert.equal(args.at(-1), 'out.mp3');
+});

@@ -78,6 +78,7 @@
       <section class="card">
         <h3>Antwoord</h3>
         {#if q.answer}<p>Zin: <b>{q.answer}</b></p>{/if}
+        {#if q.type === 'medley'}<p class="muted">{q.mix ? (q.mix.file ? 'Echte mix (bestand)' : 'Echte mix, live op de tv') : 'Geen mix: nummers na elkaar via Spotify'}</p>{/if}
         {#if q.play}
           <p>
             Speelt: {q.play.title} – {artists(q.play)}

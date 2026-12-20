@@ -45,6 +45,20 @@ app.get('/api/spotify-token', async (req, res) => {
   }
 });
 app.get('/api/info', (_req, res) => res.json({ lanUrl }));
+// Deezer-fragment via de server (zelfde origin, zodat de tv het kan mixen). Alleen voor de laptop zelf.
+app.get('/api/preview/:id', async (req, res) => {
+  if (!isLocal(req.socket.remoteAddress) || !/^\d+$/.test(req.params.id)) return res.status(403).end();
+  try {
+    const track = await fetch(`https://api.deezer.com/track/${req.params.id}`).then((r) => r.json());
+    if (!track.preview) return res.status(404).end();
+    const audio = await fetch(track.preview);
+    if (!audio.ok) return res.status(502).end();
+    res.type('audio/mpeg').send(Buffer.from(await audio.arrayBuffer()));
+  } catch {
+    res.status(502).end();
+  }
+});
+app.use('/media', express.static('media'));
 app.use(express.static('dist'));
 
 const http = createServer(app);

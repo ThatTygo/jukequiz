@@ -191,7 +191,7 @@ export function questionAudio(q: Question): PlayCommand | undefined {
     case 'year_order':
       return { segments: q.songs, labels: letters(q.songs.length) };
     case 'medley':
-      return { segments: q.songs, labels: q.songs.map((_, i) => `${i + 1}`) };
+      return { segments: q.mix ? [] : q.songs, mix: q.mix, labels: q.songs.map((_, i) => `${i + 1}`) };
     case 'parody':
       return q.play ? { segments: [q.play] } : undefined;
     default:
