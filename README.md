@@ -53,6 +53,11 @@ De terminal toont de links:
 | Host-paneel | Laptop of telefoon | Geheime link uit de terminal (`…/#/host?key=…`) |
 | Spelers | Telefoon, zelfde wifi | `http://<laptop-ip>:3000`, daarna de kamercode intypen |
 
+Kunnen telefoons de pagina niet openen? Dan blokkeert de firewall poort 3000. Op Ubuntu zet je hem zo open voor je thuisnetwerk:
+```bash
+sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp
+```
+
 1. Klik op het tv-scherm op **Start tv-scherm**. Lukt Spotify niet, kies dan *Zonder Spotify verder*.
 2. Kies in het host-paneel een quiz, kies *Individueel* of *Teams* (één telefoon per team) en klik **Laden**.
 3. Spelers doen mee met de kamercode. Klik daarna **Start quiz**.
