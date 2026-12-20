@@ -342,7 +342,7 @@
         },
         {
           "type": "rebus",
-          "variant": "cover",
+          "variant": "missing",
           "songs": [
             {
               "uri": "spotify:track:1fidCEsYlaVE3pHwKCvpFZ",
@@ -356,6 +356,9 @@
               "startMs": 65110,
               "durationMs": 20000
             }
+          ],
+          "puzzle": [
+            "MA I NGOWR"
           ]
         },
         {

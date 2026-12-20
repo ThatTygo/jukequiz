@@ -19,7 +19,7 @@ const TITLES: Record<QuestionType, string> = {
 const SONGS_PER_Q: Partial<Record<QuestionType, number>> = { year_order: 3, medley: 4, parody: 0 };
 const NEEDS_LYRICS: QuestionType[] = ['lyrics_finish', 'translated'];
 const NEEDS_CLAUDE: QuestionType[] = ['translated', 'parody'];
-const REBUS_CYCLE = ['emoji', 'classic', 'cover', 'missing', 'emoji', 'classic'] as const;
+const REBUS_CYCLE = ['emoji', 'classic', 'missing', 'missing', 'emoji', 'classic'] as const;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -173,10 +173,8 @@ for (const [r, [type]] of plan.entries()) {
       questions = ts.map((t, i) => {
         const data = rebus?.find((x: any) => x?.i === i);
         let variant: (typeof REBUS_CYCLE)[number] = REBUS_CYCLE[i % REBUS_CYCLE.length];
-        if ((variant === 'emoji' && !isArr(data?.emoji)) || (variant === 'classic' && !isArr(data?.classic))) variant = i % 2 ? 'missing' : 'cover';
-        if (variant === 'cover' && !t.cover) variant = 'missing';
-        const puzzle: RebusPart[] | undefined =
-          variant === 'emoji' ? data.emoji : variant === 'classic' ? data.classic : variant === 'missing' ? missingPuzzle(t.title, i % 2 === 0) : undefined;
+        if ((variant === 'emoji' && !isArr(data?.emoji)) || (variant === 'classic' && !isArr(data?.classic))) variant = 'missing';
+        const puzzle: RebusPart[] = variant === 'emoji' ? data.emoji : variant === 'classic' ? data.classic : missingPuzzle(t.title, i % 2 === 0);
         return { type, variant, puzzle, songs: [clip(t)] };
       });
       break;

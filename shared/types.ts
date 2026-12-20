@@ -30,7 +30,7 @@ export type RebusPart = string | { emoji: string; minus?: string };
 export interface Question {
   type: QuestionType;
   songs: Song[]; // de te raden nummers (meestal 1; medley/volgorde meerdere)
-  variant?: 'emoji' | 'classic' | 'cover' | 'missing' | 'literal' | 'chain';
+  variant?: 'emoji' | 'classic' | 'missing' | 'literal' | 'chain';
   play?: Song; // wat er klinkt als dat niet het antwoord is (parodie)
   puzzle?: RebusPart[]; // rebus: emoji/klassiek/missing
   lines?: string[]; // vertaalde lyrics

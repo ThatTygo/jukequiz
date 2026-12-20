@@ -342,7 +342,7 @@
         },
         {
           "type": "rebus",
-          "variant": "cover",
+          "variant": "missing",
           "songs": [
             {
               "uri": "spotify:track:1RcWWgnw5fVm3wcNq11zBu",
@@ -357,6 +357,9 @@
               "startMs": 59170,
               "durationMs": 20000
             }
+          ],
+          "puzzle": [
+            "AMMA UAALDAA"
           ]
         },
         {

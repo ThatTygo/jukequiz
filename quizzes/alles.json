@@ -337,7 +337,7 @@
         },
         {
           "type": "rebus",
-          "variant": "cover",
+          "variant": "missing",
           "songs": [
             {
               "uri": "spotify:track:7iN1s7xHE4ifF5povM6A48",
@@ -351,6 +351,9 @@
               "startMs": 20360,
               "durationMs": 20000
             }
+          ],
+          "puzzle": [
+            "TLE TI EB"
           ]
         },
         {

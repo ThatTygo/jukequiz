@@ -353,7 +353,7 @@
         },
         {
           "type": "rebus",
-          "variant": "cover",
+          "variant": "missing",
           "songs": [
             {
               "uri": "spotify:track:2vwlzO0Qp8kfEtzTsCXfyE",
@@ -367,6 +367,9 @@
               "startMs": 26200,
               "durationMs": 20000
             }
+          ],
+          "puzzle": [
+            "GKNIRECW LABL"
           ]
         },
         {

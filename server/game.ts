@@ -221,7 +221,7 @@ function publicQuestion(q: Question | undefined, reveal: boolean): Question | un
   if (!q || reveal) return q;
   return {
     ...q,
-    songs: q.songs.map((s) => (q.variant === 'cover' ? { ...hidden, cover: s.cover } : hidden)),
+    songs: q.songs.map(() => hidden),
     play: undefined,
     answer: undefined,
   };

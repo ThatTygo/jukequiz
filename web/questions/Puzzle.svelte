@@ -5,9 +5,7 @@
   let { q, label }: { q: Question; label?: string } = $props();
 </script>
 
-{#if q.type === 'rebus' && q.variant === 'cover'}
-  <img class="cover blur" src={q.songs[0].cover} alt="Albumhoes" width="420" height="420" />
-{:else if q.type === 'rebus'}
+{#if q.type === 'rebus'}
   <div class={['rebus', { missing: q.variant === 'missing' }]}>
     {#each q.puzzle ?? [] as part, i (i)}
       {#if typeof part === 'string'}
@@ -41,8 +39,6 @@
 {/if}
 
 <style>
-  .blur { animation: unblur 45s linear both; margin: 0 auto; }
-  @keyframes unblur { from { filter: blur(40px) saturate(0.4); } to { filter: blur(3px); } }
   .rebus { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; align-items: center; font-size: 6rem; background: var(--bg); color: var(--text); border-radius: var(--radius); padding: 0.4em 0.8em; }
   .rebus.missing { font-size: 4.5rem; font-weight: 700; letter-spacing: 0.08em; }
   .pic { position: relative; }

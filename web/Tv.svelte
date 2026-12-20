@@ -102,7 +102,7 @@
     {:else if v.question && v.phase === 'reveal'}
       <div class="center">
         <p class="kicker">Het antwoord</p>
-        {#if v.question.type === 'rebus' && v.question.variant !== 'cover'}<div class="reveal-puzzle"><Puzzle q={v.question} /></div>{/if}
+        {#if v.question.type === 'rebus'}<div class="reveal-puzzle"><Puzzle q={v.question} /></div>{/if}
         {#if youtube}{@render yt(youtube)}{/if}
         <Reveal q={v.question} big />
         <div class="chips answered">

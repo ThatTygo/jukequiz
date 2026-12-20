@@ -344,7 +344,7 @@
         },
         {
           "type": "rebus",
-          "variant": "cover",
+          "variant": "missing",
           "songs": [
             {
               "uri": "spotify:track:4xTjO1NgHBEbINFUQ9Kgao",
@@ -358,6 +358,9 @@
               "startMs": 50090,
               "durationMs": 20000
             }
+          ],
+          "puzzle": [
+            "ZEOT UTZO UZUR"
           ]
         },
         {
