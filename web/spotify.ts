@@ -55,7 +55,10 @@ async function playSpotify(s: Song, my: number) {
   let t0 = 0;
   for (let i = 0; i < 50 && my === run; i++) {
     const st = await player.getCurrentState();
-    if (st && !st.paused && st.position > 0) {
+    const cur = st?.track_window?.current_track;
+    // Pas meten als het NIEUWE nummer speelt, niet het vorige dat nog doorloopt.
+    const isNew = cur && (cur.uri === s.uri || cur.linked_from?.uri === s.uri) && Math.abs(st.position - s.startMs) < 5000;
+    if (st && !st.paused && isNew) {
       t0 = performance.now() - Math.max(0, st.position - s.startMs);
       break;
     }

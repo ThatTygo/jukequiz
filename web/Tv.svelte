@@ -24,13 +24,18 @@
     }
   }
 
+  let ended = $state(false); // fragment is klaar: duidelijk tonen op tv
   socket.on('play', (cmd: PlayCommand) =>
-    spotify.play(cmd, (l, yt) => ((label = l), (youtube = yt))).catch((e) => (error = String(e))),
+    spotify.play(cmd, (l, yt) => ((label = l), (youtube = yt), (ended = l === undefined))).catch((e) => (error = String(e))),
   );
-  socket.on('pause', () => ((youtube = undefined), spotify.pause()));
-  socket.on('resume', () => spotify.resume());
+  socket.on('pause', () => ((youtube = undefined), (label = undefined), (ended = true), spotify.pause()));
+  socket.on('resume', () => ((label = ''), (ended = false), spotify.resume()));
 
   const v = $derived(store.view);
+  $effect(() => {
+    v?.round, v?.q; // nieuwe vraag: melding weg
+    ended = false;
+  });
   const ranked = $derived(v ? [...v.players].sort((a, b) => b.score - a.score) : []);
   const host = $derived(v?.lanUrl?.replace(/^http:\/\//, ''));
   const gained = (id: string) => (v?.results?.[id] ?? []).reduce((s, p) => s + p.points, 0);
@@ -84,6 +89,7 @@
             <Puzzle q={v.question} {label} />
           {/if}
         </div>
+        {#if ended && label === undefined}<p class="ended pop">⏹ Muziek afgelopen</p>{/if}
         {#if v.phase === 'closed'}<p class="kicker pop">Antwoorden zijn binnen!</p>{/if}
         <div class="chips answered">
           {#each v.players as p (p.id)}<span class={['chip', { done: p.answered, off: !p.connected }]}>{p.answered ? '✓ ' : ''}{p.name}</span>{/each}
@@ -129,6 +135,7 @@
   .answered { justify-content: center; font-size: 1.3rem; }
   .stage { min-height: 30vh; display: grid; place-items: center; width: 100%; }
   .huge { font-size: 2rem; padding: 1rem 2.5rem; }
+  .ended { margin: 0; font-size: 2rem; font-weight: 800; color: var(--yellow); background: var(--card); border: 2px solid var(--yellow); border-radius: 999px; padding: 0.3em 1.2em; }
   .toast { position: fixed; top: 1rem; right: 1rem; background: var(--card); padding: 0.6rem 1rem; border-radius: 12px; font-size: 1rem; max-width: 40ch; cursor: pointer; }
   .board { list-style: none; padding: 0; width: min(900px, 90vw); display: grid; gap: 0.6rem; }
   .board li { position: relative; display: flex; justify-content: space-between; background: var(--card); border-radius: 14px; padding: 0.7rem 1.2rem; overflow: hidden; font-size: 2rem; }

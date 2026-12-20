@@ -1,0 +1,1171 @@
+{
+  "title": "Oktoberfest '26",
+  "rounds": [
+    {
+      "type": "title_artist",
+      "title": "Ronde 1: Wie en wat?",
+      "questions": [
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:26kXONuhWX8sutaxnmcpPg",
+              "title": "Skandal im Sperrbezirk",
+              "artists": [
+                "Spider Murphy Gang"
+              ],
+              "year": 1981,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2739c884c1f2cdd0988fafaa53a",
+              "fromPlaylist": true,
+              "startMs": 68440,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:0DYhqlz41qwr6PZd7AroYZ",
+              "title": "Ein Prosit der Gemütlichkeit",
+              "artists": [
+                "Die Original Wiesen Buben"
+              ],
+              "year": 2010,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273ec13c805b568ffb24e33ccf4",
+              "fromPlaylist": true,
+              "startMs": 19810,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:2yK6lQjU1tmDED1Qk42Wqq",
+              "title": "Oh wie ist das schön",
+              "artists": [
+                "Mickie Krause"
+              ],
+              "year": 2006,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273a5ee9f609d53ba8aa6e2b496",
+              "fromPlaylist": true,
+              "startMs": 20130,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:5bAYcyOEQP8vuQFK7fPWcc",
+              "title": "Das rote Pferd",
+              "artists": [
+                "Markus Becker"
+              ],
+              "year": 2002,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27360079ec9ad2c6ab2d4d17f5a",
+              "fromPlaylist": true,
+              "startMs": 22390,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "title_artist",
+          "songs": [
+            {
+              "uri": "spotify:track:6IkTtqsGyiGPzF0pvlc6r5",
+              "title": "Lederhosen Bua",
+              "artists": [
+                "Mountain Crew"
+              ],
+              "year": 2026,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273a41562b263b7d8d6bc310412",
+              "fromPlaylist": true,
+              "startMs": 45988,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "year_exact",
+      "title": "Ronde 2: Welk jaar?",
+      "questions": [
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:4rSj0fQAfrDVz7WSEYOOEK",
+              "title": "Superjeilezick",
+              "artists": [
+                "Brings"
+              ],
+              "year": 2001,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27311032d1cd1a9bcd7d27edac7",
+              "fromPlaylist": true,
+              "startMs": 53150,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:3YK2ETnGYVoa2jaDexotaw",
+              "title": "Dem Land Tirol Die Treue",
+              "artists": [
+                "Marc Pircher",
+                "Die Innsbrucker Böhmische"
+              ],
+              "year": 2007,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2736ec0adeebd0c244811e5022d",
+              "fromPlaylist": true,
+              "startMs": 61444,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:3IvffoaF6O19dh0MTD5f2G",
+              "title": "Schützenfest",
+              "artists": [
+                "Mickie Krause",
+                "Kings of Günter"
+              ],
+              "year": 2026,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2735e2364b7b0bd5691f969b43b",
+              "fromPlaylist": true,
+              "startMs": 13870,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:4j8zZZWeP6Ijn5oKLlfelE",
+              "title": "Schatzi schenk mir ein Foto",
+              "artists": [
+                "Mickie Krause"
+              ],
+              "year": 2008,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27364a07fc4d627e587028665fd",
+              "fromPlaylist": true,
+              "startMs": 46210,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "year_exact",
+          "songs": [
+            {
+              "uri": "spotify:track:1M482IMFAwrKZkfLCZa2AT",
+              "title": "Dem Land Tirol Die Treue (Hüttenstyle)",
+              "artists": [
+                "Matty Valentino",
+                "Die jungen Zillertaler"
+              ],
+              "year": 2020,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27373d8d40dc9ba8248e7bd736d",
+              "fromPlaylist": true,
+              "startMs": 104630,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "lyrics_finish",
+      "title": "Ronde 3: Finish the lyrics",
+      "questions": [
+        {
+          "type": "lyrics_finish",
+          "answer": "Ab auf die Wiesn und i brauch keine Pause",
+          "songs": [
+            {
+              "uri": "spotify:track:77TLzHPrkXWW544mY5YNHx",
+              "title": "Ab auf die Wiesn",
+              "artists": [
+                "Mountain Crew"
+              ],
+              "year": 2024,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273aefb7d9d25a7b1e310ea0ce8",
+              "fromPlaylist": true,
+              "startMs": 18150,
+              "durationMs": 14700
+            }
+          ]
+        },
+        {
+          "type": "lyrics_finish",
+          "answer": "Dann wird der Abend toll, thank God for Alkohol",
+          "songs": [
+            {
+              "uri": "spotify:track:65yA3tZxDMiZZAuGcxYoLp",
+              "title": "Wenn der Pegel stimmt (Klompendans)",
+              "artists": [
+                "Kings of Günter"
+              ],
+              "year": 2023,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273772feaf373eeab7eaff58fa7",
+              "fromPlaylist": true,
+              "startMs": 19680,
+              "durationMs": 14700
+            }
+          ]
+        },
+        {
+          "type": "lyrics_finish",
+          "answer": "Du bist für immer mon Amour",
+          "songs": [
+            {
+              "uri": "spotify:track:1zffxo9uPuTx5AhApXQsa8",
+              "title": "Mon Amour",
+              "artists": [
+                "Tobee"
+              ],
+              "year": 2026,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27313f5622bdf8598f59e12b426",
+              "fromPlaylist": true,
+              "startMs": 33010,
+              "durationMs": 14700
+            }
+          ]
+        },
+        {
+          "type": "lyrics_finish",
+          "answer": "Eine Straße, viele Bäume",
+          "songs": [
+            {
+              "uri": "spotify:track:0uZIFbIMoc6fLVYKj0Dra5",
+              "title": "Allee, Allee",
+              "artists": [
+                "Tim Toupet"
+              ],
+              "year": 2010,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273bf35533a1fe2c31d45bca89d",
+              "fromPlaylist": true,
+              "startMs": 6850,
+              "durationMs": 14700
+            }
+          ]
+        },
+        {
+          "type": "lyrics_finish",
+          "answer": "Ich will dich nicht verlier'n",
+          "songs": [
+            {
+              "uri": "spotify:track:2XEwnFyQhDBHq6rFEaAOQj",
+              "title": "Verdammt Ich lieb' dich",
+              "artists": [
+                "Matthias Reim"
+              ],
+              "year": 1990,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273e8b9c7308c94858502f573bb",
+              "fromPlaylist": true,
+              "startMs": 50770,
+              "durationMs": 14700
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "rebus",
+      "title": "Ronde 4: Rebus",
+      "questions": [
+        {
+          "type": "rebus",
+          "variant": "emoji",
+          "puzzle": [
+            "☀️",
+            "⛰️",
+            "🍺"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:01XjUjCJqbFWAB6vEXqhu5",
+              "title": "Sonne, Berge, Bier",
+              "artists": [
+                "Jörg & Dragan (Die Autohändler)"
+              ],
+              "year": 2012,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2738834f9ae68f2858ee119195d",
+              "fromPlaylist": true,
+              "startMs": 49315,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "rebus",
+          "variant": "classic",
+          "puzzle": [
+            "O",
+            {
+              "emoji": "🐱",
+              "minus": "a"
+            },
+            "+o",
+            "+p",
+            {
+              "emoji": "🚌",
+              "minus": "b"
+            }
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:1FTHHYLGiFPujMx43PBcpm",
+              "title": "Octopus (100.000 Hände)",
+              "artists": [
+                "Mountain Crew"
+              ],
+              "year": 2020,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273cc2a0e24d14a1cad49c41f50",
+              "fromPlaylist": true,
+              "startMs": 16190,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "rebus",
+          "variant": "cover",
+          "songs": [
+            {
+              "uri": "spotify:track:1RcWWgnw5fVm3wcNq11zBu",
+              "title": "Mama Laudaaa",
+              "artists": [
+                "Almklausi",
+                "Specktakel"
+              ],
+              "year": 2018,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273b912d4c6b8d0587aff34e8ae",
+              "fromPlaylist": true,
+              "startMs": 59170,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "rebus",
+          "variant": "missing",
+          "puzzle": [
+            "__________ 117 (Mach' den Hub Hub Hub)"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:1pMsWnQCaLQvL3O0vaMp5H",
+              "title": "Helikopter 117 (Mach' den Hub Hub Hub)",
+              "artists": [
+                "Tobee"
+              ],
+              "year": 2017,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273a9a795063726f56640154bb9",
+              "fromPlaylist": true,
+              "startMs": 37520,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "rebus",
+          "variant": "emoji",
+          "puzzle": [
+            "🌷",
+            "🚲",
+            "🛶",
+            "🧀",
+            "🇳🇱"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:2Bl1GgfxQrrMl3iDYj7vgP",
+              "title": "Amsterdam",
+              "artists": [
+                "Mountain Crew"
+              ],
+              "year": 2026,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2731d34f31930144bb23318ea01",
+              "fromPlaylist": true,
+              "startMs": 53808,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "year_order",
+      "title": "Ronde 5: Oud of nieuw?",
+      "questions": [
+        {
+          "type": "year_order",
+          "songs": [
+            {
+              "uri": "spotify:track:1MBo8bkxZPE5cePH2XjRwp",
+              "title": "Schenk mir dein Herz",
+              "artists": [
+                "Höhner"
+              ],
+              "year": 2003,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273ac614926c54362a6b43407da",
+              "fromPlaylist": true,
+              "startMs": 15060,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:4HqlbB0BuahK05r6P2KcwP",
+              "title": "Radler ist kein Alkohol",
+              "artists": [
+                "Rick Arena",
+                "DJ Düse"
+              ],
+              "year": 2015,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2730e126d08a376a704c4b470bf",
+              "fromPlaylist": true,
+              "startMs": 37360,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:3bwKC32F6jF64dMApWl6VI",
+              "title": "Bella Napoli",
+              "artists": [
+                "voXXclub"
+              ],
+              "year": 2024,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2737984f32e001fa3de31593f3d",
+              "fromPlaylist": true,
+              "startMs": 19370,
+              "durationMs": 10000
+            }
+          ]
+        },
+        {
+          "type": "year_order",
+          "songs": [
+            {
+              "uri": "spotify:track:4eOiRxJf8SYUgUkhh95aY0",
+              "title": "Wiesnfieber",
+              "artists": [
+                "Peter Wackel"
+              ],
+              "year": 2023,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273cfe20c92194ce59226310b9b",
+              "fromPlaylist": true,
+              "startMs": 46187,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:1NBcziAWoXGxn4bVq8pJ3e",
+              "title": "Nur noch Schuhe an!",
+              "artists": [
+                "Mickie Krause",
+                "Willi Herren"
+              ],
+              "year": 2010,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2734688ae1c772ffd66ac14809b",
+              "fromPlaylist": true,
+              "startMs": 54410,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:0fM3zrqfH433epM9bSW7nr",
+              "title": "Mich hat ein Engel geküsst",
+              "artists": [
+                "Mickie Krause"
+              ],
+              "year": 2017,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27309409d0a03cbdf8e917b87bc",
+              "fromPlaylist": true,
+              "startMs": 63400,
+              "durationMs": 10000
+            }
+          ]
+        },
+        {
+          "type": "year_order",
+          "songs": [
+            {
+              "uri": "spotify:track:5i0UwreH1keyPG7RcWGkcK",
+              "title": "Mia San Mia (Gaudi in Oberbayern)",
+              "artists": [
+                "Lajos Sitas"
+              ],
+              "year": 2026,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273b182c1f271224b605e822693",
+              "fromPlaylist": true,
+              "startMs": 54390,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:7nqZnN1V0m3WOErecyiwfk",
+              "title": "Hey Luise",
+              "artists": [
+                "Die Draufgänger"
+              ],
+              "year": 2023,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273516dc9d9ce8cc6606e269433",
+              "fromPlaylist": true,
+              "startMs": 38950,
+              "durationMs": 10000
+            },
+            {
+              "uri": "spotify:track:5oeUxTRLAhdPvMMorIqBd2",
+              "title": "Dicke Titten, Kartoffelsalat",
+              "artists": [
+                "Ikke Hüftgold"
+              ],
+              "year": 2016,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273828051380fac12f44ee08d02",
+              "fromPlaylist": true,
+              "startMs": 43890,
+              "durationMs": 10000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "translated",
+      "title": "Ronde 6: Lost in translation",
+      "questions": [
+        {
+          "type": "translated",
+          "variant": "literal",
+          "lines": [
+            "Dode eenden brengt men beter naar de Chinees",
+            "Dode eenden zien droevig uit",
+            "Toch de Chinees maakt wat daaruit",
+            "Gaat men om het meer heen wandelen"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:4UZxNvHlfdciI7gB69DZpJ",
+              "title": "Tote Enten",
+              "artists": [
+                "Tim Toupet"
+              ],
+              "year": 2014,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273953449062ae697dba4ca138a",
+              "fromPlaylist": true,
+              "startMs": 22560,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "translated",
+          "variant": "chain",
+          "lines": [
+            "Wij bezitten bovenverdieping prima humeur, kelder prima humeur",
+            "Voorkant leuke gemoed, achterkant leuke gemoed",
+            "Correct goed humeur, politiek links goed humeur",
+            "Fijne weersgesteldheid makkelijk in alle plaatsen"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:7fapAlfgJf6EzlviBqJb4f",
+              "title": "Gute Laune",
+              "artists": [
+                "GroßstadtEngel"
+              ],
+              "year": 2025,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2739c7f1a967335f6932fd0b333",
+              "fromPlaylist": true,
+              "startMs": 35080,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "translated",
+          "variant": "literal",
+          "lines": [
+            "Droom van Amsterdam",
+            "Die de hoop nam",
+            "Alleen in een vreemde stad",
+            "Alleen in Amsterdam"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:1v7zlLyc6uPmtCikBrmDVC",
+              "title": "Amsterdam",
+              "artists": [
+                "Axel Fischer"
+              ],
+              "year": 2009,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27345ac5b4193881d73943de234",
+              "fromPlaylist": true,
+              "startMs": 13760,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "translated",
+          "variant": "chain",
+          "lines": [
+            "Ballet, ballet, ballet, ballet",
+            "Ikzelf beweeg, ikzelf beweeg, ikzelf beweeg, hallo",
+            "Swing, swing, swing, swing",
+            "Ik ben dansvloer, dansvloer, dansvloer, hoi-hoi-hoi-hoi, plus o-o, plus o-o"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:1xS7XV1k4Q2YRldPsPswdf",
+              "title": "Baila Baila",
+              "artists": [
+                "Mickie Krause",
+                "Lorenz Büffel",
+                "Kings of Günter",
+                "Immer Hansi"
+              ],
+              "year": 2025,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273d027597733ec6b65d027bf19",
+              "fromPlaylist": true,
+              "startMs": 41740,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "translated",
+          "variant": "literal",
+          "lines": [
+            "Juffrouw",
+            "Dat zijn de momenten",
+            "In welke ik voel",
+            "Hoe zeer jij mij ontbreekt, bent alles wat telt (oh, oh, oh, oh, oh)"
+          ],
+          "songs": [
+            {
+              "uri": "spotify:track:2JbbGzV7HUr3BDpgm0XUKs",
+              "title": "Senorita (Torero)",
+              "artists": [
+                "Almklausi"
+              ],
+              "year": 2020,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2733bd20d1a32cddca6de96725b",
+              "fromPlaylist": true,
+              "startMs": 34370,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "medley",
+      "title": "Ronde 7: Medley",
+      "questions": [
+        {
+          "type": "medley",
+          "songs": [
+            {
+              "uri": "spotify:track:4OKU8YJezaC8DMEwMauKDd",
+              "title": "Verliebt Verlorn in Amarillo",
+              "artists": [
+                "Vroni"
+              ],
+              "year": 2022,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273dce5f9a4deb5e8976377bac0",
+              "fromPlaylist": true,
+              "startMs": 62975,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:5GFRAs8K0bDtGpQJHKgF7o",
+              "title": "Aperol Spritz",
+              "artists": [
+                "Vincent Gross"
+              ],
+              "year": 2025,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273010f30f0e75049ec686b8dcd",
+              "fromPlaylist": true,
+              "startMs": 42470,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:0HNXnhNZZtRZFLhP4hfyCP",
+              "title": "Hey Baby (Radio Mix)",
+              "artists": [
+                "DJ Ötzi"
+              ],
+              "year": 2000,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27302577bdef59f3136d3e4ddcf",
+              "fromPlaylist": true,
+              "startMs": 16670,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:1O45OnZx0kmgV24ZjLyztu",
+              "title": "Sternschnuppn Glupperl",
+              "artists": [
+                "DJ Gildo von der Wiesn",
+                "Ludwig 3"
+              ],
+              "year": 2026,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2739510c992f48142e9f6d18389",
+              "fromPlaylist": true,
+              "startMs": 59241,
+              "durationMs": 8000
+            }
+          ]
+        },
+        {
+          "type": "medley",
+          "songs": [
+            {
+              "uri": "spotify:track:5VzJ1N9yvSq0EdTbGae5Tq",
+              "title": "Bierbank Flirt",
+              "artists": [
+                "DJ Gildo von der Wiesn",
+                "Ludwig 3"
+              ],
+              "year": 2026,
+              "cover": "https://i.scdn.co/image/ab67616d0000b27316e2c720ddee584c6a9b1514",
+              "fromPlaylist": true,
+              "startMs": 56150,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:1M2nd8jNUkkwrc1dgBPTJz",
+              "title": "Angels",
+              "artists": [
+                "Robbie Williams"
+              ],
+              "year": 1997,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273c36cf94d717475042f6bb0f3",
+              "fromPlaylist": true,
+              "startMs": 53030,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:0ah1YhGWx747zr8PVMPjrL",
+              "title": "Du bist mein Glück",
+              "artists": [
+                "Matthias Reim"
+              ],
+              "year": 2010,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273edfa66d19e930c6e67bc2440",
+              "fromPlaylist": true,
+              "startMs": 13150,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:0vh7GmOauXU3Fq2wczDfBz",
+              "title": "Cowboy & Indianer (Komm' hol das Lasso raus!)",
+              "artists": [
+                "Olaf Henning"
+              ],
+              "year": 1998,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273d8e2d571be79b3a1423dd990",
+              "fromPlaylist": true,
+              "startMs": 67560,
+              "durationMs": 8000
+            }
+          ]
+        },
+        {
+          "type": "medley",
+          "songs": [
+            {
+              "uri": "spotify:track:1X0XcqGaofdhLpIY6ljXKP",
+              "title": "Lotusblume",
+              "artists": [
+                "Tobee"
+              ],
+              "year": 2011,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273a094da09022c2da731179dbb",
+              "fromPlaylist": true,
+              "startMs": 72150,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:7ADnAnrUnOPyR1qmgJNYcg",
+              "title": "Hey Reini spiel ins oans",
+              "artists": [
+                "Die Grubertaler"
+              ],
+              "year": 2009,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2737a761e57979dccaecf583f37",
+              "fromPlaylist": true,
+              "startMs": 65608,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:4tNwc7jQ5eqWFGDlX8YBtT",
+              "title": "Viva Colonia (Da simmer dabei, dat is prima!)",
+              "artists": [
+                "Höhner"
+              ],
+              "year": 2003,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273f7b56117c9d7ac7511a53a37",
+              "fromPlaylist": true,
+              "startMs": 73060,
+              "durationMs": 8000
+            },
+            {
+              "uri": "spotify:track:39txLpgm3GDAAue1B9uyu9",
+              "title": "O'zapft is",
+              "artists": [
+                "Finger & Kadel"
+              ],
+              "year": 2016,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2736163e1cc1de5401a9dd0b44c",
+              "fromPlaylist": true,
+              "startMs": 14970,
+              "durationMs": 8000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "parody",
+      "title": "Ronde 8: Parodie!",
+      "questions": [
+        {
+          "type": "parody",
+          "play": {
+            "youtubeId": "wr0f1TEDBRc",
+            "title": "Verdammt, ich hab nix (Sixt)",
+            "artists": [
+              "Matthias Reim"
+            ],
+            "year": 0,
+            "startMs": 5000,
+            "durationMs": 25000
+          },
+          "songs": [
+            {
+              "uri": "spotify:track:4lBBoyZgJfm0Epu4xbZisU",
+              "title": "Verdammt Ich lieb' dich",
+              "artists": [
+                "Matthias Reim"
+              ],
+              "year": 2015,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2735ddad31ea6caaebf6079fcd0",
+              "fromPlaylist": false,
+              "startMs": 65856,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "parody",
+          "play": {
+            "youtubeId": "oCWx1WYFSEE",
+            "title": "Sandal'n und kurze Hose",
+            "artists": [
+              "Köbes Underground ft. Ozan Akhan"
+            ],
+            "year": 0,
+            "startMs": 50000,
+            "durationMs": 25000
+          },
+          "songs": [
+            {
+              "uri": "spotify:track:26kXONuhWX8sutaxnmcpPg",
+              "title": "Skandal im Sperrbezirk",
+              "artists": [
+                "Spider Murphy Gang"
+              ],
+              "year": 1981,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2739c884c1f2cdd0988fafaa53a",
+              "fromPlaylist": false,
+              "startMs": 65960,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "parody",
+          "play": {
+            "youtubeId": "FQniisyjpHo",
+            "title": "Atemlos (Parodie, Deutscher Comedypreis)",
+            "artists": [
+              "Carolin Kebekus"
+            ],
+            "year": 0,
+            "startMs": 40000,
+            "durationMs": 25000
+          },
+          "songs": [
+            {
+              "uri": "spotify:track:1cSXzDZt8vzuUp2XREQEJN",
+              "title": "Atemlos durch die Nacht",
+              "artists": [
+                "Helene Fischer"
+              ],
+              "year": 2013,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273f20892c96efa6375c5fd1527",
+              "fromPlaylist": false,
+              "startMs": 65916,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "parody",
+          "play": {
+            "uri": "spotify:track:41WnuEiLC4HbcTaLDbf9jv",
+            "title": "Rammen Maar",
+            "artists": [
+              "André van Duin"
+            ],
+            "year": 1980,
+            "cover": "https://i.scdn.co/image/ab67616d0000b273b97fd53c43c9df94b8e2143a",
+            "fromPlaylist": false,
+            "startMs": 20000,
+            "durationMs": 25000
+          },
+          "songs": [
+            {
+              "uri": "spotify:track:1KF0ZsT4PR0PezkWYfr7Dg",
+              "title": "Ramaya",
+              "artists": [
+                "Afric Simone"
+              ],
+              "year": 2012,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2732716d073e2da5927b709bf2d",
+              "fromPlaylist": false,
+              "startMs": 57248,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "timeline",
+      "title": "Ronde 9: De tijdlijn",
+      "questions": [
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:6SvDkzJLDUIxCLFQ0l8aYE",
+              "title": "Disco Pogo",
+              "artists": [
+                "Die Atzen"
+              ],
+              "year": 2010,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273290c8df3de5662ed3f40e704",
+              "fromPlaylist": true,
+              "startMs": 87630,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:6NvKqGgbYwbqWRVyIdZjGR",
+              "title": "Die Hände Zum Himmel",
+              "artists": [
+                "Die Kolibris"
+              ],
+              "year": 1986,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273cd08029b47473cb75f35e19e",
+              "fromPlaylist": true,
+              "startMs": 45340,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:6ksZJSo6h2OAlqQNQZEYIu",
+              "title": "So Ein Schöner Tag (Fliegerlied)",
+              "artists": [
+                "Tim Toupet"
+              ],
+              "year": 2010,
+              "cover": "https://i.scdn.co/image/ab67616d0000b273abef66b1c15616962b7eae7d",
+              "fromPlaylist": true,
+              "startMs": 55320,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:5U3h3iAVJdMA9tPrxFb7TQ",
+              "title": "Helikopter",
+              "artists": [
+                "Partygang"
+              ],
+              "year": 2011,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2738ab0ca127b6bdc0a6fc35adf",
+              "fromPlaylist": true,
+              "startMs": 15930,
+              "durationMs": 20000
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "songs": [
+            {
+              "uri": "spotify:track:6txifqKqhls0oBlkofCUSi",
+              "title": "Ich Bin Wie Du",
+              "artists": [
+                "Marianne Rosenberg"
+              ],
+              "year": 1975,
+              "cover": "https://i.scdn.co/image/ab67616d0000b2733fbfa49ca01f59a4b1de2831",
+              "fromPlaylist": true,
+              "startMs": 24820,
+              "durationMs": 20000
+            }
+          ]
+        }
+      ],
+      "startCards": [
+        {
+          "uri": "spotify:track:5oeUxTRLAhdPvMMorIqBd2",
+          "title": "Dicke Titten, Kartoffelsalat",
+          "artists": [
+            "Ikke Hüftgold"
+          ],
+          "year": 2016,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273828051380fac12f44ee08d02",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:4tNwc7jQ5eqWFGDlX8YBtT",
+          "title": "Viva Colonia (Da simmer dabei, dat is prima!)",
+          "artists": [
+            "Höhner"
+          ],
+          "year": 2003,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273f7b56117c9d7ac7511a53a37",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:1xS7XV1k4Q2YRldPsPswdf",
+          "title": "Baila Baila",
+          "artists": [
+            "Mickie Krause",
+            "Lorenz Büffel",
+            "Kings of Günter",
+            "Immer Hansi"
+          ],
+          "year": 2025,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273d027597733ec6b65d027bf19",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:61g0EvCkr42xDZT93OkpLS",
+          "title": "Das Leben Tanzt Sirtaki",
+          "artists": [
+            "KLUBBB3"
+          ],
+          "year": 2017,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273082ec96f8faaad812c7e290c",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:4j8zZZWeP6Ijn5oKLlfelE",
+          "title": "Schatzi schenk mir ein Foto",
+          "artists": [
+            "Mickie Krause"
+          ],
+          "year": 2008,
+          "cover": "https://i.scdn.co/image/ab67616d0000b27364a07fc4d627e587028665fd",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:0DYhqlz41qwr6PZd7AroYZ",
+          "title": "Ein Prosit der Gemütlichkeit",
+          "artists": [
+            "Die Original Wiesen Buben"
+          ],
+          "year": 2010,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273ec13c805b568ffb24e33ccf4",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:01Ub6TnIVJOgdSSM18VkLP",
+          "title": "Joana",
+          "artists": [
+            "Peter Wackel",
+            "Chriss Tuxi"
+          ],
+          "year": 2007,
+          "cover": "https://i.scdn.co/image/ab67616d0000b2736a3ab18d53b92672a6f7db4a",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:0fM3zrqfH433epM9bSW7nr",
+          "title": "Mich hat ein Engel geküsst",
+          "artists": [
+            "Mickie Krause"
+          ],
+          "year": 2017,
+          "cover": "https://i.scdn.co/image/ab67616d0000b27309409d0a03cbdf8e917b87bc",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:2XEwnFyQhDBHq6rFEaAOQj",
+          "title": "Verdammt Ich lieb' dich",
+          "artists": [
+            "Matthias Reim"
+          ],
+          "year": 1990,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273e8b9c7308c94858502f573bb",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        },
+        {
+          "uri": "spotify:track:39txLpgm3GDAAue1B9uyu9",
+          "title": "O'zapft is",
+          "artists": [
+            "Finger & Kadel"
+          ],
+          "year": 2016,
+          "cover": "https://i.scdn.co/image/ab67616d0000b2736163e1cc1de5401a9dd0b44c",
+          "fromPlaylist": true,
+          "startMs": 0,
+          "durationMs": 0
+        }
+      ]
+    }
+  ]
+}
