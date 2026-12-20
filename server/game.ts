@@ -56,10 +56,13 @@ export function timelineOf(playerId: string, upTo = state.q): Song[] {
   return sortByYear(cards);
 }
 
-export function score(playerId: string): number {
+/** `hideCurrent`: punten van de net gesloten vraag nog niet meetellen (tv/telefoon vóór de onthulling). */
+export function score(playerId: string, hideCurrent = false): number {
   let total = state.players.find((p) => p.id === playerId)?.adjust ?? 0;
-  for (const subs of Object.values(state.answers))
+  for (const [k, subs] of Object.entries(state.answers)) {
+    if (hideCurrent && k === key()) continue;
     for (const p of subs[playerId]?.parts ?? []) total += p.points;
+  }
   return total;
 }
 
@@ -230,6 +233,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
   const subs = state.answers[qKey] ?? {};
   const reveal = state.phase === 'reveal' || role === 'host';
   const showQuestion = ['open', 'closed', 'reveal'].includes(state.phase);
+  const hideCurrent = role !== 'host' && state.phase === 'closed';
   const results = Object.fromEntries(Object.entries(subs).flatMap(([id, s]) => (s.parts ? [[id, s.parts]] : [])));
   const v: View = {
     code: state.code,
@@ -243,7 +247,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     roundType: r?.type,
     questionCount: r?.questions.length ?? 0,
     question: showQuestion ? publicQuestion(question(), reveal) : undefined,
-    players: state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id), answered: !!subs[p.id]?.answer })),
+    players: state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id, hideCurrent), answered: !!subs[p.id]?.answer })),
   };
   if (role === 'host') {
     v.answers = subs;
@@ -258,7 +262,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
       v.me = {
         id: p.id,
         name: p.name,
-        score: score(p.id),
+        score: score(p.id, hideCurrent),
         submission: sub && (state.phase === 'reveal' ? sub : { answer: sub.answer }),
         timeline: timelineOf(p.id, state.phase === "reveal" ? state.q + 1 : state.q),
       };

@@ -73,6 +73,11 @@ test('back is the reverse of next', async () => {
     game.next();
   }
   assert.equal(game.score('p'), 3);
+  game.back(); game.back(); game.back(); // eind → stand → onthulling → gesloten (laatste vraag)
+  assert.equal(game.state.phase, 'closed');
+  assert.equal(game.viewFor('player', 'p').me?.score, 2); // nog niet onthuld
+  assert.equal(game.viewFor('host').players[0].score, 3);
+  game.next(); game.next(); game.next();
   for (let i = trail.length - 1; i >= 0; i--) {
     game.back();
     assert.equal(at(), trail[i]);
