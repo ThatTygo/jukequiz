@@ -102,6 +102,7 @@
     {:else if v.question && v.phase === 'reveal'}
       <div class="center">
         <p class="kicker">Het antwoord</p>
+        {#if v.question.type === 'rebus' && v.question.variant !== 'cover'}<div class="reveal-puzzle"><Puzzle q={v.question} /></div>{/if}
         {#if youtube}{@render yt(youtube)}{/if}
         <Reveal q={v.question} big />
         <div class="chips answered">
@@ -139,6 +140,8 @@
   .code { color: var(--accent); background: #fff; padding: 0 0.3em; border-radius: var(--radius); letter-spacing: 0.2em; font-size: 1.4em; }
   .big-chips { font-size: 1.8rem; justify-content: center; }
   .answered { justify-content: center; font-size: 1.3rem; }
+  .reveal-puzzle :global(.rebus) { font-size: 3.5rem; }
+  .reveal-puzzle :global(.rebus.missing) { font-size: 2.8rem; }
   .stage { min-height: 30vh; display: grid; place-items: center; width: 100%; }
   .huge { font-size: 2rem; padding: 1rem 2.5rem; background: #fff; color: var(--accent); }
   .ended { margin: 0; font-size: 2rem; font-weight: 700; color: var(--accent); background: #fff; border-radius: var(--radius); padding: 0.3em 1.2em; }
