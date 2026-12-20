@@ -1,6 +1,7 @@
 import type { Track } from './sources.ts';
 
-const list = (ts: Track[]) => ts.map((t, i) => `${i} | ${t.title} | ${t.artists.join(', ')}`).join('\n');
+type Named = { title: string; artists: string[] };
+const list = (ts: Named[]) => ts.map((t, i) => `${i} | ${t.title} | ${t.artists.join(', ')}`).join('\n');
 
 export const yearsPrompt = (ts: Track[]) => `Hieronder staan nummers met het jaar volgens Spotify (vaak het jaar van een remaster of verzamelalbum) en volgens MusicBrainz (vroegste release; kan ontbreken of fout zijn).
 Geef per nummer het jaar waarin deze opname oorspronkelijk uitkwam (bij een cover: het jaar van die cover, niet van het origineel).
@@ -44,8 +45,14 @@ ${chunks.map((c, i) => `### Fragment ${i} (${c.title} – ${c.artist})\n${c.line
 
 Formaat: [{"i": 0, "literal": ["regel 1", "..."], "chain": ["regel 1", "..."]}]`;
 
-export const parodyPrompt = (ts: Track[], count: number) => `Voor de ronde "raad het origineel van de parodie" zoek ik ${count} bekende parodieën (Nederlands of internationaal, bv. "Weird Al" Yankovic, André van Duin, Van Kooten en De Bie, Kluun, Lange Frans, Rowwen Hèze, Snollebollekes, YouTube-parodieën).
-Kies het liefst parodieën op nummers uit deze playlist of van dezelfde artiesten, genre en periode:
+export const parodyPrompt = (ts: Named[], count: number) => `Voor de ronde "raad het origineel van de parodie" zoek ik ${count} bekende, grappige parodieën. Spelers horen de parodie en moeten het originele nummer raden, dus het origineel moet goed herkenbaar zijn.
+
+Zorg voor VARIATIE:
+- maximaal één parodie per parodie-artiest (dus hooguit één van "Weird Al" Yankovic);
+- minstens de helft Nederlandstalig of Vlaams, bijvoorbeeld van André van Duin, Van Kooten en De Bie, Snollebollekes, Lange Frans, Rowwen Hèze, Toon Hermans, cabaretiers, tv-programma's (Toren C, Draadstaal, Even Tot Hier, Lama's, De TV Kantine, Dit Was Het Nieuws) of bekende YouTube-makers;
+- ook parodieën die alleen op YouTube staan zijn prima;
+- liefst verschillende periodes.
+Kies het liefst parodieën op nummers uit deze lijst, of van dezelfde artiesten, genre en periode:
 ${list(ts)}
 
 Zoek voor elke parodie op YouTube een video waarin de parodie te horen is en geef de video-ID (het deel na "v=" of "youtu.be/"). Geef ook het aantal seconden waarop het herkenbare deel (bv. het refrein) begint.

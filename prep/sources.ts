@@ -146,3 +146,7 @@ export async function deezerPreviewUrl(id: number): Promise<string | undefined> 
   const j = await fetch(`https://api.deezer.com/track/${id}`).then((x) => (x.ok ? x.json() : undefined)).catch(() => undefined);
   return j?.preview || undefined;
 }
+
+/** Spotify-zoekresultaat alleen gebruiken als titel en artiest echt kloppen. */
+export const verified = (t: Track | undefined, title: string, artist: string) =>
+  t && similarity(t.title, title) >= 0.6 && matchArtist(artist, t.artists) !== 'wrong' ? t : undefined;

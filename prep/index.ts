@@ -4,7 +4,8 @@ import type { Question, QuestionType, Quiz, RebusPart, Round, Song } from '../sh
 import { matchArtist, similarity } from '../server/grading.ts';
 import { askClaude } from './claude.ts';
 import * as P from './prompts.ts';
-import { chorusStart, deezerTrack, fetchPlaylist, lyrics, musicBrainzYear, playlistId, searchTrack, type Track } from './sources.ts';
+import { chorusStart, deezerTrack, fetchPlaylist, lyrics, musicBrainzYear, playlistId, searchTrack, verified, type Track } from './sources.ts';
+import { askParodies, parodyQuestions } from './parody.ts';
 import { buildMix, hasFfmpeg } from './mix.ts';
 import { clip, decadeOptions, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, shuffle, simple, song } from './build.ts';
 
@@ -41,8 +42,6 @@ if (!useClaude) plan = plan.filter(([t]) => !NEEDS_CLAUDE.includes(t));
 
 const warnings: string[] = [];
 const isArr = (x: unknown): x is any[] => Array.isArray(x);
-const found = (t: Track | undefined, title: string, artist: string) =>
-  t && similarity(t.title, title) >= 0.6 && matchArtist(artist, t.artists) !== 'wrong' ? t : undefined;
 
 async function mapLimit<T>(items: T[], limit: number, fn: (x: T) => Promise<void>) {
   const queue = [...items];
@@ -61,7 +60,7 @@ if (useClaude && tracks.length < need) {
   console.log(`🤖 Playlist is klein (${tracks.length} < ${need}): soortgelijke nummers zoeken…`);
   const sim = await askClaude('soortgelijke nummers', P.similarPrompt(tracks.slice(0, 80), need - tracks.length + 5), isArr);
   for (const s of sim ?? []) {
-    const t = found(await searchTrack(s.title, s.artist).catch(() => undefined), s.title, s.artist);
+    const t = verified(await searchTrack(s.title, s.artist).catch(() => undefined), s.title, s.artist);
     if (t && !pool.some((p) => p.uri === t.uri)) pool.push(t);
   }
 }
@@ -102,7 +101,7 @@ const [years, rebus, lyricPicks, trans, parodies] = useClaude
       rebusSongs.length ? askClaude('rebussen', P.rebusPrompt(rebusSongs), isArr) : undefined,
       lyricSongs.length ? askClaude('lyrics-regels', P.lyricsPrompt(lyricSongs), isArr) : undefined,
       transSongs.length ? askClaude('vertalingen', P.translatePrompt(transSongs.map((t) => ({ title: t.title, artist: t.artists[0], lines: chunkFrom(t) }))), isArr) : undefined,
-      parodyCount ? askClaude('parodieën', P.parodyPrompt(tracks.slice(0, 80), parodyCount + 3), isArr, true) : undefined,
+      parodyCount ? askParodies(tracks, parodyCount) : undefined,
     ])
   : [];
 
@@ -121,32 +120,6 @@ const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.floor(a.lengt
 const fallbackLine = (t: Track) =>
   Math.max(1, (t.lyrics ?? []).findIndex((l) => l.ms > chorusStart(t) + 1000 && l.text.split(' ').length >= 4 && /^[\p{Script=Latin}\d\s\p{P}]+$/u.test(l.text)));
 
-async function parodyQuestions(): Promise<Question[]> {
-  const out: Question[] = [];
-  for (const p of parodies ?? []) {
-    if (out.length >= parodyCount) break;
-    if (!p?.original?.title || !p?.parody?.title) continue;
-    const orig = found(await searchTrack(p.original.title, p.original.artist).catch(() => undefined), p.original.title, p.original.artist);
-    if (!orig) { warnings.push(`Parodie overgeslagen, origineel niet op Spotify: ${p.original.title} – ${p.original.artist}`); continue; }
-    if (orig.isrc) orig.mbYear = await musicBrainzYear(orig.isrc);
-    orig.year = orig.mbYear && orig.mbYear < orig.spotifyYear ? orig.mbYear : orig.spotifyYear;
-    const claudeYear = Number(p.original.year);
-    if (claudeYear > 1900 && claudeYear !== orig.year) {
-      if (Math.abs(claudeYear - orig.year) >= 2) warnings.push(`Jaar aangepast: ${orig.title} – ${orig.artists[0]}: ${orig.year} → ${claudeYear} (origineel van parodie)`);
-      orig.year = claudeYear;
-    }
-    const startMs = (Number(p.startSeconds) || 30) * 1000;
-    const onSpotify = found(await searchTrack(p.parody.title, p.parody.artist).catch(() => undefined), p.parody.title, p.parody.artist);
-    let play: Song | undefined;
-    if (onSpotify) play = song(onSpotify, startMs, 25000);
-    else if (typeof p.youtubeId === 'string' && /^[\w-]{11}$/.test(p.youtubeId)) {
-      play = { youtubeId: p.youtubeId, title: p.parody.title, artists: [p.parody.artist], year: 0, startMs, durationMs: 25000 };
-      warnings.push(`Parodie via YouTube, controleer de video: ${p.parody.title} → https://youtu.be/${p.youtubeId}?t=${startMs / 1000}`);
-    }
-    if (play) out.push({ type: 'parody', play, songs: [clip(orig)] });
-  }
-  return out;
-}
 
 const slug = (values.name ?? name).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'quiz';
 let file = `quizzes/${slug}.json`;
@@ -202,7 +175,7 @@ for (const [r, [type]] of plan.entries()) {
       });
       break;
     case 'parody':
-      questions = await parodyQuestions();
+      questions = await parodyQuestions(parodies, parodyCount, (m) => warnings.push(m));
       break;
   }
   if (type === 'timeline') round.startCards = shuffle(pool.filter((t) => !ts.includes(t))).slice(0, 10).map((t) => song(t, 0, 0));

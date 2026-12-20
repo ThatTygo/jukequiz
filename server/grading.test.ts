@@ -84,3 +84,13 @@ test('back is the reverse of next', async () => {
   }
   assert.equal(game.score('p'), 0); // terug door 'closed' wist de punten
 });
+
+test('finish returns to lobby with scores cleared', async () => {
+  const game = await import('./game.ts');
+  game.loadQuiz('demo.json');
+  Object.assign(game.state, { phase: 'end', answers: { '0.0': { p: { parts: [{ label: 'x', points: 2, max: 2, verdict: 'ok' }] } } }, players: [{ id: 'p', name: 'P', connected: true, adjust: 3 }] });
+  game.finish();
+  assert.equal(game.state.phase, 'lobby');
+  assert.equal(game.score('p'), 0);
+  assert.equal(game.state.players.length, 1); // spelers blijven
+});

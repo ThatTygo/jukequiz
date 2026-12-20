@@ -58,12 +58,14 @@
   {:else if q.type === 'timeline'}
     <p class="muted">Tik op de plek waar dit nummer hoort.</p>
     <div class="timeline">
+      <div class="dir">▲ Ouder</div>
       {#each [...timeline, null] as card, i (i)}
         <button class={['gap', { ghost: slot !== i }]} type="button" onclick={() => (slot = i)}>hier</button>
         {#if card}
           <div class="tcard"><b>{card.year}</b><span>{card.title}</span><small class="muted">{card.artists.join(', ')}</small></div>
         {/if}
       {/each}
+      <div class="dir">▼ Nieuwer</div>
     </div>
   {:else if q.type === 'medley'}
     {#each items as item, i (i)}
@@ -88,6 +90,7 @@
   fieldset { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.5rem; }
   .timeline { display: grid; gap: 0.4rem; }
   .gap { padding: 0.3em; font-size: 0.9em; }
+  .dir { text-align: center; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85em; }
   .tcard { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.8rem; }
   .tcard b { color: var(--accent); font-size: 1.3em; }
 </style>

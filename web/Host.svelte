@@ -21,7 +21,7 @@
     closed: '👁 Onthul antwoord',
     reveal: '▶ Volgende',
     scores: '▶ Volgende ronde',
-    end: 'Klaar',
+    end: '✓ Klaar: terug naar de lobby',
   };
   const ranked = $derived(v ? [...v.players].sort((a, b) => b.score - a.score) : []);
   const answeredCount = $derived(v?.players.filter((p) => p.answered).length ?? 0);
@@ -62,7 +62,12 @@
       </div>
       <div class="row">
         <button class="ghost" disabled={v.phase === 'lobby'} onclick={() => host('back')}>◀ Terug</button>
-        <button class="main" disabled={v.phase === 'end'} onclick={() => host('next')}>{nextLabel[v.phase]}</button>
+        <button
+          class="main"
+          onclick={() =>
+            v.phase === 'end'
+              ? confirm('Terug naar de lobby? De scores worden gewist; spelers blijven verbonden.') && host('finish')
+              : host('next')}>{nextLabel[v.phase]}</button>
         {#if q}
           <button class="ghost" onclick={() => host('skip')}>Overslaan</button>
           <button class="ghost" onclick={() => host('play', { what: 'question' })}>▶ Fragment</button>

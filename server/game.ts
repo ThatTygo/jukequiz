@@ -174,6 +174,11 @@ export function setMode(mode: 'solo' | 'teams') {
   state.mode = mode;
 }
 
+/** Na de eindstand: terug naar de lobby met dezelfde quiz; scores gewist, spelers blijven. */
+export function finish() {
+  if (state.phase === 'end') loadQuiz(state.quizFile);
+}
+
 export function newRoom() {
   state = { ...state, code: newCode(), players: [], answers: {}, phase: 'lobby', round: 0, q: 0 };
 }
