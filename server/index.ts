@@ -20,7 +20,13 @@ const lanUrl = `http://${lanIp}:${PORT}`;
 const app = express();
 const isLocal = (addr?: string) => !!addr && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(addr);
 
-app.get('/auth/login', (_req, res) => res.redirect(loginUrl()));
+app.get('/auth/login', (_req, res) => {
+  try {
+    res.redirect(loginUrl());
+  } catch (e) {
+    res.status(500).send(e instanceof Error ? e.message : String(e));
+  }
+});
 app.get('/auth/callback', async (req, res) => {
   try {
     await handleCallback(String(req.query.code));

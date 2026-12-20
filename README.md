@@ -1,0 +1,89 @@
+# 🎵 Muziekquiz
+
+Muziekquiz op basis van je eigen Spotify-playlist, voor een avond samen in één ruimte.
+De laptop van de host draait de server en is aangesloten op de tv. Spelers (of teams) antwoorden op hun telefoon.
+
+## Eenmalig instellen
+
+1. **Node 22** en de dependencies installeren:
+   ```bash
+   npm install
+   ```
+2. **Spotify-app aanmaken** op <https://developer.spotify.com/dashboard> (je hebt Spotify Premium nodig):
+   - Redirect URI: `http://127.0.0.1:3000/auth/callback`
+   - Vink *Web API* en *Web Playback SDK* aan
+   - Kopieer `.env.example` naar `.env` en vul je Client ID in bij `SPOTIFY_CLIENT_ID`
+3. **Claude Code inloggen** (voor rebussen, vertalingen, parodieën en de jaartal-check). Start `claude` in een terminal en typ `/login`. Dit gebruikt je eigen Pro-abonnement.
+
+> ⚠ Spotify verbiedt in zijn Developer Policy quizzen en games via de API. Dit project is alleen voor privégebruik. Spotify kan een app blokkeren.
+> In development mode mag je maximaal 5 gebruikers toevoegen; hier gebruikt alleen de host de app.
+
+## Een quiz voorbereiden
+
+1. Start de server en log één keer in bij Spotify:
+   ```bash
+   npm start
+   ```
+   Open daarna <http://127.0.0.1:3000/auth/login>.
+2. Maak de quiz van een playlist **uit je eigen account**. Een playlist van iemand anders kopieer je eerst naar je eigen account, want Spotify geeft alleen de inhoud van je eigen playlists vrij.
+   ```bash
+   npm run prep -- "https://open.spotify.com/playlist/…" --name "Kerstquiz"
+   ```
+   Opties:
+   - `--rounds title_artist,year_exact,…`: welke rondes, in die volgorde
+   - `--per-round 5`: aantal vragen per ronde
+   - `--no-claude`: zonder Claude (rondes met vertalingen en parodieën vallen dan af)
+
+   Vraagtypes: `title_artist`, `year_exact`, `year_decade`, `year_order`, `timeline`, `lyrics_finish`, `rebus`, `translated`, `medley`, `parody`.
+   Standaard: 9 rondes, ongeveer een uur.
+3. Controleer `quizzes/<naam>.json`. Lees de waarschuwingen in de terminal (aangepaste jaartallen, YouTube-parodieën). Je kunt alles in het bestand aanpassen of weghalen.
+   Een bestaand bestand wordt nooit overschreven.
+
+## Spelen
+
+```bash
+npm start
+```
+
+De terminal toont de links:
+
+| Scherm | Waar | Link |
+|---|---|---|
+| Tv | Laptop, op de tv (moet `127.0.0.1` zijn voor Spotify) | `http://127.0.0.1:3000/#/tv` |
+| Host-paneel | Laptop of telefoon | Geheime link uit de terminal (`…/#/host?key=…`) |
+| Spelers | Telefoon, zelfde wifi | `http://<laptop-ip>:3000`, daarna de kamercode intypen |
+
+1. Klik op het tv-scherm op **Start tv-scherm**. Lukt Spotify niet, kies dan *Zonder Spotify verder*.
+2. Kies in het host-paneel een quiz, kies *Individueel* of *Teams* (één telefoon per team) en klik **Laden**.
+3. Spelers doen mee met de kamercode. Klik daarna **Start quiz**.
+4. Per vraag klik je: **volgende vraag**, dan **Sluit vraag**, dan **Onthul**, dan **Volgende**. Er is geen timer; jij bepaalt het tempo.
+5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (❓) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten. Elke wijziging is meteen zichtbaar op de tv en de telefoons.
+
+De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel verder waar het was.
+
+## Punten
+
+| Vraag | Punten |
+|---|---|
+| Titel/artiest, rebus, vertaald, parodie | 1 titel + 1 artiest |
+| Jaartal | 3 exact, 2 bij ±1 jaar, 1 bij ±3 jaar |
+| Decennium | 1 |
+| Oud of nieuw (volgorde) | 2 als alles goed is |
+| Tijdlijn | 1 per goede plek (en de kaart komt erbij) |
+| Finish the lyrics | 2 |
+| Medley | per nummer 1 titel + 1 artiest |
+
+Nakijken is vergevingsgezind: tikfouten, hoofdletters, "The", leestekens en "(Remastered)" tellen niet mee.
+
+## Ontwikkelen
+
+```bash
+npm run dev     # bouwt de frontend en herstart de server bij wijzigingen
+npm test        # tests voor nakijken, punten en prep
+npm run check   # typecheck
+```
+
+- `server/`: Express + Socket.IO, spelstatus (`game.ts`), nakijken (`grading.ts`, `scoring.ts`), Spotify-login (`spotify.ts`)
+- `prep/`: maakt quiz-bestanden (Spotify, MusicBrainz, LRCLIB, `claude -p`)
+- `web/`: Svelte-schermen `Tv`, `Host`, `Play`
+- `shared/types.ts`: het quiz-formaat

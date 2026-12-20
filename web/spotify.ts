@@ -16,20 +16,25 @@ let deviceId = '';
 let run = 0;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Moet vanuit een klik gebeuren (browser-autoplay). */
-export function startPlayer(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    window.onSpotifyWebPlaybackSDKReady = () => {
-      player = new window.Spotify.Player({ name: 'Muziekquiz', getOAuthToken: (cb: (t: string) => void) => token().then(cb, reject), volume: 0.8 });
-      player.addListener('ready', ({ device_id }: { device_id: string }) => ((deviceId = device_id), resolve()));
-      for (const e of ['initialization_error', 'authentication_error', 'account_error'])
-        player.addListener(e, ({ message }: { message: string }) => reject(new Error(`${e}: ${message}`)));
-      player.activateElement();
-      player.connect();
-    };
+/** SDK vooraf laden, zodat startPlayer() binnen de klik zelf kan lopen. */
+export function loadSdk(): Promise<void> {
+  return new Promise((resolve) => {
+    window.onSpotifyWebPlaybackSDKReady = resolve;
     const s = document.createElement('script');
     s.src = 'https://sdk.scdn.co/spotify-player.js';
     document.head.appendChild(s);
+  });
+}
+
+/** Moet synchroon vanuit een klik starten (browser-autoplay), na loadSdk(). */
+export function startPlayer(): Promise<void> {
+  player = new window.Spotify.Player({ name: 'Muziekquiz', getOAuthToken: (cb: (t: string) => void) => token().then(cb, () => {}), volume: 0.8 });
+  player.activateElement();
+  return new Promise((resolve, reject) => {
+    player.addListener('ready', ({ device_id }: { device_id: string }) => ((deviceId = device_id), resolve()));
+    for (const e of ['initialization_error', 'authentication_error', 'account_error'])
+      player.addListener(e, ({ message }: { message: string }) => ((player = undefined), reject(new Error(`${e}: ${message}`))));
+    token().then(() => player.connect(), (e) => ((player = undefined), reject(e)));
   });
 }
 

@@ -11,6 +11,8 @@
   let error = $state('');
   let label = $state<string | undefined>();
   let youtube = $state<Song | undefined>();
+  let sdkReady = $state(false);
+  spotify.loadSdk().then(() => (sdkReady = true));
 
   async function start() {
     try {
@@ -41,7 +43,7 @@
       {#if location.hostname !== '127.0.0.1'}
         <p class="wrong">Open dit tv-scherm op <b>http://127.0.0.1:{location.port}/#/tv</b> (nodig voor Spotify).</p>
       {/if}
-      <button class="huge" onclick={start}>Start tv-scherm</button>
+      <button class="huge" disabled={!sdkReady} onclick={start}>{sdkReady ? 'Start tv-scherm' : 'Spotify laden…'}</button>
       <button class="ghost" onclick={() => (ready = true)}>Zonder Spotify verder (geen geluid)</button>
       {#if error}
         <p class="wrong">{error}</p>
