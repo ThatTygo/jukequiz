@@ -78,6 +78,7 @@ io.on('connection', (socket: Socket) => {
           case 'newRoom': game.newRoom(); io.socketsLeave(game.state.players.map((p) => `p:${p.id}`)); break;
           case 'next': play(game.next()); break;
           case 'skip': play(game.skip()); break;
+          case 'back': game.back(); io.to('tv').emit('pause'); break;
           case 'override': game.override(msg.qKey, msg.playerId, msg.part, msg.points); break;
           case 'adjust': game.adjust(msg.playerId, msg.delta); break;
           case 'kick': io.to(`p:${msg.playerId}`).emit('kicked'); game.kick(msg.playerId); break;

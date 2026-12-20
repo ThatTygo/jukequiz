@@ -61,6 +61,7 @@
         {#if v.phase === 'open'} · {answeredCount}/{v.players.length} geantwoord{/if}
       </div>
       <div class="row">
+        <button class="ghost" disabled={v.phase === 'lobby'} onclick={() => host('back')}>◀ Terug</button>
         <button class="main" disabled={v.phase === 'end'} onclick={() => host('next')}>{nextLabel[v.phase]}</button>
         {#if q}
           <button class="ghost" onclick={() => host('skip')}>Overslaan</button>
@@ -146,5 +147,5 @@
   .part { white-space: nowrap; }
   a { color: var(--cyan); }
   .yes:not(.ghost) { background: var(--green); color: #000; }
-  .no:not(.ghost) { background: var(--red); }
+  .no:not(.ghost) { background: var(--red); color: #fff; }
 </style>

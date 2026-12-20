@@ -56,7 +56,7 @@ De terminal toont de links:
 1. Klik op het tv-scherm op **Start tv-scherm**. Lukt Spotify niet, kies dan *Zonder Spotify verder*.
 2. Kies in het host-paneel een quiz, kies *Individueel* of *Teams* (één telefoon per team) en klik **Laden**.
 3. Spelers doen mee met de kamercode. Klik daarna **Start quiz**.
-4. Per vraag klik je: **volgende vraag**, dan **Sluit vraag**, dan **Onthul**, dan **Volgende**. Er is geen timer; jij bepaalt het tempo.
+4. Per vraag klik je: **volgende vraag**, dan **Sluit vraag**, dan **Onthul**, dan **Volgende**. Er is geen timer; jij bepaalt het tempo. Met **◀ Terug** ga je een stap terug (een gesloten vraag gaat dan weer open en de punten daarvan vervallen tot je opnieuw sluit).
 5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (❓) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten. Elke wijziging is meteen zichtbaar op de tv en de telefoons.
 
 De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel verder waar het was.

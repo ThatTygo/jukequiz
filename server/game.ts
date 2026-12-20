@@ -115,6 +115,34 @@ export function next(): PlayCommand | undefined {
   }
 }
 
+/** Eén stap terug (omgekeerde van next). Terug naar een open vraag wist de punten van die vraag. */
+export function back() {
+  const lastQ = (r: number) => state.quiz.rounds[r].questions.length - 1;
+  switch (state.phase) {
+    case 'intro':
+      if (state.round > 0) Object.assign(state, { round: state.round - 1, q: lastQ(state.round - 1), phase: 'scores' });
+      else state.phase = 'lobby';
+      return;
+    case 'open':
+      if (state.q > 0) Object.assign(state, { q: state.q - 1, phase: 'reveal' });
+      else state.phase = 'intro';
+      return;
+    case 'closed':
+      for (const sub of Object.values(state.answers[key()] ?? {})) delete sub.parts;
+      state.phase = 'open';
+      return;
+    case 'reveal':
+      state.phase = 'closed';
+      return;
+    case 'scores':
+      Object.assign(state, { q: lastQ(state.round), phase: 'reveal' });
+      return;
+    case 'end':
+      state.phase = 'scores';
+      return;
+  }
+}
+
 /** Vraag overslaan zonder punten. */
 export function skip(): PlayCommand | undefined {
   if (!['open', 'closed', 'reveal'].includes(state.phase)) return;

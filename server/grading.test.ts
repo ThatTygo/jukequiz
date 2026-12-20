@@ -57,3 +57,25 @@ test('grade order and medley', () => {
   assert.equal(parts.length, 6);
   assert.equal(parts.reduce((s, p) => s + p.points, 0), 3);
 });
+
+test('back is the reverse of next', async () => {
+  const game = await import('./game.ts');
+  game.state.quiz = { title: 't', rounds: [
+    { type: 'year_decade', title: 'a', questions: [{ type: 'year_decade', options: [1970], songs: [song('x', ['X'], 1975)] }, { type: 'year_decade', options: [1970], songs: [song('y', ['Y'], 1975)] }] },
+    { type: 'year_decade', title: 'b', questions: [{ type: 'year_decade', options: [1970], songs: [song('z', ['Z'], 1975)] }] },
+  ] };
+  Object.assign(game.state, { phase: 'lobby', round: 0, q: 0, answers: {}, players: [{ id: 'p', name: 'P', connected: true, adjust: 0 }] });
+  const trail: string[] = [];
+  const at = () => `${game.state.phase}${game.state.round}.${game.state.q}`;
+  while (game.state.phase !== 'end') {
+    trail.push(at());
+    if (game.state.phase === 'open') game.submit('p', { decade: 1970 });
+    game.next();
+  }
+  assert.equal(game.score('p'), 3);
+  for (let i = trail.length - 1; i >= 0; i--) {
+    game.back();
+    assert.equal(at(), trail[i]);
+  }
+  assert.equal(game.score('p'), 0); // terug door 'closed' wist de punten
+});
