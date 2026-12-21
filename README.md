@@ -132,6 +132,7 @@ Quizzes voorbereiden doe je thuis (daar is Claude Code ingelogd). De VPS draait 
      ```
    - **Caddy:** zet het blok uit `deploy/Caddyfile` in `/etc/caddy/Caddyfile` en draai `sudo systemctl reload caddy`.
    - **Niets op 80/443:** installeer Caddy (`sudo apt install caddy`) en doe hetzelfde.
+   - **`docker-proxy`:** de proxy draait in een container en kan `127.0.0.1` van de VPS niet bereiken. Zet `HOST=172.17.0.1` in `.env` (het adres van `docker0`, zie `ip -4 addr show docker0`) en gebruik in de proxy `reverse_proxy 172.17.0.1:3000`.
 8. **Links ophalen:**
    ```bash
    journalctl -u muziekquiz -n 20

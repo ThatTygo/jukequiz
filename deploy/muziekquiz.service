@@ -2,7 +2,7 @@
 # Vervang JOUW-GEBRUIKER door je gebruikersnaam op de VPS (dezelfde als waarmee je uploadt).
 [Unit]
 Description=Muziekquiz
-After=network-online.target
+After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
