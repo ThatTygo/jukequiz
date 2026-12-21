@@ -140,6 +140,12 @@ Quizzes voorbereiden doe je thuis (daar is Claude Code ingelogd). De VPS draait 
    Daar staan de tv-link, de host-link en de Spotify-login (allemaal met `?key=…`). Open de login één keer en log in bij Spotify.
 9. **Spelen:** open de tv-link in Chrome op de laptop aan de tv. Spelers gaan naar `https://quiz.mijndomein.nl`.
 
+**Snel een quiz online zetten** (met de code via git op de VPS): zet in je laptop-`.env` `VPS=<ssh-naam of gebruiker@server>` (en `VPS_DIR=` als de map niet `~/muziekquiz` is) en koppel het commando één keer: `ln -s "$PWD/bin/muziekquiz" ~/.local/bin/`. Daarna:
+```bash
+muziekquiz upload "https://open.spotify.com/playlist/…" --name "Kerstquiz"   # maken, committen, pushen, git pull op de VPS, mixen erbij
+muziekquiz sync                                                             # na het aanpassen van een quiz-bestand
+```
+
 Nieuwe quizzes of code? Draai thuis `npm run prep …` of `npm run remix …` en daarna opnieuw `deploy/upload.sh gebruiker@mijn-vps`. De spelstatus, Spotify-login en sleutel (`data/`) blijven op de VPS staan.
 
 ## Ontwikkelen

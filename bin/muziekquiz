@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# muziekquiz upload <playlist-link> --name "Naam" [prep-opties]   quiz maken en op de VPS zetten
+# muziekquiz sync                                                  aangepaste quizzes/mixen naar de VPS
+# De VPS staat in .env: VPS=gebruiker@server (en VPS_DIR als de map niet ~/muziekquiz is).
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+
+env_var() { grep -oP "^$1=\K.*" .env 2>/dev/null || true; }
+VPS=$(env_var VPS)
+VPS_DIR=$(env_var VPS_DIR); VPS_DIR=${VPS_DIR:-muziekquiz}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  upload) [ $# -gt 0 ] || { echo 'Gebruik: muziekquiz upload <playlist-link> --name "Naam"'; exit 1; }
+          [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; }
+          npx tsx --env-file-if-exists=.env prep/index.ts "$@" ;;
+  sync)   [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; } ;;
+  *)      sed -n '2,3s/^# //p' "$0"; exit 1 ;;
+esac
+
+echo "📤 Naar $VPS…"
+git add quizzes
+git diff --cached --quiet || git commit -q -m "Quizzes bijgewerkt"
+git push -q
+ssh "$VPS" "cd $VPS_DIR && git pull -q --ff-only"
+if [ -d media ]; then rsync -a media/ "$VPS:$VPS_DIR/media/"; fi
+echo "✅ Staat online. Ververs het host-paneel om de quiz te kiezen."
