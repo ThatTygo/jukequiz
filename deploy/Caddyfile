@@ -1,0 +1,4 @@
+# Caddy: zet dit blok in /etc/caddy/Caddyfile (vervang het domein). HTTPS en websockets gaan vanzelf.
+quiz.mijndomein.nl {
+    reverse_proxy 127.0.0.1:3000
+}

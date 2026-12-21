@@ -14,13 +14,23 @@ mkdirSync('data', { recursive: true });
 const HOST_KEY = existsSync('data/host-key.txt') ? readFileSync('data/host-key.txt', 'utf8').trim() : randomBytes(6).toString('hex');
 writeFileSync('data/host-key.txt', HOST_KEY);
 
+// Op een server (achter een https-proxy) is PUBLIC_URL gezet, bv. https://quiz.mijndomein.nl
+const PUBLIC_URL = process.env.PUBLIC_URL?.replace(/\/$/, '');
 const lanIp = Object.values(networkInterfaces()).flat().find((i) => i?.family === 'IPv4' && !i.internal)?.address ?? '127.0.0.1';
-const lanUrl = `http://${lanIp}:${PORT}`;
+const lanUrl = PUBLIC_URL ?? `http://${lanIp}:${PORT}`;
+const localUrl = PUBLIC_URL ?? `http://127.0.0.1:${PORT}`;
 
 const app = express();
 const isLocal = (addr?: string) => !!addr && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(addr);
+/**
+ * Mag dit verzoek bij Spotify-token, login en fragmenten? Met de host-sleutel altijd.
+ * Zonder sleutel alleen thuis vanaf de laptop zelf; achter een proxy (PUBLIC_URL) komt alles van 127.0.0.1, dus dan niet.
+ */
+const trusted = (req: express.Request) =>
+  req.query.key === HOST_KEY || req.get('x-host-key') === HOST_KEY || (!PUBLIC_URL && isLocal(req.socket.remoteAddress));
 
-app.get('/auth/login', (_req, res) => {
+app.get('/auth/login', (req, res) => {
+  if (!trusted(req)) return res.status(403).send('Open de login via het host-paneel (link met sleutel).');
   try {
     res.redirect(loginUrl());
   } catch (e) {
@@ -30,14 +40,14 @@ app.get('/auth/login', (_req, res) => {
 app.get('/auth/callback', async (req, res) => {
   try {
     await handleCallback(String(req.query.code));
-    res.redirect('/#/tv');
+    res.redirect(`/#/tv?key=${HOST_KEY}`);
   } catch (e) {
     res.status(500).send(String(e));
   }
 });
-// Alleen de laptop zelf (tv-scherm) krijgt het Spotify-token, niet de telefoons op het netwerk.
+// Alleen het tv-scherm krijgt het Spotify-token, niet de telefoons.
 app.get('/api/spotify-token', async (req, res) => {
-  if (!isLocal(req.socket.remoteAddress)) return res.status(403).end();
+  if (!trusted(req)) return res.status(403).end();
   try {
     res.json({ token: await accessToken() });
   } catch (e) {
@@ -45,9 +55,9 @@ app.get('/api/spotify-token', async (req, res) => {
   }
 });
 app.get('/api/info', (_req, res) => res.json({ lanUrl }));
-// Deezer-fragment via de server (zelfde origin, zodat de tv het kan mixen). Alleen voor de laptop zelf.
+// Deezer-fragment via de server (zelfde origin, zodat de tv het kan mixen). Alleen voor het tv-scherm.
 app.get('/api/preview/:id', async (req, res) => {
-  if (!isLocal(req.socket.remoteAddress) || !/^\d+$/.test(req.params.id)) return res.status(403).end();
+  if (!trusted(req) || !/^\d+$/.test(req.params.id)) return res.status(403).end();
   try {
     const track = await fetch(`https://api.deezer.com/track/${req.params.id}`).then((r) => r.json());
     if (!track.preview) return res.status(404).end();
@@ -58,7 +68,7 @@ app.get('/api/preview/:id', async (req, res) => {
     res.status(502).end();
   }
 });
-app.use('/media', express.static('media'));
+app.use('/media', (req, res, next) => (trusted(req) ? next() : res.status(403).end()), express.static('media'));
 app.use(express.static('dist'));
 
 const http = createServer(app);
@@ -115,6 +125,7 @@ io.on('connection', (socket: Socket) => {
       }
     });
   } else if (role === 'tv') {
+    if (PUBLIC_URL && key !== HOST_KEY) return socket.emit('fatal', 'Verkeerde sleutel voor het tv-scherm'), socket.disconnect();
     socket.join('tv');
     socket.on('tvlog', (m) => console.log('[tv]', JSON.stringify(m)));
     socket.on('tvplaying', (p) => {
@@ -150,11 +161,12 @@ http.on('error', (e: NodeJS.ErrnoException) => {
   process.exit(1);
 });
 
-http.listen(PORT, '0.0.0.0', () => {
+// Op een server alleen bereikbaar via de proxy; thuis ook via de wifi.
+http.listen(PORT, PUBLIC_URL ? '127.0.0.1' : '0.0.0.0', () => {
   console.log(`\n🎵 Muziekquiz draait\n`);
-  console.log(`  Tv-scherm (op deze laptop): http://127.0.0.1:${PORT}/#/tv`);
-  console.log(`  Host-paneel:                http://127.0.0.1:${PORT}/#/host?key=${HOST_KEY}`);
-  console.log(`  Host-paneel op telefoon:    ${lanUrl}/#/host?key=${HOST_KEY}`);
+  console.log(`  Tv-scherm:                  ${localUrl}/#/tv?key=${HOST_KEY}`);
+  console.log(`  Host-paneel:                ${localUrl}/#/host?key=${HOST_KEY}`);
+  if (!PUBLIC_URL) console.log(`  Host-paneel op telefoon:    ${lanUrl}/#/host?key=${HOST_KEY}`);
   console.log(`  Spelers:                    ${lanUrl}\n`);
-  if (!hasLogin()) console.log(`  ⚠ Nog niet ingelogd bij Spotify: open http://127.0.0.1:${PORT}/auth/login\n`);
+  if (!hasLogin()) console.log(`  ⚠ Nog niet ingelogd bij Spotify: open ${localUrl}/auth/login?key=${HOST_KEY}\n`);
 });

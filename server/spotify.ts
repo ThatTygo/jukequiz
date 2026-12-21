@@ -19,7 +19,8 @@ const clientId = () => {
   if (!id) throw new Error('SPOTIFY_CLIENT_ID ontbreekt in .env (zie .env.example)');
   return id;
 };
-export const redirectUri = () => `http://127.0.0.1:${process.env.PORT ?? 3000}/auth/callback`;
+// Thuis: http://127.0.0.1:3000; op een server: PUBLIC_URL (https, zie README).
+export const redirectUri = () => `${process.env.PUBLIC_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${process.env.PORT ?? 3000}`}/auth/callback`;
 
 let verifier = '';
 

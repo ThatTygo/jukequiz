@@ -4,10 +4,11 @@
   import { prompt, roundInfo } from './format.ts';
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
+  import { hostKey } from './key.ts';
   import Puzzle from './questions/Puzzle.svelte';
   import Reveal from './questions/Reveal.svelte';
 
-  const { socket, store } = connect({ role: 'tv' });
+  const { socket, store } = connect({ role: 'tv', key: hostKey });
   let ready = $state(false);
   let error = $state('');
   let label = $state<string | undefined>();
@@ -55,14 +56,15 @@
   {#if !ready}
     <div class="center">
       <h1>🎵 Muziekquiz</h1>
-      {#if location.hostname !== '127.0.0.1'}
+      {#if store.fatal}<p class="card wrong">{store.fatal}. Gebruik de tv-link uit de terminal.</p>{/if}
+      {#if location.hostname !== '127.0.0.1' && !hostKey}
         <p class="card wrong">Open dit tv-scherm op <b>http://127.0.0.1:{location.port}/#/tv</b> (nodig voor Spotify).</p>
       {/if}
       <button class="huge" disabled={!sdkReady} onclick={start}>{sdkReady ? 'Start tv-scherm' : 'Spotify laden…'}</button>
       <button class="ghost" onclick={() => (ready = true)}>Zonder Spotify verder (geen geluid)</button>
       {#if error}
         <p class="card wrong">{error}</p>
-        <p><a href="/auth/login">Inloggen bij Spotify</a> (Premium nodig). Gebruik Chrome, Firefox of Edge: Spotify werkt niet in elke browser.</p>
+        <p><a href="/auth/login?key={hostKey}">Inloggen bij Spotify</a> (Premium nodig). Gebruik Chrome, Firefox of Edge: Spotify werkt niet in elke browser.</p>
       {/if}
     </div>
   {:else if v}

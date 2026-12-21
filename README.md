@@ -93,6 +93,54 @@ De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel 
 
 Nakijken is vergevingsgezind: tikfouten, hoofdletters, "The", leestekens en "(Remastered)" tellen niet mee.
 
+## Op een VPS zetten
+
+Quizzes voorbereiden doe je thuis (daar is Claude Code ingelogd). De VPS draait alleen het spel. Spelers kunnen dan ook van buiten je wifi meedoen. De muziek klinkt alleen op het tv-scherm.
+
+1. **DNS:** maak een A-record `quiz.mijndomein.nl` dat naar het IP van je VPS wijst.
+2. **Spotify:** voeg in je app op developer.spotify.com een tweede redirect URI toe: `https://quiz.mijndomein.nl/auth/callback`. Laat de 127.0.0.1-URI staan voor thuis.
+3. **Node 22 en een map op de VPS:**
+   ```bash
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs rsync
+   sudo mkdir -p /opt/muziekquiz && sudo chown $USER /opt/muziekquiz
+   ```
+4. **Uploaden, vanaf je laptop:**
+   ```bash
+   deploy/upload.sh gebruiker@mijn-vps
+   ```
+5. **`.env` op de VPS** (`/opt/muziekquiz/.env`):
+   ```
+   SPOTIFY_CLIENT_ID=<zelfde als thuis>
+   PORT=3000
+   PUBLIC_URL=https://quiz.mijndomein.nl
+   ```
+   Met `PUBLIC_URL` luistert de server alleen op de VPS zelf (achter de proxy), en vragen tv, login en fragmenten om de geheime sleutel.
+6. **Service installeren:**
+   ```bash
+   sudo cp /opt/muziekquiz/deploy/muziekquiz.service /etc/systemd/system/
+   sudo nano /etc/systemd/system/muziekquiz.service    # JOUW-GEBRUIKER invullen
+   sudo systemctl daemon-reload && sudo systemctl enable --now muziekquiz
+   ```
+7. **Welke webserver draait er al?**
+   ```bash
+   sudo ss -ltnp | grep -E ':(80|443) '
+   ```
+   - **nginx:** kopieer `deploy/nginx.conf` naar `/etc/nginx/sites-available/muziekquiz` en vul je domein in. Daarna:
+     ```bash
+     sudo ln -s /etc/nginx/sites-available/muziekquiz /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
+     sudo certbot --nginx -d quiz.mijndomein.nl
+     ```
+   - **Caddy:** zet het blok uit `deploy/Caddyfile` in `/etc/caddy/Caddyfile` en draai `sudo systemctl reload caddy`.
+   - **Niets op 80/443:** installeer Caddy (`sudo apt install caddy`) en doe hetzelfde.
+8. **Links ophalen:**
+   ```bash
+   journalctl -u muziekquiz -n 20
+   ```
+   Daar staan de tv-link, de host-link en de Spotify-login (allemaal met `?key=…`). Open de login één keer en log in bij Spotify.
+9. **Spelen:** open de tv-link in Chrome op de laptop aan de tv. Spelers gaan naar `https://quiz.mijndomein.nl`.
+
+Nieuwe quizzes of code? Draai thuis `npm run prep …` of `npm run remix …` en daarna opnieuw `deploy/upload.sh gebruiker@mijn-vps`. De spelstatus, Spotify-login en sleutel (`data/`) blijven op de VPS staan.
+
 ## Ontwikkelen
 
 ```bash

@@ -1,4 +1,7 @@
 import type { Mix, PlayCommand, Song } from '../shared/types.ts';
+import { hostKey } from './key.ts';
+
+const keyHeader = { 'x-host-key': hostKey };
 
 declare global {
   interface Window { onSpotifyWebPlaybackSDKReady: () => void; Spotify: any }
@@ -7,9 +10,9 @@ declare global {
 let cached = { token: '', until: 0 };
 async function token(): Promise<string> {
   if (Date.now() < cached.until) return cached.token; // scheelt een rondje naar de server per fragment
-  const r = await fetch('/api/spotify-token');
+  const r = await fetch('/api/spotify-token', { headers: keyHeader });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error ?? 'Geen Spotify-token (open het tv-scherm op 127.0.0.1)');
+  if (!r.ok) throw new Error(j.error ?? 'Geen Spotify-token (open het tv-scherm via de link met sleutel uit de terminal)');
   cached = { token: j.token, until: Date.now() + 5 * 60 * 1000 };
   return j.token;
 }
@@ -107,7 +110,7 @@ async function playMix(mix: Mix, my: number, onPart: (i: number) => void, log?: 
   stopMix();
   let t0: number;
   if (mix.file) {
-    mixAudio = new Audio(mix.file);
+    mixAudio = new Audio(`${mix.file}?key=${encodeURIComponent(hostKey)}`);
     await mixAudio.play();
     t0 = performance.now();
   } else {
@@ -116,7 +119,7 @@ async function playMix(mix: Mix, my: number, onPart: (i: number) => void, log?: 
     const c = ctx;
     const bufs = await Promise.all(
       mix.deezerIds.map(async (id) => {
-        const r = await fetch(`/api/preview/${id}`);
+        const r = await fetch(`/api/preview/${id}`, { headers: keyHeader });
         if (!r.ok) throw new Error(`Deezer-fragment ${id} niet beschikbaar (${r.status})`);
         return c.decodeAudioData(await r.arrayBuffer());
       }),

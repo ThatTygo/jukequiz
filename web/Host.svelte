@@ -34,7 +34,7 @@
     <section class="card top">
       <div>Code <b class="code">{v.code}</b> · spelers via <b>{v.lanUrl}</b></div>
       <div>
-        Spotify: {#if v.spotify}<span class="ok">ingelogd</span>{:else}<a href="http://127.0.0.1:{location.port}/auth/login">inloggen</a>{/if}
+        Spotify: {#if v.spotify}<span class="ok">ingelogd</span>{:else}<a href="{v.lanUrl?.startsWith('https') ? '' : `http://127.0.0.1:${location.port}`}/auth/login?key={key}">inloggen</a>{/if}
         {#if !store.connected}<span class="wrong"> · verbinding kwijt</span>{/if}
       </div>
     </section>
