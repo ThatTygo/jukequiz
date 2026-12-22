@@ -1,5 +1,5 @@
-# systemd-service: kopieer naar /etc/systemd/system/muziekquiz.service
-# Vervang JOUW-GEBRUIKER door je gebruikersnaam op de VPS (dezelfde als waarmee je uploadt).
+# systemd-service. Installeren vanuit de projectmap (vult map, gebruiker en home-map zelf in):
+#   sed -e "s#/opt/muziekquiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/muziekquiz.service | sudo tee /etc/systemd/system/muziekquiz.service
 [Unit]
 Description=Muziekquiz
 After=network-online.target docker.service

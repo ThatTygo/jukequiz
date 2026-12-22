@@ -1,7 +1,7 @@
 # 🎵 Muziekquiz
 
 Muziekquiz op basis van je eigen Spotify-playlist, voor een avond samen in één ruimte.
-De laptop van de host draait de server en is aangesloten op de tv. Spelers (of teams) antwoorden op hun telefoon.
+De server draait op de laptop van de host of op een VPS (zie [Op een VPS zetten](#op-een-vps-zetten)). Een laptop of computer met Chrome is het tv-scherm; spelers (of teams) antwoorden op hun telefoon. Quizzes maak en bewerk je in de browser (de editor) of met `npm run prep`.
 
 Alle commando's op een rij: zie [Alle commando's](#alle-commandos) onderaan.
 
@@ -19,12 +19,14 @@ Alle commando's op een rij: zie [Alle commando's](#alle-commandos) onderaan.
    ```bash
    sudo apt install ffmpeg
    ```
-4. **Claude Code inloggen** (voor rebussen, vertalingen, parodieën en de jaartal-check). Start `claude` in een terminal en typ `/login`. Dit gebruikt je eigen Pro-abonnement.
+4. **Claude Code inloggen** (voor rebussen, vertalingen, parodieën, de zinnen bij *Finish the lyrics*, de jaartal-check en de Claude-knoppen in de editor). Start `claude` in een terminal en typ `/login`. Dit gebruikt je eigen Pro-abonnement.
 
 > ⚠ Spotify verbiedt in zijn Developer Policy quizzen en games via de API. Dit project is alleen voor privégebruik. Spotify kan een app blokkeren.
 > In development mode mag je maximaal 5 gebruikers toevoegen; hier gebruikt alleen de host de app.
 
 ## Een quiz voorbereiden
+
+Dit kan in de editor (*Nieuwe quiz* op de startpagina, zie [Quiz-editor](#quiz-editor)) of op de commandoregel:
 
 1. Start de server en log één keer in bij Spotify:
    ```bash
@@ -78,8 +80,8 @@ sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp
 1. Klik op het tv-scherm op **Start tv-scherm**. Lukt Spotify niet, kies dan *Zonder Spotify verder*.
 2. Kies in het host-paneel een quiz, kies *Individueel* of *Teams* (één telefoon per team) en klik **Laden**.
 3. Spelers doen mee met de kamercode. Klik daarna **Start quiz**.
-4. Per vraag klik je: **volgende vraag**, dan **Sluit vraag**, dan **Onthul**, dan **Volgende**. Er is geen timer; jij bepaalt het tempo. Met **Terug** ga je een stap terug (een gesloten vraag gaat dan weer open en de punten daarvan vervallen tot je opnieuw sluit).
-5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (label *twijfel*) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten. Elke wijziging is meteen zichtbaar op de tv en de telefoons.
+4. Bij een ronde klik je **Eerste vraag**, daarna per vraag **Sluit vraag**, **Onthul antwoord** en **Volgende**. Na de laatste vraag van een ronde zie je de tussenstand (**Volgende ronde**); aan het eind **Klaar: terug naar de lobby**. Er is geen timer; jij bepaalt het tempo. Met **Terug** ga je een stap terug (een gesloten vraag gaat dan weer open en de punten daarvan vervallen tot je opnieuw sluit).
+5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (label *twijfel*) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten. De punten van een vraag verschijnen op de tv en de telefoons zodra je onthult; aanpassingen daarna zijn meteen zichtbaar.
 
 De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel verder waar het was.
 
@@ -99,32 +101,41 @@ Nakijken is vergevingsgezind: tikfouten, hoofdletters, "The", leestekens en "(Re
 
 ## Op een VPS zetten
 
-Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen kan allemaal in de browser. Spelers kunnen dan ook van buiten je wifi meedoen. De muziek klinkt alleen op het tv-scherm.
+Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen kan allemaal in de browser. Spelers kunnen dan ook van buiten je wifi meedoen. De muziek klinkt alleen op het tv-scherm. De stappen gaan uit van de map `~/muziekquiz` en `quiz.mijndomein.nl` als adres.
 
-1. **DNS:** maak een A-record `quiz.mijndomein.nl` dat naar het IP van je VPS wijst.
+1. **DNS:** maak bij je domein een record `quiz` dat naar je VPS wijst: een `CNAME` naar `@` als je hoofddomein al naar de VPS wijst, anders een `A`-record met het IP van de VPS. Controleer met `dig +short quiz.mijndomein.nl`.
 2. **Spotify:** voeg in je app op developer.spotify.com een tweede redirect URI toe: `https://quiz.mijndomein.nl/auth/callback`. Laat de 127.0.0.1-URI staan voor thuis.
-3. **Node 22 en een map op de VPS:**
+3. **Node 22, git en ffmpeg op de VPS:**
    ```bash
-   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs rsync
-   sudo mkdir -p /opt/muziekquiz && sudo chown $USER /opt/muziekquiz
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs git ffmpeg
    ```
-4. **Uploaden, vanaf je laptop:**
+4. **Code ophalen.** Is de repo privé, geef de VPS dan een sleutel met alleen leesrechten:
    ```bash
-   deploy/upload.sh gebruiker@mijn-vps
+   ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub
    ```
-5. **`.env` op de VPS** (`/opt/muziekquiz/.env`):
+   Plak die regel in de repo bij **Settings → Deploy keys → Add deploy key** (zonder schrijfrechten). Daarna (bij de vraag over github.com: `yes`):
+   ```bash
+   git clone git@github.com:ThatTygo/muziekquiz.git ~/muziekquiz && cd ~/muziekquiz && npm ci && npx vite build && npx tsx server/quizzes-cli.ts init
+   ```
+   Het laatste commando start het versiebeheer van `quizzes/` (zie [Quiz-editor](#quiz-editor)).
+5. **`.env`** (`nano ~/muziekquiz/.env`):
    ```
    SPOTIFY_CLIENT_ID=<zelfde als thuis>
    PORT=3000
    PUBLIC_URL=https://quiz.mijndomein.nl
    ```
-   Met `PUBLIC_URL` luistert de server alleen op de VPS zelf (achter de proxy), en vragen tv, login en fragmenten om de geheime sleutel.
-6. **Service installeren:**
+   Met `PUBLIC_URL` luistert de server alleen op de VPS zelf (achter de webserver), en vragen tv, login, editor en fragmenten om de geheime sleutel. Is poort 3000 al bezet (`sudo ss -ltnp | grep ':3000 '`), kies dan een andere en gebruik die ook in stap 8.
+6. **Claude Code** (voor quizzes met Claude en de Claude-knoppen in de editor):
    ```bash
-   cd /opt/muziekquiz && sed -e "s#/opt/muziekquiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/muziekquiz.service | sudo tee /etc/systemd/system/muziekquiz.service
+   curl -fsSL https://claude.ai/install.sh | bash
+   ```
+   Start daarna `claude`, typ `/login` en log in met je Pro-account (open de link die verschijnt; plak de code terug). Sluit af met `/exit`.
+7. **Service installeren** (vult map, gebruiker en home-map zelf in):
+   ```bash
+   cd ~/muziekquiz && sed -e "s#/opt/muziekquiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/muziekquiz.service | sudo tee /etc/systemd/system/muziekquiz.service
    sudo systemctl daemon-reload && sudo systemctl enable --now muziekquiz
    ```
-7. **Welke webserver draait er al?**
+8. **Welke webserver draait er al?**
    ```bash
    sudo ss -ltnp | grep -E ':(80|443) '
    ```
@@ -135,13 +146,19 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
      ```
    - **Caddy:** zet het blok uit `deploy/Caddyfile` in `/etc/caddy/Caddyfile` en draai `sudo systemctl reload caddy`.
    - **Niets op 80/443:** installeer Caddy (`sudo apt install caddy`) en doe hetzelfde.
-   - **`docker-proxy`:** de proxy draait in een container en kan `127.0.0.1` van de VPS niet bereiken. Zet `HOST=172.17.0.1` in `.env` (het adres van `docker0`, zie `ip -4 addr show docker0`) en gebruik in de proxy `reverse_proxy 172.17.0.1:3000`.
-8. **Links ophalen:**
+   - **`docker-proxy`** (de webserver draait in een container, bv. Caddy): die kan `127.0.0.1` van de VPS niet bereiken. Zet `HOST=172.17.0.1` in `.env` (het adres van `docker0`, zie `ip -4 addr show docker0`), herstart de service en zet in de Caddyfile van die container:
+     ```
+     quiz.mijndomein.nl {
+         reverse_proxy 172.17.0.1:3000
+     }
+     ```
+     Staat `ufw` aan (`sudo ufw status`), sta dan verkeer van containers naar de quiz toe: `sudo ufw allow from 172.16.0.0/12 to 172.17.0.1 port 3000 proto tcp`.
+9. **Links ophalen:**
    ```bash
-   journalctl -u muziekquiz -n 20
+   cd ~/muziekquiz && bin/muziekquiz links
    ```
-   Daar staan de tv-link, de host-link en de Spotify-login (allemaal met `?key=…`). Open de login één keer en log in bij Spotify.
-9. **Spelen:** open de tv-link in Chrome op de laptop aan de tv (of `https://quiz.mijndomein.nl` → *Tv-scherm*). Spelers gaan naar `https://quiz.mijndomein.nl` en kiezen *Spelen*.
+   (Of `sudo journalctl -u muziekquiz -n 20 --no-pager`.) Je ziet de tv-link, de host-link en de Spotify-login, allemaal met `?key=…`. Open de login één keer en log in bij Spotify. Test met `curl -sI https://quiz.mijndomein.nl | head -1` (moet `200` geven).
+10. **Spelen:** open de tv-link in Chrome op de laptop aan de tv (of `https://quiz.mijndomein.nl` → *Tv-scherm*). Spelers gaan naar `https://quiz.mijndomein.nl` en kiezen *Spelen*.
 
    **Extern tv-scherm** (geen lange link intypen): zet in het host-paneel *Tv-scherm* op **Extern**. Open op het scherm `https://quiz.mijndomein.nl/#/tv`; dat toont een koppelcode van 4 cijfers. Typ die in het host-paneel en klik **Koppel**. Het scherm onthoudt de koppeling. Met **Intern** werkt alleen de tv-link met sleutel (zoals hiervoor). Spotify speelt alleen in een browser die het ondersteunt (Chrome, Edge, Firefox op een computer); de browser van een smart-tv kan dat meestal niet.
 
@@ -150,53 +167,49 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
 Open de editor via *Nieuwe quiz* of *Bewerken* op de startpagina, of via **Bewerken** in de bovenbalk van het host-paneel (`/#/edit?key=…`).
 
 - **Nieuwe quiz:** *Nieuwe quiz* op de startpagina opent meteen het formulier. In de editor: *Nieuwe quiz van playlist* (link plakken, naam, rondes en aantal vragen kiezen, met of zonder Claude; je ziet de voortgang onderin en daarna opent de quiz) of *Nieuwe lege quiz* (zelf rondes en vragen toevoegen). Is er geen quiz open, dan staan beide keuzes groot in het midden.
-- **Bewerken:** klik een vraag open. Per vraagtype een formulier (titel, artiest, jaar, fragment, rebus, regels, …) of de JSON-tab. ▲▼ verschuift, *Naar ronde…* verplaatst, 🗑 verwijdert. *+ Vraag* zoekt een nummer op Spotify, uit de playlist van de quiz of via een YouTube-link en vult jaar, startmoment en lyrics zelf in. Bij *Finish the lyrics* kies je de zin uit de lyrics.
-- **▶** speelt een fragment af in de editor (Chrome/Edge/Firefox). Tijdens een spel stopt de tv dan.
-- **✨ Claude:** pas een vraag aan, laat vragen bij een ronde maken of laat een ronde of de hele quiz herzien. Je ziet eerst wat er verandert; pas na *Toepassen* staat het in de editor.
-- **Opslaan** (of Ctrl+S) maakt een versie; *Eerdere versies* zet een oude terug. ↶/↷ (Ctrl+Z/Ctrl+Y) werkt vóór het opslaan.
+- **Bewerken:** klik een vraag open. Per vraagtype een formulier (titel, artiest, jaar, fragment, rebus, regels, …) of de JSON-tab. Met de pijltjes verschuif je vragen en rondes, *Naar andere ronde…* (in een opengeklapte vraag) verplaatst, de prullenbak verwijdert. *Vraag toevoegen* zoekt een nummer op Spotify, uit de playlist van de quiz of via een YouTube-link en vult jaar, startmoment en lyrics zelf in. Bij *Finish the lyrics* kies je de zin uit de lyrics.
+- **Afspelen** (driehoekje) speelt een fragment af in de editor (Chrome/Edge/Firefox). Is er een spel bezig, dan vraagt de editor eerst of de tv mag stoppen.
+- **Claude** (sterretjes-icoon): pas een vraag aan, laat vragen bij een ronde maken (*Vragen erbij*) of laat een ronde of de hele quiz herzien. Je ziet eerst wat er verandert; pas na *Toepassen* staat het in de editor.
+- **Opslaan** (of Ctrl+S) maakt een versie; *Versies* toont de oude en zet er een terug. Ongedaan maken en opnieuw (pijltjes bovenaan, Ctrl+Z/Ctrl+Y) werkt vóór het opslaan.
 - Speelt de quiz nu? Dan gaat opslaan direct door in het spel; antwoorden blijven bij hun vraag. Medley-mixen worden na het opslaan vanzelf opnieuw gemaakt.
 
 Quizzes staan in `quizzes/`, een eigen git-repo (los van de code) met een versie per opslag. Met een back-up-repo (hieronder) gaat elke versie ook naar GitHub.
 
-### Eenmalig: editor, Claude en back-up op de VPS
+### Back-up van de quizzes naar GitHub (aanrader)
 
-1. **Code bijwerken zonder je quizzes kwijt te raken** (de quizzes gaan uit de code-repo):
+- Maak op GitHub een lege **privé** repo, bv. `muziekquiz-quizzes` (zonder README).
+- Maak op de VPS een aparte sleutel en toon hem:
+  ```bash
+  ssh-keygen -t ed25519 -N "" -f ~/.ssh/quizzes_backup -C quizzes-backup && cat ~/.ssh/quizzes_backup.pub
+  ```
+- Plak hem in die repo bij **Settings → Deploy keys → Add deploy key** en vink **Allow write access** aan.
+- Zet dit blok in `~/.ssh/config` op de VPS (`nano ~/.ssh/config`):
+  ```
+  Host github-quizzes
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/quizzes_backup
+    IdentitiesOnly yes
+  ```
+- Koppel en push één keer met de hand (vervang de repo-naam als die anders is):
+  ```bash
+  cd ~/muziekquiz/quizzes && git remote add origin git@github-quizzes:ThatTygo/muziekquiz-quizzes.git && git push -u origin main
+  ```
+
+Daarna pusht de quiz na elke opslag zelf. Onder de quizlijst in de editor staat *Back-up naar GitHub staat aan*; lukt een push niet, dan *Back-up loopt achter* met de foutmelding.
+
+### Al eerder geïnstalleerd (vóór de editor)? Eenmalig bijwerken
+
+In oudere versies zaten de quizzes in de code-repo. Een gewone `git pull` haalt ze dan weg, dus:
+
+1. **Code bijwerken en de quizzes bewaren:**
    ```bash
    cd ~/muziekquiz && cp -a quizzes ~/quizzes-backup && git pull && mkdir -p quizzes && cp -a ~/quizzes-backup/. quizzes/ && npm ci && npx vite build
    ```
-2. **Versies van de quizzes starten:**
-   ```bash
-   npx tsx server/quizzes-cli.ts init
-   ```
-3. **ffmpeg en Claude Code:**
-   ```bash
-   sudo apt install -y ffmpeg && curl -fsSL https://claude.ai/install.sh | bash
-   ```
-   Start daarna `claude`, typ `/login` en log in met je Pro-account (open de link die verschijnt; plak de code terug). Sluit af met `/exit`.
-4. **Service opnieuw installeren** (zodat de quiz `claude` kan vinden) en herstarten:
-   ```bash
-   cd ~/muziekquiz && sed -e "s#/opt/muziekquiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/muziekquiz.service | sudo tee /etc/systemd/system/muziekquiz.service && sudo systemctl daemon-reload && sudo systemctl restart muziekquiz
-   ```
-5. **Back-up naar GitHub (aanrader):**
-   - Maak op GitHub een lege **privé** repo, bv. `muziekquiz-quizzes` (zonder README).
-   - Maak op de VPS een aparte sleutel en toon hem:
-     ```bash
-     ssh-keygen -t ed25519 -N "" -f ~/.ssh/quizzes_backup -C quizzes-backup && cat ~/.ssh/quizzes_backup.pub
-     ```
-   - Plak hem in die repo bij **Settings → Deploy keys → Add deploy key** en vink **Allow write access** aan.
-   - Zet dit blok in `~/.ssh/config` op de VPS (`nano ~/.ssh/config`):
-     ```
-     Host github-quizzes
-       HostName github.com
-       User git
-       IdentityFile ~/.ssh/quizzes_backup
-       IdentitiesOnly yes
-     ```
-   - Koppel en push één keer met de hand (vervang de repo-naam als die anders is):
-     ```bash
-     cd ~/muziekquiz/quizzes && git remote add origin git@github-quizzes:ThatTygo/muziekquiz-quizzes.git && git push -u origin main
-     ```
-   Daarna pusht de quiz na elke opslag zelf. Lukt dat niet, dan toont de editor *Back-up loopt achter*.
+2. **Versies van de quizzes starten:** `npx tsx server/quizzes-cli.ts init`
+3. **ffmpeg en Claude Code:** `sudo apt install -y ffmpeg`, daarna stap 6 hierboven.
+4. **Service opnieuw installeren** (zodat de quiz `claude` kan vinden): stap 7 hierboven, maar met `sudo systemctl restart muziekquiz` in plaats van `enable --now`.
+5. Eventueel de [back-up](#back-up-van-de-quizzes-naar-github-aanrader) instellen.
 
 ### Vanaf je laptop een quiz sturen
 
@@ -219,7 +232,7 @@ npm run check   # typecheck
 
 - `server/`: Express + Socket.IO, spelstatus (`game.ts`), nakijken (`grading.ts`, `scoring.ts`), Spotify-login (`spotify.ts`)
 - `prep/`: maakt quiz-bestanden (Spotify, MusicBrainz, LRCLIB, `claude -p`)
-- `web/`: Svelte-schermen `Tv`, `Host`, `Play`, `Edit` (editor, onderdelen in `web/edit/`)
+- `web/`: Svelte-schermen `Home` (startpagina), `Tv`, `Host`, `Play`, `Edit` (editor, onderdelen in `web/edit/`); `TopBar` en `Icon` (Tabler-iconen) worden gedeeld
 - `server/quizzes.ts`: quiz-bestanden met versies (git in `quizzes/`); `server/edit.ts`: editor-acties; `server/claudeEdit.ts`: Claude in de editor; `server/jobs.ts`: taken op de achtergrond
 - `shared/types.ts`: het quiz-formaat
 
@@ -241,9 +254,8 @@ npm run check   # typecheck
 | `muziekquiz send quizzes/<naam>.json` | Een quiz-bestand (en zijn mixen) naar de VPS sturen; daar een nieuwe versie |
 | `muziekquiz links` | De tv-, host-, speler- en loginlinks van de quiz op deze computer opnieuw tonen |
 | `muziekquiz links --vps` | Dezelfde links van de quiz op de VPS (via ssh) |
-| `deploy/upload.sh gebruiker@vps` | Alles via rsync naar `/opt/muziekquiz` op de VPS kopiëren, bouwen en herstarten (alternatief voor git) |
 | `npm run dev` | Ontwikkelen: bouwt de frontend en herstart de server bij elke wijziging |
-| `npm test` | Tests voor nakijken, punten en prep |
+| `npm test` | Tests voor nakijken, punten, prep, editor-opslag en live bijwerken |
 | `npm run check` | Typecheck van de code |
 
 `muziekquiz upload/send/links --vps` gebruiken `VPS=` (en eventueel `VPS_DIR=`) uit je `.env`. Koppel het commando één keer met `ln -s "$PWD/bin/muziekquiz" ~/.local/bin/`.
@@ -252,11 +264,12 @@ npm run check   # typecheck
 
 | Commando | Wat het doet |
 |---|---|
-| `cd ~/muziekquiz && git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz` | Nieuwe code binnenhalen, bouwen en de quiz herstarten |
+| `cd ~/muziekquiz && git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz` | Nieuwe code binnenhalen, bouwen en de quiz herstarten (eerst eenmalig bijwerken als je van vóór de editor komt) |
 | `sudo systemctl status muziekquiz` | Draait de quiz? |
 | `sudo systemctl restart muziekquiz` | Quiz herstarten (bv. na het aanpassen van `.env`) |
 | `bin/muziekquiz links` | De tv-, host-, speler- en loginlinks tonen (in `~/muziekquiz`) |
-| `npx tsx server/quizzes-cli.ts init` | Eenmalig: versiebeheer van `quizzes/` starten met alle bestaande quizzes |
+| `npx tsx server/quizzes-cli.ts init` | Eenmalig: versiebeheer van `quizzes/` starten (met alle bestaande quizzes) |
+| `npx tsx server/quizzes-cli.ts adopt <naam>.json` | Een met de hand in `quizzes/` gezet bestand vastleggen als nieuwe versie |
 | `git -C quizzes log --oneline` | Versiegeschiedenis van de quizzes bekijken |
 | `sudo journalctl -u muziekquiz -n 20 --no-pager` | Laatste logregels |
 | `sudo journalctl -u muziekquiz -f` | Logs live volgen (stoppen met Ctrl+C) |

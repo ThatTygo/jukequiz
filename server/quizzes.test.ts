@@ -28,6 +28,13 @@ test('save, history, restore, rename, copy, remove', () => {
   assert.equal(store.createEmpty('Hernoemd'), 'hernoemd-2.json');
 });
 
+test('backup status sees a remote without saving first', async () => {
+  const { execFileSync } = await import('node:child_process');
+  assert.equal(store.backupStatus().remote, false);
+  execFileSync('git', ['-C', dir, 'remote', 'add', 'origin', '/does/not/exist']);
+  assert.equal(store.backupStatus().remote, true);
+});
+
 test('rejects unsafe names', () => {
   for (const bad of ['../x.json', 'a/b.json', 'x.txt', '.json', 'X.json']) assert.throws(() => store.read(bad));
 });

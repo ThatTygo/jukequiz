@@ -58,13 +58,18 @@ let pushing = false;
 let again = false; // tijdens een push opnieuw opgeslagen: daarna nog een keer pushen
 export const backup = { remote: false, behind: false, error: '' };
 
-function push() {
+/** Back-up-status (ook vóór de eerste opslag na een herstart). */
+export function backupStatus() {
   try {
-    backup.remote = !!git('remote').trim();
+    backup.remote = existsSync(`${DIR}/.git`) && !!git('remote').trim();
   } catch {
     backup.remote = false;
   }
-  if (!backup.remote) return;
+  return backup;
+}
+
+function push() {
+  if (!backupStatus().remote) return;
   if (pushing) return void (again = true);
   pushing = true;
   execFile('git', ['-C', DIR, 'push', '-q', '-u', 'origin', 'HEAD'], { timeout: 60_000 }, (err, _out, stderr) => {

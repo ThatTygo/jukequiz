@@ -19,7 +19,7 @@ export interface EditHooks {
 export async function handleEdit(msg: { action: string; [k: string]: any }, hooks: EditHooks): Promise<unknown> {
   switch (msg.action) {
     case 'list':
-      return { quizzes: quizzes.list(), backup: quizzes.backup, loaded: game.state.quizFile, phase: game.state.phase };
+      return { quizzes: quizzes.list(), backup: quizzes.backupStatus(), loaded: game.state.quizFile, phase: game.state.phase };
     case 'read':
       return quizzes.read(msg.file);
     case 'save': {
