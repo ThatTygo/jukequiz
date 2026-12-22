@@ -140,6 +140,7 @@ export interface View {
   lanUrl?: string;
   spotify?: boolean;
   playing?: boolean; // tv speelt nu muziek
+  screen?: 'intern' | 'extern'; // tv-scherm via sleutel-link of via koppelcode
 }
 
 // Afspelen: server → tv

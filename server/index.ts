@@ -1,7 +1,7 @@
 import express from 'express';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { Server, type Socket } from 'socket.io';
 import type { PlayCommand } from '../shared/types.ts';
@@ -19,6 +19,11 @@ const PUBLIC_URL = process.env.PUBLIC_URL?.replace(/\/$/, '');
 const lanIp = Object.values(networkInterfaces()).flat().find((i) => i?.family === 'IPv4' && !i.internal)?.address ?? '127.0.0.1';
 const lanUrl = PUBLIC_URL ?? `http://${lanIp}:${PORT}`;
 const localUrl = PUBLIC_URL ?? `http://127.0.0.1:${PORT}`;
+
+// Intern: tv-scherm alleen via de tv-link met sleutel. Extern: een scherm zonder sleutel toont een koppelcode die de host intypt.
+type Screen = 'intern' | 'extern';
+let screen: Screen = existsSync('data/screen.txt') && readFileSync('data/screen.txt', 'utf8').trim() === 'extern' ? 'extern' : 'intern';
+const pending = new Map<string, Socket>(); // koppelcode → wachtend tv-scherm
 
 const app = express();
 const isLocal = (addr?: string) => !!addr && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(addr);
@@ -76,7 +81,7 @@ const io = new Server(http);
 
 function broadcast() {
   game.save();
-  io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(), playing });
+  io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(), playing, screen });
   io.to('tv').emit('state', { ...game.viewFor('tv'), lanUrl });
   for (const p of game.state.players) io.to(`p:${p.id}`).emit('state', { ...game.viewFor('player', p.id), playing });
 }
@@ -115,6 +120,19 @@ io.on('connection', (socket: Socket) => {
           }
           case 'pause': io.to('tv').emit('pause'); break;
           case 'resume': io.to('tv').emit('resume'); break;
+          case 'screen':
+            screen = msg.screen === 'extern' ? 'extern' : 'intern';
+            writeFileSync('data/screen.txt', screen);
+            if (screen === 'intern') for (const s of pending.values()) s.emit('fatal', 'Koppelen staat uit'), s.disconnect();
+            break;
+          case 'pair': {
+            const code = String(msg.code ?? '').trim();
+            const tv = pending.get(code);
+            if (!tv) throw new Error(`Geen wachtend tv-scherm met code ${code}`);
+            pending.delete(code);
+            tv.emit('paired', HOST_KEY); // tv onthoudt de sleutel en herlaadt
+            break;
+          }
         }
         // Geen vraag in beeld (stand, intro, eind, lobby): muziek van de onthulling stoppen.
         if (['next', 'skip'].includes(msg.action) && ['scores', 'intro', 'end', 'lobby'].includes(game.state.phase)) io.to('tv').emit('pause');
@@ -125,7 +143,17 @@ io.on('connection', (socket: Socket) => {
       }
     });
   } else if (role === 'tv') {
-    if (PUBLIC_URL && key !== HOST_KEY) return socket.emit('fatal', 'Verkeerde sleutel voor het tv-scherm'), socket.disconnect();
+    if (key !== HOST_KEY && (PUBLIC_URL || !isLocal(socket.handshake.address))) {
+      if (screen === 'intern' || pending.size >= 20) {
+        socket.emit('fatal', 'Dit tv-scherm heeft geen sleutel. Gebruik de tv-link uit de terminal, of zet in het host-paneel Tv-scherm op extern en herlaad deze pagina');
+        return socket.disconnect();
+      }
+      let code: string;
+      do code = String(randomInt(1000, 10000)); while (pending.has(code));
+      pending.set(code, socket);
+      socket.on('disconnect', () => pending.get(code) === socket && pending.delete(code));
+      return socket.emit('pair', code);
+    }
     socket.join('tv');
     socket.on('tvlog', (m) => console.log('[tv]', JSON.stringify(m)));
     socket.on('tvplaying', (p) => {

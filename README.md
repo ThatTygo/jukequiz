@@ -140,6 +140,8 @@ Quizzes voorbereiden doe je thuis (daar is Claude Code ingelogd). De VPS draait 
    Daar staan de tv-link, de host-link en de Spotify-login (allemaal met `?key=…`). Open de login één keer en log in bij Spotify.
 9. **Spelen:** open de tv-link in Chrome op de laptop aan de tv. Spelers gaan naar `https://quiz.mijndomein.nl`.
 
+   **Extern tv-scherm** (geen lange link intypen): zet in het host-paneel *Tv-scherm* op **Extern**. Open op het scherm `https://quiz.mijndomein.nl/#/tv`; dat toont een koppelcode van 4 cijfers. Typ die in het host-paneel en klik **Koppel**. Het scherm onthoudt de koppeling. Met **Intern** werkt alleen de tv-link met sleutel (zoals hiervoor). Spotify speelt alleen in een browser die het ondersteunt (Chrome, Edge, Firefox op een computer); de browser van een smart-tv kan dat meestal niet.
+
 **Snel een quiz online zetten** (met de code via git op de VPS): zet in je laptop-`.env` `VPS=<ssh-naam of gebruiker@server>` (en `VPS_DIR=` als de map niet `~/muziekquiz` is) en koppel het commando één keer: `ln -s "$PWD/bin/muziekquiz" ~/.local/bin/`. Daarna:
 ```bash
 muziekquiz upload "https://open.spotify.com/playlist/…" --name "Kerstquiz"   # maken, committen, pushen, git pull op de VPS, mixen erbij

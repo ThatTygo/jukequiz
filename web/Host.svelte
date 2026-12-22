@@ -6,6 +6,8 @@
   const { socket, store } = connect({ role: 'host', key });
   let error = $state('');
   let file = $state('');
+  let pairCode = $state('');
+  let info = $state('');
 
   function host(action: string, extra: Record<string, unknown> = {}) {
     socket.emit('host', { action, ...extra }, (r: { error?: string }) => (error = r?.error ?? ''));
@@ -36,6 +38,27 @@
       <div>
         Spotify: {#if v.spotify}<span class="ok">ingelogd</span>{:else}<a href="{v.lanUrl?.startsWith('https') ? '' : `http://127.0.0.1:${location.port}`}/auth/login?key={key}">inloggen</a>{/if}
         {#if !store.connected}<span class="wrong"> · verbinding kwijt</span>{/if}
+      </div>
+      <div class="row">
+        Tv-scherm:
+        <select value={v.screen} onchange={(e) => host('screen', { screen: e.currentTarget.value })}>
+          <option value="intern">Intern (tv-link met sleutel)</option>
+          <option value="extern">Extern (koppelcode)</option>
+        </select>
+        {#if v.screen === 'extern'}
+          <form class="row" onsubmit={(e) => {
+            e.preventDefault();
+            socket.emit('host', { action: 'pair', code: pairCode }, (r: { error?: string }) => {
+              error = r?.error ?? '';
+              info = error ? '' : 'Tv-scherm gekoppeld';
+              if (!error) pairCode = '';
+            });
+          }}>
+            <input class="pair" bind:value={pairCode} inputmode="numeric" maxlength="4" placeholder="code van de tv" aria-label="Koppelcode van het tv-scherm" />
+            <button class="ghost" disabled={pairCode.trim().length !== 4}>Koppel</button>
+          </form>
+          {#if info}<span class="ok">{info}</span>{/if}
+        {/if}
       </div>
     </section>
 
@@ -144,6 +167,7 @@
   .code { color: var(--accent); letter-spacing: 0.15em; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .row select { width: auto; }
+  input.pair { width: 9em; }
   .controls { display: grid; gap: 0.7rem; }
   .main { font-size: 1.3rem; padding: 0.8rem 1.6rem; }
   .status { color: var(--accent); font-weight: 500; }

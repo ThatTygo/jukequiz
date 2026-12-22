@@ -4,7 +4,7 @@
   import { prompt, roundInfo } from './format.ts';
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
-  import { hostKey } from './key.ts';
+  import { forgetKey, hostKey, rememberKey } from './key.ts';
   import Puzzle from './questions/Puzzle.svelte';
   import Reveal from './questions/Reveal.svelte';
 
@@ -15,6 +15,15 @@
   let youtube = $state<Song | undefined>();
   let sdkReady = $state(false);
   spotify.loadSdk().then(() => (sdkReady = true));
+
+  // Extern scherm: koppelcode tonen tot de host hem intypt, daarna de sleutel onthouden.
+  let pairCode = $state('');
+  socket.on('pair', (code: string) => ((pairCode = code), forgetKey()));
+  socket.on('paired', (key: string) => {
+    rememberKey(key);
+    location.replace('/#/tv');
+    location.reload();
+  });
 
   async function start() {
     try {
@@ -53,10 +62,17 @@
 {/snippet}
 
 <main>
-  {#if !ready}
+  {#if pairCode && !store.fatal}
     <div class="center">
       <h1>🎵 Muziekquiz</h1>
-      {#if store.fatal}<p class="card wrong">{store.fatal}. Gebruik de tv-link uit de terminal.</p>{/if}
+      <p class="join">Koppelcode</p>
+      <p class="pair">{pairCode}</p>
+      <p class="join">Typ deze code in het host-paneel bij <b>Tv-scherm</b>.</p>
+    </div>
+  {:else if !ready}
+    <div class="center">
+      <h1>🎵 Muziekquiz</h1>
+      {#if store.fatal}<p class="card wrong">{store.fatal}.</p>{/if}
       {#if location.hostname !== '127.0.0.1' && !hostKey}
         <p class="card wrong">Open dit tv-scherm op <b>http://127.0.0.1:{location.port}/#/tv</b> (nodig voor Spotify).</p>
       {/if}
@@ -133,6 +149,7 @@
 </main>
 
 <style>
+  .pair { font-size: 9rem; font-weight: 700; letter-spacing: 0.2em; margin: 0; }
   main { min-height: 100vh; display: grid; place-items: center; padding: 3vh 4vw; font-size: 1.6rem; }
   .center { text-align: center; width: 100%; display: grid; gap: 1.5rem; justify-items: center; }
   h1 { font-size: 4.5rem; margin: 0; font-weight: 700; line-height: 1.05; }
