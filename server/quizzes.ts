@@ -35,6 +35,12 @@ function ensureRepo() {
   git('commit', '-q', '--allow-empty', '-m', 'Bestaande quizzes');
 }
 
+/** Alle bestanden in quizzes/ vastleggen (eenmalig, bij het instellen). */
+export function initAll() {
+  ensureRepo();
+  commit('Bestaande quizzes', '.');
+}
+
 function commit(message: string, ...files: string[]) {
   git('add', '-A', '--', ...files);
   try {

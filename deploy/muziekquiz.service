@@ -11,6 +11,8 @@ WorkingDirectory=/opt/muziekquiz
 ExecStart=/usr/bin/npx tsx --env-file=.env server/index.ts
 Restart=on-failure
 Environment=NODE_ENV=production
+# claude (Claude Code) staat meestal in ~/.local/bin
+Environment=PATH=JOUW-HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
 
 [Install]
 WantedBy=multi-user.target

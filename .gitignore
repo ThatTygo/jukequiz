@@ -3,3 +3,5 @@ dist
 data
 .env
 media
+# quizzes/ is een eigen git-repo (versies + back-up), los van de code
+quizzes

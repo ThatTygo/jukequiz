@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# muziekquiz upload <playlist-link> --name "Naam" [prep-opties]   quiz maken en op de VPS zetten
-# muziekquiz sync                                                  aangepaste quizzes/mixen naar de VPS
+# muziekquiz upload <playlist-link> --name "Naam" [prep-opties]   quiz hier maken en naar de VPS sturen
+# muziekquiz send quizzes/<naam>.json                              een quiz-bestand naar de VPS sturen (nieuwe versie daar)
 # muziekquiz links [--vps]                                         tv-, host-, speler- en loginlinks (van deze computer of de VPS)
 # De VPS staat in .env: VPS=gebruiker@server (en VPS_DIR als de map niet ~/muziekquiz is).
 set -euo pipefail
@@ -32,15 +32,22 @@ case "$cmd" in
           exit 0 ;;
   upload) [ $# -gt 0 ] || { echo 'Gebruik: muziekquiz upload <playlist-link> --name "Naam"'; exit 1; }
           [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; }
-          npx tsx --env-file-if-exists=.env prep/index.ts "$@" ;;
-  sync)   [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; } ;;
+          out=$(mktemp)
+          npx tsx --env-file-if-exists=.env prep/index.ts "$@" | tee "$out"
+          file=$(grep -oP 'Quiz opgeslagen: \Kquizzes/[a-z0-9-]+\.json' "$out" || true)
+          rm -f "$out"
+          [ -n "$file" ] || { echo "Geen quiz gemaakt, niets verstuurd."; exit 1; } ;;
+  send)   file=${1:-}
+          [ -f "$file" ] || { echo 'Gebruik: muziekquiz send quizzes/<naam>.json'; exit 1; }
+          [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; } ;;
   *)      sed -n '2,4s/^# //p' "$0"; exit 1 ;;
 esac
 
-echo "📤 Naar $VPS…"
-git add quizzes
-git diff --cached --quiet || git commit -q -m "Quizzes bijgewerkt"
-git push -q
-ssh "$VPS" "cd $VPS_DIR && git pull -q --ff-only"
-if [ -d media ]; then rsync -a media/ "$VPS:$VPS_DIR/media/"; fi
-echo "✅ Staat online. Ververs het host-paneel om de quiz te kiezen."
+# Naar de VPS: bestand + mixen kopiëren, daar vastleggen als nieuwe versie (in de quiz-geschiedenis op de VPS).
+name=$(basename "$file")
+slug=${name%.json}
+echo "📤 $name naar $VPS…"
+scp -q "$file" "$VPS:$VPS_DIR/quizzes/$name"
+if [ -d "media/$slug" ]; then rsync -a "media/$slug/" "$VPS:$VPS_DIR/media/$slug/"; fi
+ssh "$VPS" "cd $VPS_DIR && npx tsx server/quizzes-cli.ts adopt '$name' '$name: vanaf de laptop'"
+echo "✅ Staat online. Ververs het host-paneel of de editor om de quiz te zien."
