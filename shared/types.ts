@@ -139,6 +139,7 @@ export interface View {
   // alleen host
   answers?: Record<string, Submission>;
   quizzes?: string[];
+  quizFile?: string; // geladen quiz-bestand (voor de editor)
   lanUrl?: string;
   spotify?: boolean;
   playing?: boolean; // tv speelt nu muziek

@@ -1,0 +1,382 @@
+<script lang="ts">
+  import type { Question, QuestionType, Quiz, Round } from '../shared/types.ts';
+  import { checkQuestion, checkRound, TYPE_NAMES } from '../shared/quiz.ts';
+  import { connect } from './socket.svelte.ts';
+  import { makeCall } from './edit/api.ts';
+  import QuestionCard from './edit/QuestionCard.svelte';
+  import SongFields from './edit/SongFields.svelte';
+
+  const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const key = params.get('key') ?? '';
+  const { socket, store } = connect({ role: 'host', key });
+  const call = makeCall(socket);
+
+  type Entry = { file: string; title: string; rounds: number; questions: number; modified: number };
+  let list = $state<Entry[]>([]);
+  let backup = $state<{ remote: boolean; behind: boolean; error: string }>();
+  const startFile = params.get('file') ?? '';
+  let file = $state('');
+  let quiz = $state<Quiz>();
+  let saved = $state(''); // JSON van de laatst opgeslagen versie
+  let message = $state('');
+  let error = $state('');
+  let info = $state('');
+  let busy = $state(false);
+  let showVersions = $state(false);
+  let versions = $state<{ rev: string; date: string; message: string }[]>([]);
+  let menuOpen = $state(false);
+
+  const v = $derived(store.view);
+  const json = $derived(quiz ? JSON.stringify(quiz) : '');
+  const dirty = $derived(!!quiz && json !== saved);
+  const loaded = $derived(!!file && v?.quizFile === file);
+  const live = $derived(loaded && v?.phase !== 'lobby');
+  const problemCount = $derived(
+    quiz ? quiz.rounds.reduce((n, r) => n + checkRound(r).length + r.questions.reduce((m, q) => m + checkQuestion(q).length, 0), 0) : 0,
+  );
+
+  // ---------- ongedaan maken / opnieuw: momentopnames van de hele quiz ----------
+  let past: string[] = [];
+  let future: string[] = [];
+  let current = '';
+  let undoCount = $state(0);
+  let redoCount = $state(0);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const syncCounts = () => ((undoCount = past.length), (redoCount = future.length));
+  function snapshot() {
+    clearTimeout(timer);
+    if (json && json !== current) {
+      if (current) past.push(current);
+      if (past.length > 200) past.shift();
+      current = json;
+      future = [];
+      syncCounts();
+    }
+  }
+  $effect(() => {
+    json; // bij elke wijziging (even wachten, zodat typen één stap is)
+    clearTimeout(timer);
+    timer = setTimeout(snapshot, 500);
+  });
+  function undo() {
+    snapshot();
+    if (!past.length) return;
+    future.push(current);
+    current = past.pop()!;
+    quiz = JSON.parse(current);
+    syncCounts();
+  }
+  function redo() {
+    snapshot();
+    if (!future.length) return;
+    past.push(current);
+    current = future.pop()!;
+    quiz = JSON.parse(current);
+    syncCounts();
+  }
+  function resetHistory() {
+    past = [];
+    future = [];
+    current = json;
+    syncCounts();
+  }
+
+  // ---------- server ----------
+  async function run<T>(fn: () => Promise<T>, done?: string): Promise<T | undefined> {
+    busy = true;
+    error = '';
+    try {
+      const r = await fn();
+      if (done) info = done;
+      return r;
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function refresh() {
+    const r = await run(() => call<{ quizzes: Entry[]; backup: typeof backup }>('list'));
+    if (r) (list = r.quizzes), (backup = r.backup);
+  }
+
+  function setHash() {
+    history.replaceState(null, '', `#/edit?key=${encodeURIComponent(key)}${file ? `&file=${encodeURIComponent(file)}` : ''}`);
+  }
+
+  async function open(f: string) {
+    if (dirty && !confirm('Je hebt niet-opgeslagen wijzigingen. Weggooien?')) return;
+    const q = await run(() => call<Quiz>('read', { file: f }));
+    if (!q) return;
+    file = f;
+    quiz = q;
+    saved = JSON.stringify(q);
+    info = '';
+    showVersions = false;
+    menuOpen = false;
+    setHash();
+    queueMicrotask(resetHistory);
+  }
+
+  /** Lege optionele velden weg, zodat het bestand netjes blijft. */
+  function clean(q: Quiz): Quiz {
+    return JSON.parse(JSON.stringify(q, (k, val) => (['uri', 'youtubeId', 'cover', 'minus'].includes(k) && val === '' ? undefined : k === 'alt' && Array.isArray(val) && !val.length ? undefined : val)));
+  }
+
+  async function save() {
+    if (!quiz) return;
+    snapshot();
+    const r = await run(() => call<{ quiz: Quiz }>('save', { file, quiz: clean(quiz!), message: message.trim() }), live ? 'Opgeslagen en doorgevoerd in het spel' : 'Opgeslagen');
+    if (!r) return;
+    quiz = r.quiz;
+    saved = JSON.stringify(r.quiz);
+    message = '';
+    current = saved;
+    refresh();
+    if (showVersions) loadVersions();
+  }
+
+  async function loadVersions() {
+    versions = (await run(() => call('history', { file }))) ?? [];
+  }
+
+  async function restore(rev: string) {
+    if (!confirm(dirty ? 'Deze versie terugzetten? Je niet-opgeslagen wijzigingen gaan verloren.' : 'Deze versie terugzetten? (De huidige blijft in de geschiedenis staan.)')) return;
+    const q = await run(() => call<Quiz>('restore', { file, rev }), 'Versie teruggezet');
+    if (!q) return;
+    quiz = q;
+    saved = JSON.stringify(q);
+    resetHistory();
+    loadVersions();
+    refresh();
+  }
+
+  async function createEmpty() {
+    const title = prompt('Titel van de nieuwe quiz?');
+    if (!title) return;
+    const f = await run(() => call<string>('createEmpty', { title }));
+    if (f) await refresh(), open(f);
+  }
+  async function copyQuiz(f: string) {
+    const title = prompt('Titel van de kopie?', `${list.find((x) => x.file === f)?.title ?? ''} (kopie)`);
+    if (!title) return;
+    const to = await run(() => call<string>('copy', { file: f, title }), 'Gekopieerd');
+    if (to) await refresh(), open(to);
+  }
+  async function renameQuiz(f: string) {
+    const base = prompt('Nieuwe bestandsnaam (kleine letters, cijfers en streepjes)?', f.replace(/\.json$/, ''));
+    if (!base) return;
+    const to = await run(() => call<string>('rename', { file: f, to: `${base.trim().replace(/\.json$/, '')}.json` }), 'Hernoemd');
+    if (!to) return;
+    if (file === f) (file = to), setHash();
+    refresh();
+  }
+  async function removeQuiz(f: string) {
+    if (!confirm(`${f} verwijderen? (Terug te halen uit de versiegeschiedenis.)`)) return;
+    if (!(await run(() => call('remove', { file: f }), 'Verwijderd'))) return;
+    if (file === f) (file = ''), (quiz = undefined), (saved = ''), setHash();
+    refresh();
+  }
+
+  // ---------- rondes en vragen ----------
+  const move = <T,>(a: T[], i: number, d: number) => {
+    const j = i + d;
+    if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]];
+  };
+  let newRoundType = $state<QuestionType>('title_artist');
+  function addRound() {
+    quiz!.rounds.push({ type: newRoundType, title: `Ronde ${quiz!.rounds.length + 1}: ${TYPE_NAMES[newRoundType]}`, questions: [] });
+  }
+  function toRound(from: Round, i: number, to: number) {
+    const [q] = from.questions.splice(i, 1);
+    quiz!.rounds[to].questions.push(q);
+  }
+  /** Lege vraag van het type van de ronde (stap 4 vult nummers in via zoeken). */
+  function addQuestion(r: Round) {
+    const q: Question = { type: r.type, songs: [] };
+    if (r.type === 'rebus') Object.assign(q, { variant: 'missing', puzzle: [] });
+    if (r.type === 'translated') Object.assign(q, { variant: 'literal', lines: [] });
+    r.questions.push(q);
+  }
+
+  // ---------- pagina ----------
+  refresh();
+  if (startFile) open(startFile);
+  $effect(() => {
+    const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  });
+  function onkey(e: KeyboardEvent) {
+    const typing = (e.target as HTMLElement)?.matches?.('input, textarea, select');
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') return e.preventDefault(), dirty && save();
+    if (typing || !(e.ctrlKey || e.metaKey)) return;
+    if (e.key === 'z' && !e.shiftKey) e.preventDefault(), undo();
+    else if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) e.preventDefault(), redo();
+  }
+  const fmtDate = (iso: string) => new Date(iso).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' });
+</script>
+
+<svelte:window onkeydown={onkey} />
+
+<main>
+  {#if store.fatal}
+    <p class="card wrong">{store.fatal}. Open de editor via het host-paneel.</p>
+  {:else}
+    <aside class={['card side', { open: menuOpen }]}>
+      <button class="ghost menu" type="button" onclick={() => (menuOpen = !menuOpen)}>☰ Quizzes</button>
+      <div class="side-body">
+        <h2>Quizzes</h2>
+        <div class="row">
+          <button class="small" type="button" onclick={createEmpty}>+ Lege quiz</button>
+        </div>
+        <ul class="list">
+          {#each list as e (e.file)}
+            <li class={{ active: e.file === file }}>
+              <button class="pick" type="button" onclick={() => open(e.file)}>
+                <b>{e.title}</b>
+                <small>{e.file} · {e.rounds} rondes · {e.questions} vragen{v?.quizFile === e.file ? ' · geladen' : ''}</small>
+              </button>
+              <span class="row">
+                <button class="small ghost" type="button" onclick={() => copyQuiz(e.file)}>Kopie</button>
+                <button class="small ghost" type="button" onclick={() => renameQuiz(e.file)}>Hernoem</button>
+                <button class="small ghost" type="button" onclick={() => removeQuiz(e.file)} aria-label="Verwijderen">🗑</button>
+              </span>
+            </li>
+          {/each}
+        </ul>
+        {#if backup?.remote}
+          <p class={['small-note', backup.behind ? 'wrong' : 'muted']}>{backup.behind ? `⚠ Back-up loopt achter: ${backup.error}` : 'Back-up naar GitHub staat aan'}</p>
+        {:else if backup}
+          <p class="small-note muted">Geen back-up-repo ingesteld (zie README)</p>
+        {/if}
+      </div>
+    </aside>
+
+    <section class="editor">
+      {#if !quiz}
+        <div class="card"><p>Kies links een quiz, of maak een nieuwe.</p></div>
+      {:else}
+        <div class="card bar">
+          <input class="title" bind:value={quiz.title} aria-label="Titel van de quiz" />
+          <div class="row">
+            <button class="small ghost" type="button" disabled={!undoCount} onclick={undo} title="Ongedaan maken (Ctrl+Z)">↶</button>
+            <button class="small ghost" type="button" disabled={!redoCount} onclick={redo} title="Opnieuw (Ctrl+Y)">↷</button>
+            <input class="msg" bind:value={message} placeholder="Wat heb je aangepast? (optioneel)" />
+            <button type="button" disabled={!dirty || busy} onclick={save}>{dirty ? 'Opslaan' : 'Opgeslagen'}</button>
+            <button class="small ghost" type="button" onclick={() => ((showVersions = !showVersions), showVersions && loadVersions())}>Eerdere versies</button>
+            {#if problemCount}<span class="warnc">⚠ {problemCount} waarschuwing{problemCount === 1 ? '' : 'en'}</span>{/if}
+          </div>
+          {#if live}
+            <p class="livebar">● Deze quiz speelt nu. Opslaan voert de wijzigingen direct door in het spel.</p>
+          {:else if loaded}
+            <p class="muted small-note">Deze quiz is geladen in de lobby; opslaan werkt direct door.</p>
+          {/if}
+          {#if error}<p class="wrong">{error}</p>{/if}
+          {#if info && !dirty}<p class="ok small-note">{info}</p>{/if}
+        </div>
+
+        {#if showVersions}
+          <div class="card">
+            <h3>Eerdere versies</h3>
+            <ul class="versions">
+              {#each versions as ver, i (ver.rev)}
+                <li>
+                  <span>{fmtDate(ver.date)} · {ver.message}</span>
+                  {#if i > 0}<button class="small ghost" type="button" onclick={() => restore(ver.rev)}>Terugzetten</button>{:else}<span class="muted">huidig</span>{/if}
+                </li>
+              {:else}
+                <li class="muted">Nog geen versies.</li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+
+        {#each quiz.rounds as round, r (r)}
+          {const rp = $derived(checkRound(round))}
+          <section class="card round">
+            <header>
+              <input class="rtitle" bind:value={round.title} aria-label="Titel van de ronde" />
+              <span class="muted">{TYPE_NAMES[round.type]} · {round.questions.length} vragen</span>
+              <span class="row">
+                <button class="small ghost" type="button" disabled={r === 0} onclick={() => move(quiz!.rounds, r, -1)} aria-label="Ronde omhoog">▲</button>
+                <button class="small ghost" type="button" disabled={r === quiz.rounds.length - 1} onclick={() => move(quiz!.rounds, r, 1)} aria-label="Ronde omlaag">▼</button>
+                <button class="small ghost" type="button" onclick={() => (!round.questions.length || confirm(`Ronde "${round.title}" met ${round.questions.length} vragen verwijderen?`)) && quiz!.rounds.splice(r, 1)} aria-label="Ronde verwijderen">🗑</button>
+              </span>
+            </header>
+            {#if rp.length}<p class="warnc">⚠ {rp.join(' · ')}</p>{/if}
+
+            {#each round.questions as q, i (q.id ?? `${r}.${i}`)}
+              <QuestionCard
+                bind:q={round.questions[i]}
+                index={i}
+                count={round.questions.length}
+                rounds={quiz.rounds.map((x) => x.title)}
+                {live}
+                onmove={(d) => move(round.questions, i, d)}
+                ontoround={(to) => to !== r && toRound(round, i, to)}
+                ondelete={() => round.questions.splice(i, 1)}
+              />
+            {/each}
+
+            <div class="row">
+              <button class="small ghost" type="button" onclick={() => addQuestion(round)}>+ Vraag</button>
+            </div>
+
+            {#if round.type === 'timeline'}
+              <details>
+                <summary>Startkaarten ({round.startCards?.length ?? 0}): elke speler begint met één kaart</summary>
+                {#each round.startCards ?? [] as _, c (c)}
+                  <SongFields bind:song={round.startCards![c]} clip={false} onremove={() => round.startCards!.splice(c, 1)} />
+                {/each}
+              </details>
+            {/if}
+          </section>
+        {/each}
+
+        <div class="card row">
+          <select bind:value={newRoundType} aria-label="Type nieuwe ronde">
+            {#each Object.entries(TYPE_NAMES) as [t, name] (t)}<option value={t}>{name}</option>{/each}
+          </select>
+          <button class="small" type="button" onclick={addRound}>+ Ronde</button>
+        </div>
+      {/if}
+    </section>
+  {/if}
+</main>
+
+<style>
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 1rem; padding: 1rem; max-width: 1400px; margin: 0 auto; align-items: start; }
+  .side { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+  .side h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+  .menu { display: none; }
+  .list { list-style: none; padding: 0; margin: 0.6rem 0; display: grid; gap: 0.4rem; }
+  .list li { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.4rem; display: grid; gap: 0.3rem; }
+  .list li.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .pick { all: unset; cursor: pointer; display: grid; color: var(--text); }
+  .pick small { color: #777; font-size: 0.75rem; }
+  .editor { display: grid; gap: 0.8rem; min-width: 0; }
+  .bar { position: sticky; top: 0; z-index: 2; display: grid; gap: 0.5rem; }
+  .title { font-size: 1.4rem; font-weight: 700; }
+  .msg { flex: 1; min-width: 12em; width: auto; }
+  .row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+  .row select { width: auto; }
+  .warnc { color: var(--warn); font-weight: 600; margin: 0; font-size: 0.9rem; }
+  .livebar { margin: 0; background: var(--accent); color: #fff; padding: 0.4em 0.7em; border-radius: var(--radius); font-weight: 600; }
+  .small-note { font-size: 0.85rem; margin: 0; }
+  .round { display: grid; gap: 0.6rem; background: #f6f6f6; }
+  .round header { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+  .rtitle { flex: 1; min-width: 12em; width: auto; font-weight: 700; }
+  .versions { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
+  .versions li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; border-bottom: 1px solid var(--line); padding: 0.2rem 0; }
+  details summary { cursor: pointer; color: var(--text); }
+  h3 { margin: 0 0 0.5rem; }
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; padding: 0.5rem; }
+    .side { position: static; max-height: none; }
+    .menu { display: block; width: 100%; }
+    .side:not(.open) .side-body { display: none; }
+    .bar { position: static; }
+  }
+</style>

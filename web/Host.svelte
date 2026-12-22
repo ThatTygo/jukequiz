@@ -38,6 +38,7 @@
       <div>
         Spotify: {#if v.spotify}<span class="ok">ingelogd</span>{:else}<a href="{v.lanUrl?.startsWith('https') ? '' : `http://127.0.0.1:${location.port}`}/auth/login?key={key}">inloggen</a>{/if}
         {#if !store.connected}<span class="wrong"> · verbinding kwijt</span>{/if}
+        · <a href="#/edit?key={encodeURIComponent(key)}{v.quizFile ? `&file=${encodeURIComponent(v.quizFile)}` : ''}" target="_blank" rel="noopener">✎ Quiz bewerken</a>
       </div>
       <div class="row">
         Tv-scherm:

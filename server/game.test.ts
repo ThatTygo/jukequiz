@@ -56,3 +56,12 @@ test('empty rounds are skipped and ids are added', () => {
   assert.equal(game.state.quiz.rounds.length, 1);
   assert.ok(game.state.quiz.rounds[0].questions[0].id);
 });
+
+test('round screens follow their round', () => {
+  start(quiz([q('a', 1970)], [q('b', 1980)]));
+  playUntil('a');
+  game.next(); game.next(); game.next(); // sluit, onthul, tussenstand van ronde 1
+  assert.equal(game.state.phase, 'scores');
+  game.applyQuiz('x.json', quiz([q('b', 1980)], [q('c', 1990), q('a', 1970)]));
+  assert.deepEqual([game.state.phase, game.state.round, game.state.q], ['scores', 1, 1]);
+});

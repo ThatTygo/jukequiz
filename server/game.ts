@@ -100,19 +100,21 @@ export function applyQuiz(file: string, edited: Quiz): boolean {
   if (file !== state.quizFile) return false;
   const quiz = playable(structuredClone(edited));
   withIds(quiz);
-  const current = ['open', 'closed', 'reveal'].includes(state.phase) ? question()?.id : undefined;
+  const onQuestion = ['open', 'closed', 'reveal'].includes(state.phase);
+  const current = question()?.id; // bij intro/stand: een vraag uit die ronde, zodat we de ronde volgen
   const ids = new Set(quiz.rounds.flatMap((r) => r.questions.map((q) => q.id)));
   for (const k of Object.keys(state.answers)) if (!ids.has(k)) delete state.answers[k];
   state.quiz = quiz;
   if (!quiz.rounds.length) return Object.assign(state, { phase: 'lobby', round: 0, q: 0 }), true;
   if (state.phase === 'lobby') return false;
-  if (current) {
-    for (const [r, round] of quiz.rounds.entries()) {
-      const q = round.questions.findIndex((x) => x.id === current);
-      if (q >= 0) return Object.assign(state, { round: r, q }), false;
-    }
+  for (const [r, round] of quiz.rounds.entries()) {
+    const q = round.questions.findIndex((x) => x.id === current);
+    if (q < 0) continue;
+    state.round = r;
+    state.q = onQuestion ? q : state.phase === 'intro' ? 0 : round.questions.length - 1;
+    return false;
   }
-  // Ronde-scherm (intro/stand/eind) of de huidige vraag is verwijderd: zelfde plek, binnen de grenzen.
+  // Huidige vraag (of hele ronde) verwijderd: zelfde plek, binnen de grenzen.
   state.round = Math.min(state.round, quiz.rounds.length - 1);
   const n = quiz.rounds[state.round].questions.length;
   if (state.phase === 'intro') state.q = 0;
@@ -305,6 +307,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     v.answers = subs;
     v.results = results;
     v.quizzes = listQuizzes();
+    v.quizFile = state.quizFile;
   }
   if (role === 'tv' && state.phase === 'reveal') v.results = results;
   if (role === 'player' && playerId) {
