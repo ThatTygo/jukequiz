@@ -7,6 +7,7 @@ import { Server, type Socket } from 'socket.io';
 import type { PlayCommand } from '../shared/types.ts';
 import * as game from './game.ts';
 import { handleEdit } from './edit.ts';
+import { jobs, onJob } from './jobs.ts';
 import { accessToken, handleCallback, hasLogin, loginUrl } from './spotify.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -79,6 +80,7 @@ app.use(express.static('dist'));
 
 const http = createServer(app);
 const io = new Server(http);
+onJob((job) => io.to('host').emit('job', job));
 
 function broadcast() {
   game.save();
@@ -101,6 +103,7 @@ io.on('connection', (socket: Socket) => {
   if (role === 'host') {
     if (key !== HOST_KEY) return socket.emit('fatal', 'Verkeerde host-sleutel'), socket.disconnect();
     socket.join('host');
+    for (const job of [...jobs()].reverse()) socket.emit('job', job);
     socket.on('host', (msg: { action: string; [k: string]: any }, ack?: (r: { error?: string }) => void) => {
       try {
         switch (msg.action) {

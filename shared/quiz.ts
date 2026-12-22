@@ -49,6 +49,12 @@ export function missingPuzzle(title: string, vowels: boolean): RebusPart[] {
   return [anagram(title)];
 }
 
+/** Standaard rondes en aantal vragen bij het maken van een quiz (~1 uur). */
+export const DEFAULT_ROUNDS: [QuestionType, number][] = [
+  ['title_artist', 5], ['year_exact', 5], ['lyrics_finish', 5], ['rebus', 5], ['year_order', 3],
+  ['translated', 5], ['medley', 3], ['parody', 4], ['timeline', 5],
+];
+
 export const TYPE_NAMES: Record<QuestionType, string> = {
   title_artist: 'Titel en artiest', year_exact: 'Jaartal', year_decade: 'Decennium', year_order: 'Oud of nieuw',
   timeline: 'Tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Vertaalde lyrics',

@@ -4,6 +4,8 @@
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
   import SongPicker from './edit/SongPicker.svelte';
+  import NewQuiz from './edit/NewQuiz.svelte';
+  import type { Job } from '../server/jobs.ts';
   import { connect } from './socket.svelte.ts';
   import { makeCall } from './edit/api.ts';
   import QuestionCard from './edit/QuestionCard.svelte';
@@ -266,6 +268,44 @@
   }
   const stop = () => ((ytSong = undefined), (playing = undefined), spotify.pause());
 
+  // ---------- taken (quiz maken, medley-mixen) ----------
+  let jobList = $state<Job[]>([]);
+  let hidden = $state<string[]>([]); // weggeklikte taken
+  let myJobs: string[] = []; // door deze pagina gestart: na afloop openen
+  let showNew = $state(false);
+  const visibleJobs = $derived(jobList.filter((j) => !hidden.includes(j.id) && (j.state === 'running' || j.state === 'waiting' || myJobs.includes(j.id) || j.kind === 'mix')));
+
+  socket.on('job', (job: Job) => {
+    const i = jobList.findIndex((j) => j.id === job.id);
+    const wasDone = i >= 0 && ['done', 'error'].includes(jobList[i].state);
+    if (i >= 0) jobList[i] = job;
+    else jobList = [job, ...jobList].slice(0, 10);
+    if (job.state !== 'done' || wasDone) return;
+    const result = job.result as { file?: string; mixes?: Record<string, Question['mix'] | null> } | undefined;
+    if (job.kind === 'prep' && myJobs.includes(job.id) && result?.file) refresh().then(() => open(result.file!));
+    if (job.kind === 'mix' && result?.file === file && quiz && result.mixes) mergeMixes(result.mixes);
+  });
+
+  /** Nieuwe mixen van de server in de open quiz zetten, zonder andere wijzigingen te raken. */
+  function mergeMixes(mixes: Record<string, Question['mix'] | null>) {
+    const clean = !dirty;
+    for (const q of quiz!.rounds.flatMap((r) => r.questions)) {
+      if (!q.id || !(q.id in mixes)) continue;
+      const m = mixes[q.id];
+      if (m) q.mix = m;
+      else delete q.mix;
+    }
+    if (clean) (saved = JSON.stringify(quiz)), (current = saved);
+    info = 'Medley-mix bijgewerkt';
+  }
+
+  async function startPrep(opts: { link: string; name: string; rounds: QuestionType[]; perRound?: number; claude: boolean }) {
+    const id = await run(() => call<string>('prep', opts));
+    if (!id) return;
+    myJobs.push(id);
+    showNew = false;
+  }
+
   // ---------- pagina ----------
   refresh();
   if (startFile) open(startFile);
@@ -295,7 +335,8 @@
       <div class="side-body">
         <h2>Quizzes</h2>
         <div class="row">
-          <button class="small" type="button" onclick={createEmpty}>+ Lege quiz</button>
+          <button class="small" type="button" onclick={() => (showNew = true)}>+ Quiz van playlist</button>
+          <button class="small ghost" type="button" onclick={createEmpty}>+ Lege quiz</button>
         </div>
         <ul class="list">
           {#each list as e (e.file)}
@@ -426,6 +467,26 @@
     />
   {/if}
 
+  {#if showNew}<NewQuiz onstart={startPrep} onclose={() => (showNew = false)} />{/if}
+
+  {#if visibleJobs.length}
+    <div class="jobs">
+      {#each visibleJobs as job (job.id)}
+        <div class="card job">
+          <header>
+            <b>{job.title}</b>
+            <span class={{ ok: job.state === 'done', wrong: job.state === 'error', muted: job.state === 'waiting' }}>
+              {job.state === 'waiting' ? 'wacht…' : job.state === 'running' ? 'bezig…' : job.state === 'done' ? '✓ klaar' : '✗ mislukt'}
+            </span>
+            {#if job.state === 'done' || job.state === 'error'}<button class="small ghost" type="button" onclick={() => hidden.push(job.id)} aria-label="Sluiten">✕</button>{/if}
+          </header>
+          {#if job.error}<p class="wrong">{job.error}</p>{/if}
+          {#if job.lines.length}<pre {@attach (el) => { job.lines.length; el.scrollTop = el.scrollHeight; }}>{job.lines.slice(-60).join('\n')}</pre>{/if}
+        </div>
+      {/each}
+    </div>
+  {/if}
+
   {#if playing || ytSong}
     <div class="card player">
       <span>▶ {playing ?? ytSong?.title}</span>
@@ -462,6 +523,10 @@
   .versions { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
   .versions li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; border-bottom: 1px solid var(--line); padding: 0.2rem 0; }
   details summary { cursor: pointer; color: var(--text); }
+  .jobs { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: grid; gap: 0.5rem; width: min(520px, calc(100vw - 2rem)); }
+  .job { display: grid; gap: 0.3rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
+  .job header { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; }
+  .job pre { margin: 0; max-height: 180px; overflow: auto; font-size: 0.75rem; background: #f4f4f4; padding: 0.4rem; white-space: pre-wrap; }
   .player { position: fixed; right: 1rem; bottom: 1rem; z-index: 10; display: grid; gap: 0.4rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); max-width: min(420px, calc(100vw - 2rem)); }
   .player .yt :global(iframe) { width: 100%; height: auto; aspect-ratio: 16 / 9; }
   h3 { margin: 0 0 0.5rem; }

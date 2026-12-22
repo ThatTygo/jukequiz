@@ -7,12 +7,9 @@ import * as P from './prompts.ts';
 import { chorusStart, deezerTrack, fetchPlaylist, lyrics, musicBrainzYear, playlistId, searchTrack, verified, type Track } from './sources.ts';
 import { askParodies, parodyQuestions } from './parody.ts';
 import { buildMix, hasFfmpeg } from './mix.ts';
+import { DEFAULT_ROUNDS } from '../shared/quiz.ts';
 import { clip, decadeOptions, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, shuffle, simple, song } from './build.ts';
 
-const DEFAULT_ROUNDS: [QuestionType, number][] = [
-  ['title_artist', 5], ['year_exact', 5], ['lyrics_finish', 5], ['rebus', 5], ['year_order', 3],
-  ['translated', 5], ['medley', 3], ['parody', 4], ['timeline', 5],
-];
 const TITLES: Record<QuestionType, string> = {
   title_artist: 'Wie en wat?', year_exact: 'Welk jaar?', year_decade: 'Welk decennium?', year_order: 'Oud of nieuw?',
   timeline: 'De tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Lost in translation',

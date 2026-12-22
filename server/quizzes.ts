@@ -103,6 +103,14 @@ export function save(file: string, quiz: Quiz, message = `${file} bijgewerkt`) {
   commit(message, file);
 }
 
+/** Een bestand dat buiten de editor is gemaakt (prep, upload vanaf de laptop) vastleggen als nieuwe versie. */
+export function adopt(file: string, message: string): Quiz {
+  checkName(file);
+  const quiz: Quiz = JSON.parse(readFileSync(`${DIR}/${file}`, 'utf8'));
+  save(file, quiz, message);
+  return quiz;
+}
+
 export function createEmpty(title: string): string {
   const file = freeName(title || 'Nieuwe quiz');
   save(file, { title: title || 'Nieuwe quiz', rounds: [] }, `${file}: nieuwe lege quiz`);
