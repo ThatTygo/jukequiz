@@ -16,6 +16,7 @@
     onreplace,
     onaddsong,
     onclaude,
+    getLyrics,
   }: {
     q: Question;
     index: number;
@@ -29,6 +30,7 @@
     onreplace?: (i: number, which?: 'play') => void;
     onaddsong?: () => void;
     onclaude?: () => void;
+    getLyrics?: (s: Song) => Promise<{ ms: number; text: string }[] | undefined>;
   } = $props();
 
   let open = $state(false);
@@ -103,7 +105,7 @@
       <button type="button" class={['small', { ghost: tab !== 'json' }]} onclick={showJson}>JSON</button>
     </div>
     {#if tab === 'form'}
-      <QuestionForm bind:q {onplay} {onreplace} {onaddsong} />
+      <QuestionForm bind:q {onplay} {onreplace} {onaddsong} {getLyrics} />
     {:else}
       <textarea class="json" rows="16" bind:value={json} spellcheck="false"></textarea>
       {#if jsonError}<p class="wrong">{jsonError}</p>{/if}

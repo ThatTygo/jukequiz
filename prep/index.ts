@@ -187,7 +187,9 @@ rounds.forEach((r, i) => (r.title = `Ronde ${i + 1}: ${r.title}`));
 
 // ---------- 7. opslaan ----------
 mkdirSync('quizzes', { recursive: true });
-writeFileSync(file, JSON.stringify({ title: values.name ?? name, rounds } satisfies Quiz, null, 2));
+// De hele playlist gaat mee, zodat je in de editor nummers kunt toevoegen die nog niet in de quiz zitten.
+const playlist = tracks.map((t) => song(t, 0, 20000));
+writeFileSync(file, JSON.stringify({ title: values.name ?? name, rounds, playlist } satisfies Quiz, null, 2));
 
 console.log(`\n✅ Quiz opgeslagen: ${file}`);
 for (const r of rounds) console.log(`   ${r.title}: ${r.questions.length} vragen`);

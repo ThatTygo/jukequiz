@@ -9,12 +9,31 @@
     onplay,
     onreplace,
     onaddsong,
+    getLyrics,
   }: {
     q: Question;
     onplay?: (s: Song) => void;
     onreplace?: (i: number, which?: 'play') => void;
     onaddsong?: () => void;
+    getLyrics?: (s: Song) => Promise<{ ms: number; text: string }[] | undefined>;
   } = $props();
+
+  let lyricLines = $state<{ ms: number; text: string }[]>();
+  let lyricsMsg = $state('');
+  async function loadLyrics() {
+    lyricsMsg = 'Lyrics ophalen…';
+    lyricLines = await getLyrics!(q.songs[0]).catch(() => undefined);
+    lyricsMsg = lyricLines?.length ? '' : 'Geen gesynchroniseerde lyrics gevonden voor dit nummer.';
+  }
+  /** Zelfde als bij het maken: muziek start 15 sec vóór de zin en stopt vlak ervoor. */
+  function pickLine(l: { ms: number; text: string }) {
+    const start = Math.max(0, l.ms - 15000);
+    q.answer = l.text;
+    q.songs[0].startMs = start;
+    q.songs[0].durationMs = Math.max(1000, l.ms - start - 300);
+    lyricLines = undefined;
+  }
+  const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 
   const multi = $derived(q.type === 'year_order' || q.type === 'medley');
   const move = <T,>(a: T[], i: number, d: number) => {
@@ -72,6 +91,16 @@
   {#if q.type === 'lyrics_finish'}
     <label>De zin die spelers moeten aanvullen <input bind:value={q.answer} /></label>
     <p class="muted note">De muziek stopt aan het eind van het fragment, vlak vóór deze zin.</p>
+    {#if getLyrics && q.songs[0]}
+      <div class="row"><button class="small ghost" type="button" onclick={loadLyrics}>Kies zin uit lyrics</button>{#if lyricsMsg}<span class="muted note">{lyricsMsg}</span>{/if}</div>
+      {#if lyricLines?.length}
+        <ul class="lyrics">
+          {#each lyricLines as l, i (i)}
+            <li><button type="button" disabled={l.ms < 5000} onclick={() => pickLine(l)}><small>{mmss(l.ms)}</small> {l.text}</button></li>
+          {/each}
+        </ul>
+      {/if}
+    {/if}
   {/if}
 
   {#if q.type === 'translated'}
@@ -126,6 +155,11 @@
   .row-song { display: flex; gap: 0.4rem; }
   .order { display: grid; align-content: start; gap: 0.2rem; padding-top: 0.6rem; }
   .note { font-size: 0.8rem; margin: 0; }
+  .lyrics { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  .lyrics button { all: unset; cursor: pointer; display: block; width: 100%; padding: 0.2rem 0.5rem; color: var(--text); }
+  .lyrics button:hover { background: var(--accent-soft); }
+  .lyrics button:disabled { opacity: 0.4; cursor: default; }
+  .lyrics small { color: #888; margin-right: 0.4rem; }
   .parts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .part { display: inline-flex; gap: 0.2rem; align-items: center; border: 1px solid var(--line); padding: 0.2rem; border-radius: var(--radius); }
   .part input { width: auto; padding: 0.3em; }

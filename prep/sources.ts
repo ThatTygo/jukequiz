@@ -63,6 +63,19 @@ export async function fetchPlaylist(id: string): Promise<{ name: string; tracks:
   return { name: meta.name, tracks };
 }
 
+/** Vrij zoeken (editor): max 10 nummers. */
+export async function searchTracks(query: string): Promise<Track[]> {
+  const r = await api(`/search?type=track&limit=10&q=${encodeURIComponent(query)}`);
+  return (r.tracks?.items ?? []).flatMap((t: any) => toTrack(t, false) ?? []);
+}
+
+/** Eén nummer op URI (spotify:track:…). */
+export async function trackByUri(uri: string): Promise<Track | undefined> {
+  const id = uri.match(/^spotify:track:([A-Za-z0-9]{22})$/)?.[1];
+  if (!id) throw new Error(`Geen Spotify-nummer: ${uri}`);
+  return toTrack(await api(`/tracks/${id}`), false);
+}
+
 export async function searchTrack(title: string, artist: string): Promise<Track | undefined> {
   const q = encodeURIComponent(`track:${title} artist:${artist}`);
   const r = await api(`/search?type=track&limit=5&q=${q}`);

@@ -1,6 +1,9 @@
 <script lang="ts">
-  import type { Question, QuestionType, Quiz, Round } from '../shared/types.ts';
-  import { checkQuestion, checkRound, TYPE_NAMES } from '../shared/quiz.ts';
+  import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
+  import { checkQuestion, checkRound, decadeOptions, missingPuzzle, TYPE_NAMES } from '../shared/quiz.ts';
+  import * as spotify from './spotify.ts';
+  import { youtubePlayer } from './youtube.ts';
+  import SongPicker from './edit/SongPicker.svelte';
   import { connect } from './socket.svelte.ts';
   import { makeCall } from './edit/api.ts';
   import QuestionCard from './edit/QuestionCard.svelte';
@@ -192,13 +195,76 @@
     const [q] = from.questions.splice(i, 1);
     quiz!.rounds[to].questions.push(q);
   }
-  /** Lege vraag van het type van de ronde (stap 4 vult nummers in via zoeken). */
-  function addQuestion(r: Round) {
-    const q: Question = { type: r.type, songs: [] };
-    if (r.type === 'rebus') Object.assign(q, { variant: 'missing', puzzle: [] });
-    if (r.type === 'translated') Object.assign(q, { variant: 'literal', lines: [] });
-    r.questions.push(q);
+  // ---------- nummers kiezen ----------
+  type Lyrics = { ms: number; text: string }[];
+  type Target =
+    | { kind: 'question'; r: number }
+    | { kind: 'song'; r: number; i: number; s?: number; play?: boolean } // s: index in songs (undefined = toevoegen)
+    | { kind: 'card'; r: number };
+  let picking = $state<Target>();
+  const lyricsCache = new Map<string, Lyrics | undefined>();
+  const songKey = (s: Song) => s.uri ?? s.youtubeId ?? `${s.title}|${s.artists[0]}`;
+
+  const usedUris = $derived(new Set(quiz?.rounds.flatMap((r) => r.questions.flatMap((q) => [...q.songs, ...(q.play ? [q.play] : [])].map((s) => s.uri))) ?? []));
+  const freePlaylist = $derived((quiz?.playlist ?? []).filter((s) => !usedUris.has(s.uri)));
+
+  /** Nieuwe vraag van het type van de ronde met dit nummer, zoals bij het maken van een quiz. */
+  function questionFor(type: QuestionType, s: Song): Question {
+    const q: Question = { type, songs: [s] };
+    if (type === 'year_decade') q.options = decadeOptions(s.year);
+    if (type === 'rebus') Object.assign(q, { variant: 'missing', puzzle: missingPuzzle(s.title, false) });
+    if (type === 'translated') Object.assign(q, { variant: 'literal', lines: [] });
+    if (type === 'lyrics_finish') q.answer = '';
+    return q;
   }
+
+  function picked(s: Song, lyrics?: Lyrics) {
+    const t = picking!;
+    picking = undefined;
+    if (lyrics) lyricsCache.set(songKey(s), lyrics);
+    const round = quiz!.rounds[t.r];
+    if (t.kind === 'question') return void round.questions.push(questionFor(round.type, s));
+    if (t.kind === 'card') return void (round.startCards ??= []).push({ ...s, startMs: 0, durationMs: 0 });
+    const q = round.questions[t.i];
+    if (t.play) q.play = s;
+    else if (t.s === undefined) q.songs.push(s);
+    else q.songs[t.s] = s;
+    if (q.type === 'rebus' && q.variant === 'missing' && t.s === 0) q.puzzle = missingPuzzle(s.title, false);
+    if (q.type === 'year_decade' && t.s === 0) q.options = decadeOptions(s.year);
+  }
+
+  async function getLyrics(s: Song): Promise<Lyrics | undefined> {
+    const k = songKey(s);
+    if (!lyricsCache.has(k)) lyricsCache.set(k, (await call<{ lyrics?: Lyrics }>('enrich', { song: s, withLyrics: true })).lyrics);
+    return lyricsCache.get(k);
+  }
+
+  // ---------- beluisteren ----------
+  let sdkReady = $state(false);
+  let playerStarted = false;
+  let playing = $state<string>();
+  let ytSong = $state<Song>();
+  spotify.loadSdk().then(() => (sdkReady = true));
+
+  /** Moet in de klik zelf starten (autoplay-regels van de browser). */
+  async function preview(s: Song) {
+    if (v && v.phase !== 'lobby' && !confirm('Er is een spel bezig. De tv stopt dan met spelen (Spotify speelt op één apparaat tegelijk). Doorgaan?')) return;
+    error = '';
+    try {
+      if (!s.youtubeId && !playerStarted) {
+        if (!sdkReady) throw new Error('Spotify is nog aan het laden, probeer het zo nog eens');
+        const start = spotify.startPlayer('Muziekquiz editor');
+        playerStarted = true;
+        await start.catch((e) => ((playerStarted = false), Promise.reject(e)));
+      }
+      playing = s.title;
+      await spotify.play({ segments: [s] }, (label, yt) => ((ytSong = yt), label === undefined && (playing = undefined)));
+    } catch (e) {
+      playing = undefined;
+      error = `Afspelen lukt niet: ${e instanceof Error ? e.message : e}`;
+    }
+  }
+  const stop = () => ((ytSong = undefined), (playing = undefined), spotify.pause());
 
   // ---------- pagina ----------
   refresh();
@@ -317,11 +383,15 @@
                 onmove={(d) => move(round.questions, i, d)}
                 ontoround={(to) => to !== r && toRound(round, i, to)}
                 ondelete={() => round.questions.splice(i, 1)}
+                onplay={preview}
+                onreplace={(s, which) => (picking = { kind: 'song', r, i, s, play: which === 'play' })}
+                onaddsong={() => (picking = q.songs.length && !['year_order', 'medley'].includes(q.type) ? undefined : { kind: 'song', r, i })}
+                {getLyrics}
               />
             {/each}
 
             <div class="row">
-              <button class="small ghost" type="button" onclick={() => addQuestion(round)}>+ Vraag</button>
+              <button class="small ghost" type="button" onclick={() => (picking = { kind: 'question', r })}>+ Vraag</button>
             </div>
 
             {#if round.type === 'timeline'}
@@ -330,6 +400,7 @@
                 {#each round.startCards ?? [] as _, c (c)}
                   <SongFields bind:song={round.startCards![c]} clip={false} onremove={() => round.startCards!.splice(c, 1)} />
                 {/each}
+                <button class="small ghost" type="button" onclick={() => (picking = { kind: 'card', r })}>+ Startkaart</button>
               </details>
             {/if}
           </section>
@@ -343,6 +414,26 @@
         </div>
       {/if}
     </section>
+  {/if}
+
+  {#if picking && quiz}
+    <SongPicker
+      {call}
+      playlist={freePlaylist}
+      title={picking.kind === 'question' ? `Nieuwe vraag: ${TYPE_NAMES[quiz.rounds[picking.r].type]}` : picking.kind === 'card' ? 'Startkaart toevoegen' : 'Nummer kiezen'}
+      onpick={picked}
+      onclose={() => (picking = undefined)}
+    />
+  {/if}
+
+  {#if playing || ytSong}
+    <div class="card player">
+      <span>▶ {playing ?? ytSong?.title}</span>
+      {#if ytSong}
+        {#key ytSong}<div class="yt" {@attach youtubePlayer(ytSong, (code) => ((error = `YouTube-video niet afspeelbaar (fout ${code})`), stop()))}></div>{/key}
+      {/if}
+      <button class="small" type="button" onclick={stop}>⏹ Stop</button>
+    </div>
   {/if}
 </main>
 
@@ -371,6 +462,8 @@
   .versions { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
   .versions li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; border-bottom: 1px solid var(--line); padding: 0.2rem 0; }
   details summary { cursor: pointer; color: var(--text); }
+  .player { position: fixed; right: 1rem; bottom: 1rem; z-index: 10; display: grid; gap: 0.4rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); max-width: min(420px, calc(100vw - 2rem)); }
+  .player .yt :global(iframe) { width: 100%; height: auto; aspect-ratio: 16 / 9; }
   h3 { margin: 0 0 0.5rem; }
   @media (max-width: 800px) {
     main { grid-template-columns: 1fr; padding: 0.5rem; }
