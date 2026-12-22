@@ -1,9 +1,13 @@
 <script lang="ts">
   import { connect } from './socket.svelte.ts';
+  import { saveHostKey } from './key.ts';
   import { answerText, artists, songText } from './format.ts';
 
   const key = new URLSearchParams(location.hash.split('?')[1] ?? '').get('key') ?? '';
   const { socket, store } = connect({ role: 'host', key });
+  // Werkt de sleutel (we krijgen spelstatus), dan onthoudt de startpagina hem; fout = vergeten.
+  socket.once('state', () => saveHostKey(key));
+  socket.on('fatal', () => saveHostKey(''));
   let error = $state('');
   let file = $state('');
   let pairCode = $state('');

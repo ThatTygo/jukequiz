@@ -8,6 +8,7 @@
   import ClaudePreview from './edit/ClaudePreview.svelte';
   import type { Job } from '../server/jobs.ts';
   import { connect } from './socket.svelte.ts';
+  import { saveHostKey } from './key.ts';
   import { makeCall } from './edit/api.ts';
   import QuestionCard from './edit/QuestionCard.svelte';
   import SongFields from './edit/SongFields.svelte';
@@ -15,6 +16,9 @@
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const key = params.get('key') ?? '';
   const { socket, store } = connect({ role: 'host', key });
+  // Werkt de sleutel (we krijgen spelstatus), dan onthoudt de startpagina hem; fout = vergeten.
+  socket.once('state', () => saveHostKey(key));
+  socket.on('fatal', () => saveHostKey(''));
   const call = makeCall(socket);
 
   type Entry = { file: string; title: string; rounds: number; questions: number; modified: number };

@@ -1,4 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
+import { onDestroy } from 'svelte';
 import type { View } from '../shared/types.ts';
 
 export function connect(auth: Record<string, string>) {
@@ -8,5 +9,6 @@ export function connect(auth: Record<string, string>) {
   socket.on('disconnect', () => (store.connected = false));
   socket.on('state', (v: View) => (store.view = v));
   socket.on('fatal', (msg: string) => (store.fatal = msg));
+  onDestroy(() => socket.disconnect()); // ander scherm gekozen: verbinding sluiten
   return { socket, store };
 }

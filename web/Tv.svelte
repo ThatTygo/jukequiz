@@ -89,7 +89,7 @@
     {#if v.phase === 'lobby'}
       <div class="center">
         <h1 class="pop">{v.quizTitle || 'Muziekquiz'}</h1>
-        <p class="join">Ga naar <b>{host}</b></p>
+        <p class="join">Ga naar <b>{host}</b> en kies <b>Spelen</b></p>
         <p class="join">Code: <b class="code">{v.code}</b></p>
         <div class="chips big-chips">
           {#each v.players as p (p.id)}<span class={['chip pop', { off: !p.connected }]}>{p.name}</span>{/each}
