@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Song } from '../../shared/types.ts';
   import { fmtTime, parseTime, splitList } from './api.ts';
+  import Icon from '../Icon.svelte';
 
   let {
     song = $bindable(),
@@ -32,18 +33,18 @@
     {/if}
   </div>
   <div class="actions">
-    {#if onplay}<button class="small ghost" type="button" onclick={onplay} title="Fragment beluisteren">▶</button>{/if}
-    {#if onreplace}<button class="small ghost" type="button" onclick={onreplace}>Vervang</button>{/if}
-    {#if onremove}<button class="small ghost" type="button" onclick={onremove} aria-label="Nummer weghalen">✕</button>{/if}
+    {#if onplay}<button class="icon small" type="button" onclick={onplay} title="Fragment beluisteren" aria-label="Fragment beluisteren"><Icon name="player-play" /></button>{/if}
+    {#if onreplace}<button class="icon small" type="button" onclick={onreplace} title="Ander nummer kiezen" aria-label="Ander nummer kiezen"><Icon name="search" /></button>{/if}
+    {#if onremove}<button class="icon small" type="button" onclick={onremove} title="Nummer weghalen" aria-label="Nummer weghalen"><Icon name="trash" /></button>{/if}
   </div>
 </div>
 
 <style>
-  .song { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+  .song { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.6rem 0; }
   .grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.4rem 0.6rem; }
   .wide { grid-column: span 2; }
-  label { display: grid; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); }
+  label { display: grid; gap: 0.2rem; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
   label input { font-size: 0.95rem; padding: 0.35em 0.5em; color: var(--text); }
-  .actions { display: grid; gap: 0.3rem; }
+  .actions { display: grid; gap: 0.1rem; }
   @media (max-width: 600px) { .wide { grid-column: span 1; } .song { flex-wrap: wrap; } }
 </style>

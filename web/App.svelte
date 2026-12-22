@@ -12,6 +12,8 @@
     hash = location.hash;
   });
   const route = $derived(hash.startsWith('#/tv') ? 'tv' : hash.startsWith('#/host') ? 'host' : hash.startsWith('#/edit') ? 'edit' : hash.startsWith('#/play') ? 'play' : 'home');
+  // Startpagina en tv: rode strepen; werkschermen: licht en rustig.
+  $effect(() => void (document.body.dataset.theme = route === 'tv' || route === 'home' ? 'stripes' : 'app'));
 </script>
 
 {#if route === 'tv'}<Tv />{:else if route === 'host'}<Host />{:else if route === 'edit'}<Edit />{:else if route === 'play'}<Play />{:else}<Home />{/if}

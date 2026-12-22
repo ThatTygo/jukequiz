@@ -3,6 +3,7 @@
   import { decadeOptions, missingPuzzle } from '../../shared/quiz.ts';
   import SongFields from './SongFields.svelte';
   import { emptySong, splitList } from './api.ts';
+  import Icon from '../Icon.svelte';
 
   let {
     q = $bindable(),
@@ -50,7 +51,7 @@
     {#if q.play}
       <SongFields bind:song={q.play} onplay={onplay && (() => onplay(q.play!))} onreplace={onreplace && (() => onreplace(0, 'play'))} />
     {:else}
-      <button class="small ghost" type="button" onclick={() => (q.play = emptySong())}>+ Parodie toevoegen</button>
+      <button class="small ghost" type="button" onclick={() => (q.play = emptySong())}><Icon name="plus" size={16} /> Parodie toevoegen</button>
     {/if}
     <h4>Het origineel (het antwoord)</h4>
   {/if}
@@ -60,13 +61,13 @@
     {#each q.songs as _, i (i)}
       <div class="row-song">
         <div class="order">
-          <button class="small ghost" type="button" disabled={i === 0} onclick={() => move(q.songs, i, -1)} aria-label="Omhoog">▲</button>
-          <button class="small ghost" type="button" disabled={i === q.songs.length - 1} onclick={() => move(q.songs, i, 1)} aria-label="Omlaag">▼</button>
+          <button class="icon small" type="button" disabled={i === 0} onclick={() => move(q.songs, i, -1)} aria-label="Omhoog"><Icon name="chevron-up" size={16} /></button>
+          <button class="icon small" type="button" disabled={i === q.songs.length - 1} onclick={() => move(q.songs, i, 1)} aria-label="Omlaag"><Icon name="chevron-down" size={16} /></button>
         </div>
         <SongFields bind:song={q.songs[i]} onplay={onplay && (() => onplay(q.songs[i]))} onreplace={onreplace && (() => onreplace(i))} onremove={() => q.songs.splice(i, 1)} />
       </div>
     {/each}
-    {#if onaddsong}<button class="small ghost" type="button" onclick={onaddsong}>+ Nummer toevoegen</button>{/if}
+    {#if onaddsong}<button class="small ghost" type="button" onclick={onaddsong}><Icon name="plus" size={16} /> Nummer toevoegen</button>{/if}
     {#if q.type === 'medley'}
       <p class="muted note">
         {q.mix ? (q.mix.file ? 'Echte mix (bestand).' : 'Echte mix, live gemixt op de tv.') : 'Nog geen mix: de nummers spelen na elkaar via Spotify.'}
@@ -76,7 +77,7 @@
   {:else if q.songs[0]}
     <SongFields bind:song={q.songs[0]} onplay={onplay && (() => onplay(q.songs[0]))} onreplace={onreplace && (() => onreplace(0))} />
   {:else if onaddsong}
-    <button class="small ghost" type="button" onclick={onaddsong}>+ Nummer kiezen</button>
+    <button class="small ghost" type="button" onclick={onaddsong}><Icon name="plus" size={16} /> Nummer kiezen</button>
   {/if}
 
   {#if q.type === 'year_decade'}
@@ -132,13 +133,13 @@
             <input class="emo" bind:value={part.emoji} aria-label="Emoji" />
             <input class="minus" value={part.minus ?? ''} placeholder="−" oninput={(e) => (part.minus = e.currentTarget.value || undefined)} aria-label="Letters eraf" title="Letters eraf" />
           {/if}
-          <button class="small ghost" type="button" onclick={() => q.puzzle!.splice(i, 1)} aria-label="Onderdeel weghalen">✕</button>
+          <button class="icon small" type="button" onclick={() => q.puzzle!.splice(i, 1)} aria-label="Onderdeel weghalen"><Icon name="x" size={14} /></button>
         </span>
       {/each}
     </div>
     <div class="row">
-      <button class="small ghost" type="button" onclick={() => (q.puzzle ??= []).push('')}>+ Tekst</button>
-      <button class="small ghost" type="button" onclick={() => (q.puzzle ??= []).push({ emoji: '' })}>+ Emoji</button>
+      <button class="small ghost" type="button" onclick={() => (q.puzzle ??= []).push('')}><Icon name="plus" size={16} /> Tekst</button>
+      <button class="small ghost" type="button" onclick={() => (q.puzzle ??= []).push({ emoji: '' })}><Icon name="plus" size={16} /> Emoji</button>
       <button class="small ghost" type="button" onclick={() => ((q.variant = 'missing'), (q.puzzle = missingPuzzle(q.songs[0]?.title ?? '', false)))}>Maak anagram</button>
       <button class="small ghost" type="button" onclick={() => ((q.variant = 'missing'), (q.puzzle = missingPuzzle(q.songs[0]?.title ?? '', true)))}>Klinkers weg</button>
     </div>
@@ -147,7 +148,7 @@
 
 <style>
   .form { display: grid; gap: 0.5rem; }
-  h4 { margin: 0.4rem 0 0; font-size: 0.9rem; }
+  h4 { margin: 0.4rem 0 0; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
   label input, label select, textarea { color: var(--text); }
   textarea { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5em; }

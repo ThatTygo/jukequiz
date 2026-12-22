@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Question, Round } from '../../shared/types.ts';
   import { checkQuestion, stableJson, summarize } from '../../shared/quiz.ts';
+  import Icon from '../Icon.svelte';
 
   /** Voor en na als lijst rondes (bij één vraag of één ronde: één ronde). */
   let { title, before, after, onapply, oncancel }: { title: string; before: Round[]; after: Round[]; onapply: () => void; oncancel: () => void } = $props();
@@ -52,7 +53,7 @@
                 <div>{summarize(it.q)}</div>
               {/if}
               {#if it.status !== 'same'}
-                {#each checkQuestion(it.q) as p (p)}<div class="warn">⚠ {p}</div>{/each}
+                {#each checkQuestion(it.q) as p (p)}<div class="warn"><Icon name="alert-triangle" size={13} /> {p}</div>{/each}
               {/if}
             </div>
           </li>
@@ -74,7 +75,7 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; z-index: 30; padding: 1rem; }
+  .backdrop { position: fixed; inset: 0; background: rgba(34, 40, 46, 0.5); display: grid; place-items: center; z-index: 30; padding: 1rem; }
   .dialog { width: min(760px, 100%); max-height: 92vh; overflow: auto; display: grid; gap: 0.5rem; }
   header { display: flex; justify-content: space-between; align-items: baseline; }
   h3, h4 { margin: 0; }

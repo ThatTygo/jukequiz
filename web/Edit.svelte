@@ -12,6 +12,8 @@
   import { makeCall } from './edit/api.ts';
   import QuestionCard from './edit/QuestionCard.svelte';
   import SongFields from './edit/SongFields.svelte';
+  import Icon from './Icon.svelte';
+  import TopBar from './TopBar.svelte';
 
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const key = params.get('key') ?? '';
@@ -390,35 +392,37 @@
 
 <svelte:window onkeydown={onkey} />
 
+{#if !store.fatal}<TopBar active="edit" hostKey={key}>{#if live}<span class="badge live">Speelt nu</span>{/if}</TopBar>{/if}
+
 <main>
   {#if store.fatal}
     <p class="card wrong">{store.fatal}. Open de editor via het host-paneel.</p>
   {:else}
     <aside class={['card side', { open: menuOpen }]}>
-      <button class="ghost menu" type="button" onclick={() => (menuOpen = !menuOpen)}>☰ Quizzes</button>
+      <button class="ghost menu" type="button" onclick={() => (menuOpen = !menuOpen)}><Icon name="list-details" /> Quizzes</button>
       <div class="side-body">
-        <h2>Quizzes</h2>
+        <span class="eyebrow">Quizzes</span>
         <div class="row">
-          <button class="small" type="button" onclick={() => (showNew = true)}>+ Quiz van playlist</button>
-          <button class="small ghost" type="button" onclick={createEmpty}>+ Lege quiz</button>
+          <button class="small" type="button" onclick={() => (showNew = true)}><Icon name="plus" size={16} /> Van playlist</button>
+          <button class="small ghost" type="button" onclick={createEmpty}><Icon name="plus" size={16} /> Leeg</button>
         </div>
         <ul class="list">
           {#each list as e (e.file)}
             <li class={{ active: e.file === file }}>
               <button class="pick" type="button" onclick={() => open(e.file)}>
                 <b>{e.title}</b>
-                <small>{e.file} · {e.rounds} rondes · {e.questions} vragen{v?.quizFile === e.file ? ' · geladen' : ''}</small>
+                <small>{e.rounds} rondes · {e.questions} vragen{v?.quizFile === e.file ? ' · geladen' : ''}</small>
               </button>
-              <span class="row">
-                <button class="small ghost" type="button" onclick={() => copyQuiz(e.file)}>Kopie</button>
-                <button class="small ghost" type="button" onclick={() => renameQuiz(e.file)}>Hernoem</button>
-                <button class="small ghost" type="button" onclick={() => removeQuiz(e.file)} aria-label="Verwijderen">🗑</button>
+              <span class="itools">
+                <button class="small icon" type="button" onclick={() => copyQuiz(e.file)} aria-label="Kopiëren" title="Kopiëren"><Icon name="copy" size={16} /></button>
+                <button class="small icon" type="button" onclick={() => renameQuiz(e.file)} aria-label="Hernoemen" title="Hernoemen"><Icon name="pencil" size={16} /></button>
+                <button class="small icon" type="button" onclick={() => removeQuiz(e.file)} aria-label="Verwijderen" title="Verwijderen"><Icon name="trash" size={16} /></button>
               </span>
             </li>
           {/each}
         </ul>
         {#if backup?.remote}
-          <p class={['small-note', backup.behind ? 'wrong' : 'muted']}>{backup.behind ? `⚠ Back-up loopt achter: ${backup.error}` : 'Back-up naar GitHub staat aan'}</p>
+          <p class={['small-note', backup.behind ? 'wrong' : 'muted']}>{backup.behind ? `Back-up loopt achter: ${backup.error}` : 'Back-up naar GitHub staat aan'}</p>
         {:else if backup}
           <p class="small-note muted">Geen back-up-repo ingesteld (zie README)</p>
         {/if}
@@ -432,16 +436,16 @@
         <div class="card bar">
           <input class="title" bind:value={quiz.title} aria-label="Titel van de quiz" />
           <div class="row">
-            <button class="small ghost" type="button" disabled={!undoCount} onclick={undo} title="Ongedaan maken (Ctrl+Z)">↶</button>
-            <button class="small ghost" type="button" disabled={!redoCount} onclick={redo} title="Opnieuw (Ctrl+Y)">↷</button>
+            <button class="icon" type="button" disabled={!undoCount} onclick={undo} title="Ongedaan maken (Ctrl+Z)" aria-label="Ongedaan maken"><Icon name="arrow-back-up" size={20} /></button>
+            <button class="icon" type="button" disabled={!redoCount} onclick={redo} title="Opnieuw (Ctrl+Y)" aria-label="Opnieuw"><Icon name="arrow-forward-up" size={20} /></button>
             <input class="msg" bind:value={message} placeholder="Wat heb je aangepast? (optioneel)" />
-            <button type="button" disabled={!dirty || busy} onclick={save}>{dirty ? 'Opslaan' : 'Opgeslagen'}</button>
-            <button class="small ghost" type="button" onclick={() => ((showVersions = !showVersions), showVersions && loadVersions())}>Eerdere versies</button>
-            <button class="small ghost" type="button" onclick={() => (asking = { scope: 'quiz', title: 'Claude: hele quiz herzien' })}>✨ Quiz herzien</button>
-            {#if problemCount}<span class="warnc">⚠ {problemCount} waarschuwing{problemCount === 1 ? '' : 'en'}</span>{/if}
+            <button type="button" disabled={!dirty || busy} onclick={save}>{#if dirty}<Icon name="device-floppy" /> Opslaan{:else}<Icon name="check" /> Opgeslagen{/if}</button>
+            <button class="ghost" type="button" onclick={() => ((showVersions = !showVersions), showVersions && loadVersions())}><Icon name="history" /> Versies</button>
+            <button class="ghost" type="button" onclick={() => (asking = { scope: 'quiz', title: 'Claude: hele quiz herzien' })}><Icon name="sparkles" /> Quiz herzien</button>
+            {#if problemCount}<span class="badge warn"><Icon name="alert-triangle" size={14} /> {problemCount} waarschuwing{problemCount === 1 ? '' : 'en'}</span>{/if}
           </div>
           {#if live}
-            <p class="livebar">● Deze quiz speelt nu. Opslaan voert de wijzigingen direct door in het spel.</p>
+            <p class="livebar">Deze quiz speelt nu. Opslaan voert de wijzigingen direct door in het spel.</p>
           {:else if loaded}
             <p class="muted small-note">Deze quiz is geladen in de lobby; opslaan werkt direct door.</p>
           {/if}
@@ -451,7 +455,7 @@
 
         {#if showVersions}
           <div class="card">
-            <h3>Eerdere versies</h3>
+            <span class="eyebrow">Eerdere versies</span>
             <ul class="versions">
               {#each versions as ver, i (ver.rev)}
                 <li>
@@ -469,17 +473,19 @@
           {const rp = $derived(checkRound(round))}
           <section class="card round">
             <header>
-              <input class="rtitle" bind:value={round.title} aria-label="Titel van de ronde" />
-              <span class="muted">{TYPE_NAMES[round.type]} · {round.questions.length} vragen</span>
+              <div class="rhead">
+                <span class="eyebrow">Ronde {r + 1} · {TYPE_NAMES[round.type]} · {round.questions.length} vragen</span>
+                <input class="rtitle" bind:value={round.title} aria-label="Titel van de ronde" />
+              </div>
               <span class="row">
-                <button class="small ghost" type="button" onclick={() => (asking = { scope: 'add', r, title: `Claude: vragen erbij in "${round.title}"` })}>✨ Vragen erbij</button>
-                <button class="small ghost" type="button" disabled={!round.questions.length} onclick={() => (asking = { scope: 'round', r, title: `Claude: "${round.title}" herzien` })}>✨ Herzien</button>
-                <button class="small ghost" type="button" disabled={r === 0} onclick={() => move(quiz!.rounds, r, -1)} aria-label="Ronde omhoog">▲</button>
-                <button class="small ghost" type="button" disabled={r === quiz.rounds.length - 1} onclick={() => move(quiz!.rounds, r, 1)} aria-label="Ronde omlaag">▼</button>
-                <button class="small ghost" type="button" onclick={() => (!round.questions.length || confirm(`Ronde "${round.title}" met ${round.questions.length} vragen verwijderen?`)) && quiz!.rounds.splice(r, 1)} aria-label="Ronde verwijderen">🗑</button>
+                <button class="small ghost" type="button" onclick={() => (asking = { scope: 'add', r, title: `Claude: vragen erbij in "${round.title}"` })}><Icon name="sparkles" size={16} /> Vragen erbij</button>
+                <button class="small ghost" type="button" disabled={!round.questions.length} onclick={() => (asking = { scope: 'round', r, title: `Claude: "${round.title}" herzien` })}><Icon name="sparkles" size={16} /> Herzien</button>
+                <button class="icon" type="button" disabled={r === 0} onclick={() => move(quiz!.rounds, r, -1)} aria-label="Ronde omhoog" title="Ronde omhoog"><Icon name="chevron-up" /></button>
+                <button class="icon" type="button" disabled={r === quiz.rounds.length - 1} onclick={() => move(quiz!.rounds, r, 1)} aria-label="Ronde omlaag" title="Ronde omlaag"><Icon name="chevron-down" /></button>
+                <button class="icon" type="button" onclick={() => (!round.questions.length || confirm(`Ronde "${round.title}" met ${round.questions.length} vragen verwijderen?`)) && quiz!.rounds.splice(r, 1)} aria-label="Ronde verwijderen" title="Ronde verwijderen"><Icon name="trash" /></button>
               </span>
             </header>
-            {#if rp.length}<p class="warnc">⚠ {rp.join(' · ')}</p>{/if}
+            {#if rp.length}<p class="rwarn"><span class="badge warn"><Icon name="alert-triangle" size={14} /> {rp.join(' · ')}</span></p>{/if}
 
             {#each round.questions as q, i (q.id ?? `${r}.${i}`)}
               <QuestionCard
@@ -499,9 +505,7 @@
               />
             {/each}
 
-            <div class="row">
-              <button class="small ghost" type="button" onclick={() => (picking = { kind: 'question', r })}>+ Vraag</button>
-            </div>
+            <button class="addq" type="button" onclick={() => (picking = { kind: 'question', r })}><Icon name="plus" size={16} /> Vraag toevoegen</button>
 
             {#if round.type === 'timeline'}
               <details>
@@ -509,7 +513,7 @@
                 {#each round.startCards ?? [] as _, c (c)}
                   <SongFields bind:song={round.startCards![c]} clip={false} onremove={() => round.startCards!.splice(c, 1)} />
                 {/each}
-                <button class="small ghost" type="button" onclick={() => (picking = { kind: 'card', r })}>+ Startkaart</button>
+                <button class="small ghost" type="button" onclick={() => (picking = { kind: 'card', r })}><Icon name="plus" size={16} /> Startkaart</button>
               </details>
             {/if}
           </section>
@@ -519,7 +523,7 @@
           <select bind:value={newRoundType} aria-label="Type nieuwe ronde">
             {#each Object.entries(TYPE_NAMES) as [t, name] (t)}<option value={t}>{name}</option>{/each}
           </select>
-          <button class="small" type="button" onclick={addRound}>+ Ronde</button>
+          <button class="small" type="button" onclick={addRound}><Icon name="plus" size={16} /> Ronde toevoegen</button>
         </div>
       {/if}
     </section>
@@ -565,9 +569,9 @@
           <header>
             <b>{job.title}</b>
             <span class={{ ok: job.state === 'done', wrong: job.state === 'error', muted: job.state === 'waiting' }}>
-              {job.state === 'waiting' ? 'wacht…' : job.state === 'running' ? 'bezig…' : job.state === 'done' ? '✓ klaar' : '✗ mislukt'}
+              {job.state === 'waiting' ? 'wacht…' : job.state === 'running' ? 'bezig…' : job.state === 'done' ? 'klaar' : 'mislukt'}
             </span>
-            {#if job.state === 'done' || job.state === 'error'}<button class="small ghost" type="button" onclick={() => hidden.push(job.id)} aria-label="Sluiten">✕</button>{/if}
+            {#if job.state === 'done' || job.state === 'error'}<button class="small icon" type="button" onclick={() => hidden.push(job.id)} aria-label="Sluiten"><Icon name="x" size={16} /></button>{/if}
           </header>
           {#if job.error}<p class="wrong">{job.error}</p>{/if}
           {#if job.lines.length}<pre {@attach (el) => { job.lines.length; el.scrollTop = el.scrollHeight; }}>{job.lines.slice(-60).join('\n')}</pre>{/if}
@@ -578,42 +582,54 @@
 
   {#if playing || ytSong}
     <div class="card player">
-      <span>▶ {playing ?? ytSong?.title}</span>
+      <span class="row"><Icon name="music" /> {playing ?? ytSong?.title}</span>
       {#if ytSong}
         {#key ytSong}<div class="yt" {@attach youtubePlayer(ytSong, (code) => ((error = `YouTube-video niet afspeelbaar (fout ${code})`), stop()))}></div>{/key}
       {/if}
-      <button class="small" type="button" onclick={stop}>⏹ Stop</button>
+      <button class="small" type="button" onclick={stop}><Icon name="player-stop" size={16} /> Stop</button>
     </div>
   {/if}
 </main>
 
 <style>
-  main { display: grid; grid-template-columns: 300px 1fr; gap: 1rem; padding: 1rem; max-width: 1400px; margin: 0 auto; align-items: start; }
-  .side { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
-  .side h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+  main { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 1.25rem; padding: 1.25rem 1rem; max-width: 1400px; margin: 0 auto; align-items: start; }
+  .side { position: sticky; top: calc(52px + 1.25rem); max-height: calc(100vh - 52px - 2.5rem); overflow: auto; padding: 0.8rem; }
+  .side-body { display: grid; gap: 0.6rem; }
   .menu { display: none; }
-  .list { list-style: none; padding: 0; margin: 0.6rem 0; display: grid; gap: 0.4rem; }
-  .list li { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.4rem; display: grid; gap: 0.3rem; }
-  .list li.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-  .pick { all: unset; cursor: pointer; display: grid; color: var(--text); }
-  .pick small { color: #777; font-size: 0.75rem; }
+  .list { list-style: none; padding: 0; margin: 0 -0.4rem; display: grid; }
+  .list li { display: flex; align-items: center; gap: 0.2rem; border-radius: var(--radius); padding: 0.15rem 0.2rem 0.15rem 0.6rem; }
+  .list li:hover { background: var(--hover); }
+  .list li.active { background: var(--accent-soft); }
+  .list li.active b { color: var(--accent); }
+  .pick { all: unset; cursor: pointer; display: grid; flex: 1; min-width: 0; color: var(--text); padding: 0.3rem 0; }
+  .pick b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick small { color: var(--muted); font-size: 0.75rem; }
+  .itools { display: flex; opacity: 0; transition: opacity 0.12s; }
+  .list li:hover .itools, .list li:focus-within .itools, .list li.active .itools { opacity: 1; }
+  @media (hover: none) { .itools { opacity: 1; } }
   .editor { display: grid; gap: 0.8rem; min-width: 0; }
   .editor > :global(*) { min-width: 0; }
-  .bar { position: sticky; top: 0; z-index: 2; display: grid; gap: 0.5rem; }
-  .title { font-size: 1.4rem; font-weight: 700; }
+  .bar { position: sticky; top: 52px; z-index: 5; display: grid; gap: 0.6rem; }
+  .title { font-size: 1.5rem; font-weight: 700; border-color: transparent; padding-left: 0.3rem; }
+  .title:hover { border-color: var(--line); }
   .msg { flex: 1; min-width: 12em; width: auto; }
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
   .row select { width: auto; }
-  .warnc { color: var(--warn); font-weight: 600; margin: 0; font-size: 0.9rem; }
-  .livebar { margin: 0; background: var(--accent); color: #fff; padding: 0.4em 0.7em; border-radius: var(--radius); font-weight: 600; }
+  .livebar { margin: 0; background: var(--accent-soft); color: var(--accent); padding: 0.45em 0.75em; border-radius: var(--radius); font-weight: 600; font-size: 0.9rem; }
   .small-note { font-size: 0.85rem; margin: 0; }
-  .round { display: grid; gap: 0.6rem; background: #f6f6f6; }
-  .round header { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-  .rtitle { flex: 1; min-width: 12em; width: auto; font-weight: 700; }
+  .round { display: grid; padding: 0; overflow: hidden; }
+  .round header { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--line); }
+  .rhead { flex: 1; min-width: 12em; display: grid; gap: 0.1rem; }
+  .rtitle { font-weight: 700; font-size: 1.1rem; border-color: transparent; padding: 0.15em 0.3em; margin-left: -0.3em; }
+  .rtitle:hover { border-color: var(--line); }
+  .rwarn { margin: 0; padding: 0.5rem 0.9rem 0; }
+  .addq { justify-self: start; background: transparent; color: var(--accent); border: 0; padding: 0.7rem 0.9rem; font-weight: 600; }
+  .addq:hover:not(:disabled) { background: transparent; text-decoration: underline; }
+  .round details { padding: 0.2rem 0.9rem 0.8rem; border-top: 1px solid var(--line-soft); }
   .versions { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
   .versions li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; border-bottom: 1px solid var(--line); padding: 0.2rem 0; }
-  details summary { cursor: pointer; color: var(--text); }
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; z-index: 20; padding: 1rem; }
+  details summary { cursor: pointer; color: var(--text); padding: 0.5rem 0; }
+  .backdrop { position: fixed; inset: 0; background: rgba(34, 40, 46, 0.5); display: grid; place-items: center; z-index: 20; padding: 1rem; }
   .dialog { width: min(560px, 100%); display: grid; gap: 0.6rem; }
   .dialog label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: #666; }
   .dialog textarea { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5em; color: var(--text); }
@@ -621,7 +637,7 @@
   .jobs { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: grid; gap: 0.5rem; width: min(520px, calc(100vw - 2rem)); }
   .job { display: grid; gap: 0.3rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
   .job header { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; }
-  .job pre { margin: 0; max-height: 180px; overflow: auto; font-size: 0.75rem; background: #f4f4f4; padding: 0.4rem; white-space: pre-wrap; }
+  .job pre { margin: 0; max-height: 180px; overflow: auto; font-size: 0.75rem; background: var(--app); border-radius: var(--radius); padding: 0.5rem; white-space: pre-wrap; }
   .player { position: fixed; right: 1rem; bottom: 1rem; z-index: 10; display: grid; gap: 0.4rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); max-width: min(420px, calc(100vw - 2rem)); }
   .player .yt :global(iframe) { width: 100%; height: auto; aspect-ratio: 16 / 9; }
   h3 { margin: 0 0 0.5rem; }
@@ -631,6 +647,7 @@
     .menu { display: block; width: 100%; }
     .side:not(.open) .side-body { display: none; }
     .bar { position: static; }
+    .side { top: auto; padding: 0.5rem; }
     .msg { min-width: 0; flex-basis: 100%; }
     .rtitle { min-width: 0; flex-basis: 100%; }
   }

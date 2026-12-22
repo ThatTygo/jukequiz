@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../Icon.svelte';
   import type { Song } from '../../shared/types.ts';
   import type { Call } from './api.ts';
   import { parseTime, splitList } from './api.ts';
@@ -73,7 +74,7 @@
   <div class="card dialog" role="dialog" aria-modal="true" aria-label={title}>
     <header>
       <h3>{title}</h3>
-      <button class="small ghost" type="button" onclick={onclose} aria-label="Sluiten">✕</button>
+      <button class="icon" type="button" onclick={onclose} aria-label="Sluiten"><Icon name="x" size={20} /></button>
     </header>
     <div class="tabs">
       <button type="button" class={['small', { ghost: tab !== 'spotify' }]} onclick={() => (tab = 'spotify')}>Spotify zoeken</button>
@@ -118,7 +119,7 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; z-index: 20; padding: 1rem; }
+  .backdrop { position: fixed; inset: 0; background: rgba(34, 40, 46, 0.5); display: grid; place-items: center; z-index: 20; padding: 1rem; }
   .dialog { width: min(640px, 100%); max-height: 90vh; overflow: auto; display: grid; gap: 0.6rem; }
   header { display: flex; justify-content: space-between; align-items: center; }
   h3 { margin: 0; }

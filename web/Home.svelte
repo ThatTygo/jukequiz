@@ -1,5 +1,6 @@
 <script lang="ts">
   import { savedHostKey, saveHostKey } from './key.ts';
+  import Icon from './Icon.svelte';
 
   // Hosten, editen en het tv-scherm hebben de host-sleutel nodig; die onthoudt dit apparaat na de eerste keer.
   let key = $state(savedHostKey());
@@ -22,35 +23,39 @@
 </script>
 
 <main>
-  <h1 class="pop">🎵 Muziekquiz</h1>
-  <nav class="choices">
-    <a class="card choice play" href="#/play">
-      <span class="icon">📱</span>
-      <b>Spelen</b>
-      <small>Meedoen met de kamercode</small>
+  <header class="head">
+    <h1 class="pop"><Icon name="music" size={44} /> Muziekquiz</h1>
+    <p class="muted">Kies wat je op dit apparaat doet</p>
+  </header>
+
+  <nav class="card list" aria-label="Kies een scherm">
+    <a class="item play" href="#/play">
+      <span class="ic"><Icon name="device-mobile" size={24} /></span>
+      <span class="txt"><b>Spelen</b><small>Meedoen met de kamercode</small></span>
+      <Icon name="chevron-right" />
     </a>
-    <button class="card choice" type="button" onclick={() => go('host')}>
-      <span class="icon">🎛️</span>
-      <b>Hosten</b>
-      <small>De quiz leiden</small>
+    <button class="item" type="button" onclick={() => go('host')}>
+      <span class="ic"><Icon name="adjustments-horizontal" size={24} /></span>
+      <span class="txt"><b>Hosten</b><small>De quiz leiden</small></span>
+      <Icon name="chevron-right" />
     </button>
-    <button class="card choice" type="button" onclick={() => go('edit')}>
-      <span class="icon">✏️</span>
-      <b>Bewerken</b>
-      <small>Quizzes maken en aanpassen</small>
+    <button class="item" type="button" onclick={() => go('edit')}>
+      <span class="ic"><Icon name="edit" size={24} /></span>
+      <span class="txt"><b>Bewerken</b><small>Quizzes maken en aanpassen</small></span>
+      <Icon name="chevron-right" />
     </button>
-    <a class="card choice" href={withKey('tv', key)}>
-      <span class="icon">📺</span>
-      <b>Tv-scherm</b>
-      <small>{key ? 'Dit apparaat aan de tv' : 'Met koppelcode (Tv-scherm op Extern)'}</small>
+    <a class="item" href={withKey('tv', key)}>
+      <span class="ic"><Icon name="device-tv" size={24} /></span>
+      <span class="txt"><b>Tv-scherm</b><small>{key ? 'Dit apparaat aan de tv' : 'Met koppelcode (Tv-scherm op Extern)'}</small></span>
+      <Icon name="chevron-right" />
     </a>
   </nav>
 
   {#if asking}
     <form class="card keyform" onsubmit={submit}>
       <label>
-        Host-sleutel
-        <input bind:value={input} placeholder="sleutel of hele host-link" autocomplete="off" required />
+        <span class="eyebrow">Host-sleutel</span>
+        <input bind:value={input} placeholder="Sleutel of hele host-link" autocomplete="off" required />
       </label>
       <small class="muted">Staat in de host-link (<code>…?key=…</code>), bijvoorbeeld via <code>muziekquiz links --vps</code>. Dit apparaat onthoudt hem.</small>
       <div class="row">
@@ -62,18 +67,26 @@
 </main>
 
 <style>
-  main { max-width: 720px; margin: 0 auto; padding: 2rem 1rem; display: grid; gap: 1.5rem; justify-items: center; }
-  h1 { font-size: clamp(2.2rem, 8vw, 3.5rem); margin: 0; }
-  .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; width: 100%; }
-  .choice { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 0.3rem; justify-items: center; text-align: center; padding: 1.4rem 1rem; background: var(--bg); color: var(--text); border-radius: var(--radius); transition: transform 0.15s; }
-  .choice:hover, .choice:focus-visible { transform: translateY(-3px); outline: 3px solid #fff; }
-  .choice b { font-size: 1.4rem; }
-  .choice small { color: #666; }
-  .icon { font-size: 2.4rem; }
-  .play { grid-column: 1 / -1; background: var(--ink); color: #fff; }
-  .play small { color: rgba(255, 255, 255, 0.75); }
-  .keyform { width: 100%; display: grid; gap: 0.5rem; }
-  .keyform label { display: grid; gap: 0.3rem; font-weight: 600; }
+  main { max-width: 520px; margin: 0 auto; padding: 3rem 1rem; display: grid; gap: 1.25rem; }
+  .head { text-align: center; }
+  h1 { display: inline-flex; align-items: center; gap: 0.6rem; font-size: clamp(2.2rem, 8vw, 3.2rem); margin: 0 0 0.3rem; }
+  .head p { margin: 0; }
+  .list { padding: 0; overflow: hidden; display: grid; }
+  .item { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 0.9rem; padding: 0.9rem 1.1rem; color: var(--text); border-top: 1px solid var(--line-soft); }
+  .item:first-child { border-top: 0; }
+  .item:hover { background: var(--hover); }
+  .item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .item > :global(.icon:last-child) { color: #b5afa8; }
+  .ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: var(--accent-soft); color: var(--accent); flex: none; }
+  .txt { flex: 1; display: grid; }
+  .txt b { font-size: 1.1rem; }
+  .txt small { color: var(--muted); }
+  .play { background: var(--ink); color: #fff; border-top: 0; }
+  .play:hover { background: #2e353c; }
+  .play .ic { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .play small { color: rgba(255, 255, 255, 0.72); }
+  .keyform { display: grid; gap: 0.6rem; }
+  .keyform label { display: grid; gap: 0.35rem; }
   .row { display: flex; gap: 0.5rem; }
   code { font-size: 0.85em; }
 </style>

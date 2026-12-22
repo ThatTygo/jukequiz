@@ -4,6 +4,8 @@
   import { answerText, prompt } from './format.ts';
   import Input from './questions/Input.svelte';
   import Reveal from './questions/Reveal.svelte';
+  import Icon from './Icon.svelte';
+  import TopBar from './TopBar.svelte';
 
   const { socket, store } = connect({ role: 'player' });
   let code = $state(localStorage.getItem('mq-code') ?? '');
@@ -45,61 +47,102 @@
   const qKey = $derived(v ? `${v.round}.${v.q}` : '');
 </script>
 
-<main class="surface">
+<TopBar active="play">
+  {#if joined && me}<span class="me"><b>{me.name}</b><span class="pts">{me.score} pt</span></span>{/if}
+</TopBar>
+
+<main>
   {#if !joined || !v || !me}
-    <h1>🎵 Muziekquiz</h1>
-    <form class="card" onsubmit={join}>
-      <label>Kamercode <input bind:value={code} maxlength="4" autocapitalize="characters" autocomplete="off" /></label>
-      <label>{v?.mode === 'teams' ? 'Teamnaam' : 'Naam'} <input bind:value={name} maxlength="24" /></label>
+    <form class="card join" onsubmit={join}>
+      <h1>Meedoen</h1>
+      <p class="muted">Vul de kamercode in die op de tv staat.</p>
+      <label><span class="eyebrow">Kamercode</span><input class="code" bind:value={code} maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" /></label>
+      <label><span class="eyebrow">{v?.mode === 'teams' ? 'Teamnaam' : 'Naam'}</span><input bind:value={name} maxlength="24" /></label>
       <button disabled={!store.connected}>Meedoen</button>
       {#if error}<p class="wrong">{error}</p>{/if}
     </form>
   {:else}
-    <header><b>{me.name}</b><span>{me.score} pt</span></header>
-
-    {#if v.phase === 'lobby'}
-      <p class="center">Je doet mee! Wachten tot de host begint…</p>
-    {:else if v.phase === 'intro'}
-      <h2 class="center">Ronde {v.round + 1}</h2>
-      <p class="center">{v.roundTitle}</p>
-    {:else if v.question && v.phase === 'open'}
-      <p class="muted">Vraag {v.q + 1}/{v.questionCount}</p>
-      <h2>{prompt[v.question.type]}</h2>
-      {#if v.playing}<div class="playing"><span class="eq"><span></span><span></span><span></span><span></span><span></span></span> Muziek speelt</div>{/if}
-      {#key qKey}
-        <Input q={v.question} timeline={me.timeline} sent={me.submission?.answer} onsubmit={answer} />
-      {/key}
-    {:else if v.question && v.phase === 'closed'}
-      <p class="center">Vraag gesloten. Even wachten op de uitslag…</p>
-      <p class="center muted">Jouw antwoord: {answerText(me.submission?.answer)}</p>
-    {:else if v.question && v.phase === 'reveal'}
-      {const parts = $derived(me.submission?.parts ?? [])}
-      <h2 class="center">+{parts.reduce((s, p) => s + p.points, 0)} punten</h2>
-      <ul>
-        {#each parts as p, i (i)}
-          <li class={p.verdict}>{p.verdict === 'ok' ? '✓' : p.verdict === 'wrong' ? '✗' : '~'} {p.label}: {p.points}/{p.max}</li>
-        {/each}
-      </ul>
-      <p class="muted">Jouw antwoord: {answerText(me.submission?.answer)}</p>
-      <Reveal q={v.question} />
-    {:else if v.phase === 'scores' || v.phase === 'end'}
-      <h2 class="center">{v.phase === 'end' ? 'Eindstand' : 'Tussenstand'}</h2>
-      <p class="center big">#{rank} · {me.score} punten</p>
-    {/if}
+    <section class="card">
+      {#if v.phase === 'lobby'}
+        <div class="state">
+          <span class="big-ic"><Icon name="check" size={32} /></span>
+          <h2>Je doet mee!</h2>
+          <p class="muted">Wachten tot de host begint…</p>
+        </div>
+      {:else if v.phase === 'intro'}
+        <div class="state">
+          <span class="eyebrow">Ronde {v.round + 1}</span>
+          <h2>{v.roundTitle}</h2>
+        </div>
+      {:else if v.question && v.phase === 'open'}
+        <span class="eyebrow">Vraag {v.q + 1} van {v.questionCount}</span>
+        <h2 class="q">{prompt[v.question.type]}</h2>
+        {#if v.playing}<div class="playing"><span class="eq"><span></span><span></span><span></span><span></span><span></span></span> Muziek speelt</div>{/if}
+        {#key qKey}
+          <Input q={v.question} timeline={me.timeline} sent={me.submission?.answer} onsubmit={answer} />
+        {/key}
+      {:else if v.question && v.phase === 'closed'}
+        <div class="state">
+          <span class="big-ic muted-ic"><Icon name="clock" size={30} /></span>
+          <h2>Vraag gesloten</h2>
+          <p class="muted">Even wachten op de uitslag…</p>
+          <p class="mine">Jouw antwoord: <b>{answerText(me.submission?.answer)}</b></p>
+        </div>
+      {:else if v.question && v.phase === 'reveal'}
+        {const parts = $derived(me.submission?.parts ?? [])}
+        {const gained = $derived(parts.reduce((s, p) => s + p.points, 0))}
+        <div class="state">
+          <h2 class={gained ? 'ok' : 'muted'}>+{gained} punt{gained === 1 ? '' : 'en'}</h2>
+        </div>
+        <ul class="parts">
+          {#each parts as p, i (i)}
+            <li class={p.verdict}>
+              <Icon name={p.verdict === 'ok' ? 'check' : p.verdict === 'wrong' ? 'x' : 'alert-triangle'} size={18} />
+              <span>{p.label}</span><b>{p.points}/{p.max}</b>
+            </li>
+          {/each}
+        </ul>
+        <p class="mine">Jouw antwoord: <b>{answerText(me.submission?.answer)}</b></p>
+        <Reveal q={v.question} />
+      {:else if v.phase === 'scores' || v.phase === 'end'}
+        <div class="state">
+          <span class="big-ic"><Icon name="trophy" size={32} /></span>
+          <span class="eyebrow">{v.phase === 'end' ? 'Eindstand' : 'Tussenstand'}</span>
+          <p class="rank">#{rank}</p>
+          <p class="muted">{me.score} punten</p>
+        </div>
+      {/if}
+    </section>
   {/if}
-  {#if !store.connected}<p class="wrong center">Verbinding kwijt… opnieuw verbinden</p>{/if}
+  {#if !store.connected}<p class="card wrong center">Verbinding kwijt… opnieuw verbinden</p>{/if}
 </main>
 
 <style>
-  main { max-width: 480px; margin: 1rem auto; padding: 1rem; display: grid; gap: 1rem; background: var(--bg); border-radius: var(--radius); }
-  form.card { display: grid; gap: 0.8rem; }
-  label { display: grid; gap: 0.3rem; }
-  header { display: flex; justify-content: space-between; background: var(--card); border-radius: var(--radius); padding: 0.6rem 1rem; }
-  header span { color: var(--accent); font-weight: 600; }
+  main { max-width: 480px; margin: 0 auto; padding: 1.25rem 1rem; display: grid; gap: 1rem; }
+  .join { display: grid; gap: 0.9rem; padding: 1.4rem; }
+  .join h1 { margin: 0; font-size: 1.6rem; }
+  .join p { margin: 0; }
+  label { display: grid; gap: 0.35rem; }
+  .code { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; text-align: center; }
+  .me { display: inline-flex; align-items: center; gap: 0.6rem; }
+  .pts { background: rgba(255, 255, 255, 0.18); border-radius: 999px; padding: 0.1em 0.6em; font-weight: 700; }
+  section.card { display: grid; gap: 0.8rem; padding: 1.25rem; }
+  .q { margin: -0.4rem 0 0; font-size: 1.4rem; }
+  .state { display: grid; justify-items: center; text-align: center; gap: 0.35rem; padding: 0.6rem 0; }
+  .state h2 { margin: 0; font-size: 1.6rem; }
+  .state p { margin: 0; }
+  .big-ic { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 0.3rem; }
+  .muted-ic { background: var(--app); color: var(--muted); }
+  .rank { font-size: 3rem; font-weight: 700; line-height: 1; }
+  .mine { margin: 0; color: var(--muted); }
+  .mine b { color: var(--text); }
+  .parts { list-style: none; padding: 0; margin: 0; display: grid; border: 1px solid var(--line); border-radius: var(--radius); }
+  .parts li { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.8rem; border-top: 1px solid var(--line-soft); }
+  .parts li:first-child { border-top: 0; }
+  .parts li span { flex: 1; color: var(--text); }
+  .parts li b { color: var(--text); }
   .center { text-align: center; }
-  .big { font-size: 2rem; font-weight: 600; }
-  ul { list-style: none; padding: 0; }
-  .playing { display: flex; align-items: center; gap: 0.6rem; color: var(--accent); font-weight: 600; margin-top: -0.5rem; }
-  .playing .eq { height: 24px; gap: 3px; }
-  .playing .eq span { width: 5px; background: var(--accent); }
+  .playing { display: flex; align-items: center; gap: 0.6rem; color: var(--accent); font-weight: 600; margin-top: -0.4rem; }
+  .playing .eq { height: 22px; gap: 3px; }
+  .playing .eq span { width: 5px; }
 </style>

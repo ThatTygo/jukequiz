@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../Icon.svelte';
   import type { QuestionType } from '../../shared/types.ts';
   import { DEFAULT_ROUNDS, TYPE_NAMES } from '../../shared/quiz.ts';
 
@@ -28,7 +29,7 @@
   <form class="card dialog" onsubmit={submit} aria-label="Nieuwe quiz van een playlist">
     <header>
       <h3>Nieuwe quiz van een Spotify-playlist</h3>
-      <button class="small ghost" type="button" onclick={onclose} aria-label="Sluiten">✕</button>
+      <button class="icon" type="button" onclick={onclose} aria-label="Sluiten"><Icon name="x" size={20} /></button>
     </header>
     <label>Playlist-link <input bind:value={link} required placeholder="https://open.spotify.com/playlist/…" /></label>
     <p class="muted note">Alleen playlists uit je eigen Spotify-account (een playlist van iemand anders kopieer je eerst naar je eigen account).</p>
@@ -43,8 +44,8 @@
         <div class="round">
           <label class="check"><input type="checkbox" bind:checked={r.on} disabled={!claude && NEEDS_CLAUDE.includes(r.type)} /> {TYPE_NAMES[r.type]}{!claude && NEEDS_CLAUDE.includes(r.type) ? ' (alleen met Claude)' : ''}</label>
           <span>
-            <button class="small ghost" type="button" disabled={i === 0} onclick={() => move(i, -1)} aria-label="Omhoog">▲</button>
-            <button class="small ghost" type="button" disabled={i === rounds.length - 1} onclick={() => move(i, 1)} aria-label="Omlaag">▼</button>
+            <button class="small icon" type="button" disabled={i === 0} onclick={() => move(i, -1)} aria-label="Omhoog"><Icon name="chevron-up" size={16} /></button>
+            <button class="small icon" type="button" disabled={i === rounds.length - 1} onclick={() => move(i, 1)} aria-label="Omlaag"><Icon name="chevron-down" size={16} /></button>
           </span>
         </div>
       {/each}
@@ -55,7 +56,7 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; z-index: 20; padding: 1rem; }
+  .backdrop { position: fixed; inset: 0; background: rgba(34, 40, 46, 0.5); display: grid; place-items: center; z-index: 20; padding: 1rem; }
   .dialog { width: min(560px, 100%); max-height: 92vh; overflow: auto; display: grid; gap: 0.6rem; }
   header { display: flex; justify-content: space-between; align-items: center; }
   h3 { margin: 0; }

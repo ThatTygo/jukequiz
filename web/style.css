@@ -1,18 +1,25 @@
 :root {
   --page: #d9151b;
   --page-dark: #c81218;
+  --brand: #c8141a; /* bovenbalk */
   --ink: #22282e;
+  --app: #f3f1ee; /* achtergrond van host, editor en spelers */
   --bg: #ffffff;
   --card: #ffffff;
-  --line: #e2e2e2;
-  --text: #101010;
-  --muted: rgba(255, 255, 255, 0.8);
+  --line: #e4e0db;
+  --line-soft: #efece8;
+  --hover: #f7f5f2;
+  --text: #22282e;
+  --muted: #6e6a66;
   --accent: #d9151b;
   --accent-soft: #fde7e8;
   --green: #1a8f4c;
   --red: #c4001f;
-  --warn: #b86e00;
-  --radius: 2px;
+  --warn: #9a5b00;
+  --warn-soft: #fdf1dc;
+  --radius: 6px;
+  --radius-card: 10px;
+  --shadow: 0 1px 2px rgba(34, 40, 46, 0.06), 0 1px 1px rgba(34, 40, 46, 0.04);
   color-scheme: light;
 }
 
@@ -21,50 +28,78 @@
 body {
   margin: 0;
   min-height: 100vh;
-  /* grote schuine banen in twee tinten rood */
+  background: var(--app);
+  color: var(--text);
+  font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+/* startpagina en tv: grote schuine banen in twee tinten rood, witte tekst */
+body[data-theme='stripes'] {
   background: repeating-linear-gradient(135deg, var(--page) 0 180px, var(--page-dark) 180px 360px) fixed;
   color: #fff;
-  font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --muted: rgba(255, 255, 255, 0.8);
 }
 
-h1, h2, h3 { font-weight: 700; }
+h1, h2, h3 { font-weight: 700; line-height: 1.2; }
 
-/* wit vlak met donkere tekst op de rode pagina */
-.surface, .card, .chip, input, select, button.ghost { color: var(--text); --muted: #666; }
+/* wit vlak met donkere tekst, ook op de rode pagina */
+.surface, .card, .chip, input, select, textarea, :where(button.ghost) { color: var(--text); --muted: #6e6a66; }
 
-button, input, select {
-  font: inherit;
-  color: inherit;
-}
+:where(button), input, select, textarea { font: inherit; color: inherit; }
 
-button {
+/* knoppen: rood = hoofdactie, ghost = gewone knop, icon = alleen een icoon.
+   :where() = geen extra gewicht, zodat de eigen stijl van een onderdeel altijd wint. */
+:where(button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
   background: var(--accent);
   color: #fff;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  padding: 0.6em 1.1em;
+  padding: 0.55em 1.05em;
   font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
-button:disabled { opacity: 0.4; cursor: default; }
-button.ghost { background: var(--bg); color: var(--text); border: 1px solid var(--line); }
-button.small { padding: 0.25em 0.6em; font-size: 0.85em; }
+:where(button:hover:not(:disabled)) { background: #b81117; }
+:where(button:disabled) { opacity: 0.45; cursor: default; }
+:where(button:focus-visible, a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(button.ghost) { background: var(--bg); color: var(--text); border-color: var(--line); font-weight: 500; }
+:where(button.ghost:hover:not(:disabled)) { background: var(--hover); border-color: #d3cec8; }
+:where(button.icon) { background: transparent; border-color: transparent; color: #8a857f; padding: 0.35em; }
+:where(button.icon:hover:not(:disabled)) { background: rgba(34, 40, 46, 0.06); color: var(--text); }
+:where(button.small) { padding: 0.3em 0.65em; font-size: 0.85em; }
+:where(button.icon.small) { padding: 0.25em; }
 
-input, select {
+input, select, textarea {
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 0.6em 0.8em;
+  padding: 0.55em 0.75em;
   width: 100%;
 }
-input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input:hover, select:hover, textarea:hover { border-color: #d3cec8; }
+input::placeholder, textarea::placeholder { color: #b5afa8; font-weight: 400; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .card {
-  background: var(--bg);
+  background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   padding: 1rem;
+  box-shadow: var(--shadow);
 }
+body[data-theme='stripes'] .card { border-color: transparent; }
+
+/* kleine grijze kop boven een blok */
+.eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+.badge { display: inline-flex; align-items: center; gap: 0.3em; font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 0.1em 0.6em; white-space: nowrap; }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.live { background: var(--accent-soft); color: var(--accent); }
 
 .muted { color: var(--muted); }
 .ok { color: var(--green); }
@@ -84,7 +119,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 
 /* tv: geluidsgolf-animatie terwijl er muziek speelt */
 .eq { display: inline-flex; gap: 6px; align-items: flex-end; height: 60px; }
-.eq span { width: 12px; background: #fff; border-radius: 2px; animation: eq 0.9s ease-in-out infinite; }
+.eq span { width: 12px; background: currentColor; border-radius: 2px; animation: eq 0.9s ease-in-out infinite; }
 .eq span:nth-child(2) { animation-delay: 0.15s; }
 .eq span:nth-child(3) { animation-delay: 0.3s; }
 .eq span:nth-child(4) { animation-delay: 0.45s; }
