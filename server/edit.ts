@@ -5,6 +5,7 @@ import type { Question, Quiz, Song } from '../shared/types.ts';
 import { buildMix, hasFfmpeg } from '../prep/mix.ts';
 import { playlistId } from '../prep/sources.ts';
 import { jobs, runJob } from './jobs.ts';
+import { addQuestions, editQuestion, reviewQuiz, reviewRound } from './claudeEdit.ts';
 import { chorusStart, lyrics, musicBrainzYear, searchTrack, searchTracks, trackByUri, verified, type Track } from '../prep/sources.ts';
 import { song as toSong } from '../prep/build.ts';
 import * as game from './game.ts';
@@ -32,6 +33,19 @@ export async function handleEdit(msg: { action: string; [k: string]: any }, hook
     }
     case 'jobs':
       return jobs();
+    case 'claude': {
+      // Voorbeeld maken; de editor past het pas toe na "Toepassen".
+      const prompt = String(msg.prompt ?? '').slice(0, 2000);
+      const scope = String(msg.scope);
+      const title = { question: 'Claude: vraag aanpassen', add: 'Claude: vragen erbij', round: 'Claude: ronde herzien', quiz: 'Claude: quiz herzien' }[scope];
+      if (!title) throw new Error('Onbekende Claude-actie');
+      return runJob('claude', title, async (log) => {
+        if (scope === 'question') return { scope, question: await editQuestion(msg.question, prompt, log) };
+        if (scope === 'add') return { scope, questions: await addQuestions(msg.round, msg.quiz, prompt, Number(msg.count), log) };
+        if (scope === 'round') return { scope, round: await reviewRound(msg.round, prompt, log) };
+        return { scope, quiz: await reviewQuiz(msg.quiz, prompt, log) };
+      }).id;
+    }
     case 'prep': {
       playlistId(String(msg.link ?? '')); // gooit een fout bij een verkeerde link
       return runJob('prep', `Quiz maken: ${msg.name || 'playlist'}`, (log) => runPrep({ link: String(msg.link), name: msg.name, rounds: msg.rounds, perRound: msg.perRound, claude: msg.claude }, log)).id;

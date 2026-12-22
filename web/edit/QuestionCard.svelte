@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Question, Song } from '../../shared/types.ts';
-  import { checkQuestion } from '../../shared/quiz.ts';
+  import { checkQuestion, summarize } from '../../shared/quiz.ts';
   import QuestionForm from './QuestionForm.svelte';
 
   let {
@@ -39,25 +39,7 @@
   let jsonError = $state('');
   const problems = $derived(checkQuestion(q));
 
-  const summary = $derived.by(() => {
-    const first = q.songs[0];
-    const name = first ? `${first.title || '(zonder titel)'} – ${first.artists.join(', ') || '?'}` : '(nog geen nummer)';
-    switch (q.type) {
-      case 'year_order':
-      case 'medley':
-        return q.songs.map((s) => s.title || '?').join(' · ') || '(nog geen nummers)';
-      case 'rebus':
-        return `${(q.puzzle ?? []).map((p) => (typeof p === 'string' ? p : p.emoji + (p.minus ? `−${p.minus}` : ''))).join(' ')}  →  ${name}`;
-      case 'lyrics_finish':
-        return `“${q.answer ?? ''}”  →  ${name}`;
-      case 'translated':
-        return `“${q.lines?.[0] ?? ''}…”  →  ${name}`;
-      case 'parody':
-        return `${q.play?.title ?? '?'}  →  ${name}`;
-      default:
-        return `${name}${first?.year ? ` (${first.year})` : ''}`;
-    }
-  });
+  const summary = $derived(summarize(q));
 
   function showJson() {
     json = JSON.stringify(q, null, 2);

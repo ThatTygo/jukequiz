@@ -6,8 +6,8 @@ import { parodyPrompt } from './prompts.ts';
 import { musicBrainzYear, searchTrack, verified } from './sources.ts';
 
 /** Vraagt Claude om parodieën (met webzoeken). Vraagt er een paar extra, zodat er te kiezen valt. */
-export const askParodies = (context: { title: string; artists: string[] }[], count: number) =>
-  askClaude('parodieën', parodyPrompt(context.slice(0, 80), count + 5), (x): x is any[] => Array.isArray(x), true);
+export const askParodies = (context: { title: string; artists: string[] }[], count: number, extra = '') =>
+  askClaude('parodieën', parodyPrompt(context.slice(0, 80), count + 5, extra), (x): x is any[] => Array.isArray(x), true);
 
 /** Zet Claude's suggesties om in vragen. Eerst maximaal één per parodie-artiest, daarna pas aanvullen. */
 export async function parodyQuestions(parodies: any[] | undefined, count: number, warn: (m: string) => void): Promise<Question[]> {

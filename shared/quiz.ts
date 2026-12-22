@@ -110,3 +110,31 @@ export function checkRound(r: Round): string[] {
   if (r.questions.some((q) => q.type !== r.type)) out.push('Vraag van een ander type dan de ronde');
   return out;
 }
+
+/** Korte samenvatting van een vraag in één regel (editor). */
+export function summarize(q: Question): string {
+  const first = q.songs[0];
+  const name = first ? `${first.title || '(zonder titel)'} – ${first.artists.join(', ') || '?'}` : '(nog geen nummer)';
+  switch (q.type) {
+    case 'year_order':
+    case 'medley':
+      return q.songs.map((s) => s.title || '?').join(' · ') || '(nog geen nummers)';
+    case 'rebus':
+      return `${(q.puzzle ?? []).map((p) => (typeof p === 'string' ? p : p.emoji + (p.minus ? `−${p.minus}` : ''))).join(' ')}  →  ${name}`;
+    case 'lyrics_finish':
+      return `“${q.answer ?? ''}”  →  ${name}`;
+    case 'translated':
+      return `“${q.lines?.[0] ?? ''}…”  →  ${name}`;
+    case 'parody':
+      return `${q.play?.title ?? '?'}  →  ${name}`;
+    default:
+      return `${name}${first?.year ? ` (${first.year})` : ''}`;
+  }
+}
+
+/** JSON met gesorteerde sleutels en zonder lege waarden: om te vergelijken of iets echt veranderd is. */
+export function stableJson(x: unknown): string {
+  return JSON.stringify(x, (_k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, v[k]])) : v,
+  );
+}

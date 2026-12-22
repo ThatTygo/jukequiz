@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
-  import { checkQuestion, checkRound, decadeOptions, missingPuzzle, TYPE_NAMES } from '../shared/quiz.ts';
+  import { checkQuestion, checkRound, decadeOptions, missingPuzzle, newId, TYPE_NAMES } from '../shared/quiz.ts';
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
   import SongPicker from './edit/SongPicker.svelte';
   import NewQuiz from './edit/NewQuiz.svelte';
+  import ClaudePreview from './edit/ClaudePreview.svelte';
   import type { Job } from '../server/jobs.ts';
   import { connect } from './socket.svelte.ts';
   import { makeCall } from './edit/api.ts';
@@ -249,7 +250,7 @@
   spotify.loadSdk().then(() => (sdkReady = true));
 
   /** Moet in de klik zelf starten (autoplay-regels van de browser). */
-  async function preview(s: Song) {
+  async function listen(s: Song) {
     if (v && v.phase !== 'lobby' && !confirm('Er is een spel bezig. De tv stopt dan met spelen (Spotify speelt op één apparaat tegelijk). Doorgaan?')) return;
     error = '';
     try {
@@ -284,6 +285,7 @@
     const result = job.result as { file?: string; mixes?: Record<string, Question['mix'] | null> } | undefined;
     if (job.kind === 'prep' && myJobs.includes(job.id) && result?.file) refresh().then(() => open(result.file!));
     if (job.kind === 'mix' && result?.file === file && quiz && result.mixes) mergeMixes(result.mixes);
+    if (job.kind === 'claude') showClaudeResult(job);
   });
 
   /** Nieuwe mixen van de server in de open quiz zetten, zonder andere wijzigingen te raken. */
@@ -304,6 +306,64 @@
     if (!id) return;
     myJobs.push(id);
     showNew = false;
+  }
+
+  // ---------- Claude ----------
+  type ClaudeAsk = { scope: 'question' | 'add' | 'round' | 'quiz'; r?: number; qid?: string; title: string };
+  type ClaudeResult = { scope: string; question?: Question; questions?: Question[]; round?: Round; quiz?: Quiz };
+  let asking = $state<ClaudeAsk>();
+  let claudePrompt = $state('');
+  let claudeCount = $state(3);
+  const claudeJobs = new Map<string, ClaudeAsk & { file: string }>();
+  let preview = $state<{ ask: ClaudeAsk; before: Round[]; after: Round[]; result: ClaudeResult }>();
+
+  const findQuestion = (id?: string) => {
+    for (const r of quiz?.rounds ?? []) {
+      const i = r.questions.findIndex((q) => q.id === id);
+      if (i >= 0) return { r, i };
+    }
+  };
+
+  async function startClaude() {
+    const a = asking!;
+    snapshot();
+    const data: Record<string, unknown> = { scope: a.scope, prompt: claudePrompt, count: claudeCount };
+    if (a.scope === 'question') data.question = $state.snapshot(findQuestion(a.qid)?.r.questions[findQuestion(a.qid)!.i]);
+    if (a.scope === 'add' || a.scope === 'round') data.round = $state.snapshot(quiz!.rounds[a.r!]);
+    if (a.scope === 'add' || a.scope === 'quiz') data.quiz = $state.snapshot(quiz);
+    const id = await run(() => call<string>('claude', data));
+    if (!id) return;
+    claudeJobs.set(id, { ...a, file });
+    myJobs.push(id);
+    asking = undefined;
+    claudePrompt = '';
+  }
+
+  /** Klaar: voorbeeld tonen (voor/na), pas na Toepassen in de quiz. */
+  function showClaudeResult(job: Job) {
+    const ask = claudeJobs.get(job.id);
+    if (!ask || ask.file !== file || !quiz) return;
+    const res = job.result as ClaudeResult;
+    const round = (r: number, questions: Question[]): Round => ({ ...quiz!.rounds[r], questions });
+    if (res.question) {
+      const at = findQuestion(ask.qid);
+      if (!at) return void (error = 'De vraag bestaat niet meer');
+      preview = { ask, result: res, before: [{ ...at.r, questions: [at.r.questions[at.i]] }], after: [{ ...at.r, questions: [res.question] }] };
+    } else if (res.questions) preview = { ask, result: res, before: [round(ask.r!, [])], after: [round(ask.r!, res.questions)] };
+    else if (res.round) preview = { ask, result: res, before: [quiz.rounds[ask.r!]], after: [res.round] };
+    else if (res.quiz) preview = { ask, result: res, before: quiz.rounds, after: res.quiz.rounds };
+  }
+
+  function applyClaude() {
+    const { ask, result } = preview!;
+    if (result.question) {
+      const at = findQuestion(ask.qid);
+      if (at) at.r.questions[at.i] = result.question;
+    } else if (result.questions) quiz!.rounds[ask.r!].questions.push(...result.questions);
+    else if (result.round) quiz!.rounds[ask.r!] = result.round;
+    else if (result.quiz) quiz = { ...result.quiz, playlist: quiz!.playlist };
+    preview = undefined;
+    info = 'Claude-wijzigingen toegepast (nog niet opgeslagen)';
   }
 
   // ---------- pagina ----------
@@ -373,6 +433,7 @@
             <input class="msg" bind:value={message} placeholder="Wat heb je aangepast? (optioneel)" />
             <button type="button" disabled={!dirty || busy} onclick={save}>{dirty ? 'Opslaan' : 'Opgeslagen'}</button>
             <button class="small ghost" type="button" onclick={() => ((showVersions = !showVersions), showVersions && loadVersions())}>Eerdere versies</button>
+            <button class="small ghost" type="button" onclick={() => (asking = { scope: 'quiz', title: 'Claude: hele quiz herzien' })}>✨ Quiz herzien</button>
             {#if problemCount}<span class="warnc">⚠ {problemCount} waarschuwing{problemCount === 1 ? '' : 'en'}</span>{/if}
           </div>
           {#if live}
@@ -407,6 +468,8 @@
               <input class="rtitle" bind:value={round.title} aria-label="Titel van de ronde" />
               <span class="muted">{TYPE_NAMES[round.type]} · {round.questions.length} vragen</span>
               <span class="row">
+                <button class="small ghost" type="button" onclick={() => (asking = { scope: 'add', r, title: `Claude: vragen erbij in "${round.title}"` })}>✨ Vragen erbij</button>
+                <button class="small ghost" type="button" disabled={!round.questions.length} onclick={() => (asking = { scope: 'round', r, title: `Claude: "${round.title}" herzien` })}>✨ Herzien</button>
                 <button class="small ghost" type="button" disabled={r === 0} onclick={() => move(quiz!.rounds, r, -1)} aria-label="Ronde omhoog">▲</button>
                 <button class="small ghost" type="button" disabled={r === quiz.rounds.length - 1} onclick={() => move(quiz!.rounds, r, 1)} aria-label="Ronde omlaag">▼</button>
                 <button class="small ghost" type="button" onclick={() => (!round.questions.length || confirm(`Ronde "${round.title}" met ${round.questions.length} vragen verwijderen?`)) && quiz!.rounds.splice(r, 1)} aria-label="Ronde verwijderen">🗑</button>
@@ -424,7 +487,8 @@
                 onmove={(d) => move(round.questions, i, d)}
                 ontoround={(to) => to !== r && toRound(round, i, to)}
                 ondelete={() => round.questions.splice(i, 1)}
-                onplay={preview}
+                onplay={listen}
+                onclaude={() => (asking = { scope: 'question', qid: (round.questions[i].id ??= newId()), title: 'Claude: vraag aanpassen' })}
                 onreplace={(s, which) => (picking = { kind: 'song', r, i, s, play: which === 'play' })}
                 onaddsong={() => (picking = q.songs.length && !['year_order', 'medley'].includes(q.type) ? undefined : { kind: 'song', r, i })}
                 {getLyrics}
@@ -465,6 +529,27 @@
       onpick={picked}
       onclose={() => (picking = undefined)}
     />
+  {/if}
+
+  {#if asking}
+    <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && (asking = undefined)}>
+      <form class="card dialog" onsubmit={(e) => (e.preventDefault(), startClaude())} aria-label={asking.title}>
+        <h3>{asking.title}</h3>
+        <label>Wat moet Claude doen?
+          <textarea rows="4" bind:value={claudePrompt} required placeholder={asking.scope === 'question' ? 'bv. maak deze rebus makkelijker / kies een bekendere zin' : asking.scope === 'add' ? 'bv. nummers uit de jaren 80, liefst Nederlandstalig' : 'bv. maak alles iets makkelijker'}></textarea>
+        </label>
+        {#if asking.scope === 'add'}<label>Aantal vragen <input type="number" min="1" max="10" bind:value={claudeCount} class="num" /></label>{/if}
+        <p class="muted small-note">Claude werkt op de achtergrond (soms een paar minuten). Daarna zie je eerst een voorbeeld; pas na Toepassen verandert de quiz.</p>
+        <div class="row">
+          <button disabled={!claudePrompt.trim() || busy}>Vraag Claude</button>
+          <button class="ghost" type="button" onclick={() => (asking = undefined)}>Annuleren</button>
+        </div>
+      </form>
+    </div>
+  {/if}
+
+  {#if preview}
+    <ClaudePreview title={preview.ask.title} before={preview.before} after={preview.after} onapply={applyClaude} oncancel={() => (preview = undefined)} />
   {/if}
 
   {#if showNew}<NewQuiz onstart={startPrep} onclose={() => (showNew = false)} />{/if}
@@ -523,6 +608,11 @@
   .versions { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
   .versions li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; border-bottom: 1px solid var(--line); padding: 0.2rem 0; }
   details summary { cursor: pointer; color: var(--text); }
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; z-index: 20; padding: 1rem; }
+  .dialog { width: min(560px, 100%); display: grid; gap: 0.6rem; }
+  .dialog label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: #666; }
+  .dialog textarea { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5em; color: var(--text); }
+  .num { width: 6em; }
   .jobs { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: grid; gap: 0.5rem; width: min(520px, calc(100vw - 2rem)); }
   .job { display: grid; gap: 0.3rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
   .job header { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; }

@@ -45,7 +45,7 @@ ${chunks.map((c, i) => `### Fragment ${i} (${c.title} – ${c.artist})\n${c.line
 
 Formaat: [{"i": 0, "literal": ["regel 1", "..."], "chain": ["regel 1", "..."]}]`;
 
-export const parodyPrompt = (ts: Named[], count: number) => `Voor de ronde "raad het origineel van de parodie" zoek ik ${count} bekende, grappige parodieën. Spelers horen de parodie en moeten het originele nummer raden, dus het origineel moet goed herkenbaar zijn.
+export const parodyPrompt = (ts: Named[], count: number, extra = '') => `${extra ? `Extra wens van de quizmaster: ${extra}\n\n` : ''}Voor de ronde "raad het origineel van de parodie" zoek ik ${count} bekende, grappige parodieën. Spelers horen de parodie en moeten het originele nummer raden, dus het origineel moet goed herkenbaar zijn.
 
 Zorg voor VARIATIE:
 - maximaal één parodie per parodie-artiest (dus hooguit één van "Weird Al" Yankovic);
