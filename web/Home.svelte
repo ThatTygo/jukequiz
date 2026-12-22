@@ -4,13 +4,15 @@
 
   // Hosten, editen en het tv-scherm hebben de host-sleutel nodig; die onthoudt dit apparaat na de eerste keer.
   let key = $state(savedHostKey());
-  let asking = $state<'host' | 'edit'>();
+  let asking = $state<'host' | 'edit' | 'new'>();
   let input = $state('');
 
   const withKey = (route: string, k: string) => `#/${route}${k ? `?key=${encodeURIComponent(k)}` : ''}`;
-  function go(route: 'host' | 'edit') {
+  // 'new' = editor met meteen het formulier voor een nieuwe quiz
+  const target = (route: 'host' | 'edit' | 'new', k: string) => (route === 'new' ? `${withKey('edit', k)}&new=1` : withKey(route, k));
+  function go(route: 'host' | 'edit' | 'new') {
     if (!key) return void (asking = route);
-    location.hash = withKey(route, key);
+    location.hash = target(route, key);
   }
   function submit(e: Event) {
     e.preventDefault();
@@ -18,7 +20,7 @@
     if (!k) return;
     saveHostKey(k);
     key = k;
-    location.hash = withKey(asking!, k);
+    location.hash = target(asking!, k);
   }
 </script>
 
@@ -39,6 +41,11 @@
       <span class="txt"><b>Hosten</b><small>De quiz leiden</small></span>
       <Icon name="chevron-right" />
     </button>
+    <button class="item" type="button" onclick={() => go('new')}>
+      <span class="ic"><Icon name="plus" size={24} /></span>
+      <span class="txt"><b>Nieuwe quiz</b><small>Van een Spotify-playlist of leeg</small></span>
+      <Icon name="chevron-right" />
+    </button>
     <button class="item" type="button" onclick={() => go('edit')}>
       <span class="ic"><Icon name="edit" size={24} /></span>
       <span class="txt"><b>Bewerken</b><small>Quizzes maken en aanpassen</small></span>
@@ -57,7 +64,7 @@
         <span class="eyebrow">Host-sleutel</span>
         <input bind:value={input} placeholder="Sleutel of hele host-link" autocomplete="off" required />
       </label>
-      <small class="muted">Staat in de host-link (<code>…?key=…</code>), bijvoorbeeld via <code>muziekquiz links --vps</code>. Dit apparaat onthoudt hem.</small>
+      <small class="muted">Eén keer per apparaat: daarna onthoudt dit apparaat hem voor hosten, bewerken en het tv-scherm. De sleutel staat in de host-link (<code>…?key=…</code>), bijvoorbeeld via <code>muziekquiz links --vps</code>.</small>
       <div class="row">
         <button>Verder</button>
         <button class="ghost" type="button" onclick={() => (asking = undefined)}>Annuleren</button>

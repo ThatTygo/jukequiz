@@ -60,13 +60,15 @@ npm run remix -- quizzes/<naam>.json
 npm start
 ```
 
-De terminal toont de links:
+De terminal toont de links. Het adres zelf (`http://<laptop-ip>:3000`, of je domein op een VPS) opent een **startpagina** met de keuzes *Spelen*, *Hosten*, *Nieuwe quiz*, *Bewerken* en *Tv-scherm*.
 
 | Scherm | Waar | Link |
 |---|---|---|
 | Tv | Laptop, op de tv (moet `127.0.0.1` zijn voor Spotify) | `http://127.0.0.1:3000/#/tv` |
-| Host-paneel | Laptop of telefoon | Geheime link uit de terminal (`…/#/host?key=…`) |
-| Spelers | Telefoon, zelfde wifi | `http://<laptop-ip>:3000`, daarna de kamercode intypen |
+| Host-paneel | Laptop of telefoon | Geheime link uit de terminal (`…/#/host?key=…`), of *Hosten* op de startpagina |
+| Spelers | Telefoon, zelfde wifi | `http://<laptop-ip>:3000`, kies *Spelen* en typ de kamercode |
+
+**Host-sleutel:** *Hosten*, *Nieuwe quiz*, *Bewerken* en het tv-scherm hebben de geheime sleutel nodig (anders kan elke speler quizzes aanpassen). Op de startpagina vul je hem op elk apparaat één keer in (de sleutel zelf of de hele host-link plakken); daarna onthoudt dat apparaat hem. Opnieuw opvragen: `muziekquiz links` (of `muziekquiz links --vps`).
 
 Kunnen telefoons de pagina niet openen? Dan blokkeert de firewall poort 3000. Op Ubuntu zet je hem zo open voor je thuisnetwerk:
 ```bash
@@ -76,8 +78,8 @@ sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp
 1. Klik op het tv-scherm op **Start tv-scherm**. Lukt Spotify niet, kies dan *Zonder Spotify verder*.
 2. Kies in het host-paneel een quiz, kies *Individueel* of *Teams* (één telefoon per team) en klik **Laden**.
 3. Spelers doen mee met de kamercode. Klik daarna **Start quiz**.
-4. Per vraag klik je: **volgende vraag**, dan **Sluit vraag**, dan **Onthul**, dan **Volgende**. Er is geen timer; jij bepaalt het tempo. Met **◀ Terug** ga je een stap terug (een gesloten vraag gaat dan weer open en de punten daarvan vervallen tot je opnieuw sluit).
-5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (❓) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten. Elke wijziging is meteen zichtbaar op de tv en de telefoons.
+4. Per vraag klik je: **volgende vraag**, dan **Sluit vraag**, dan **Onthul**, dan **Volgende**. Er is geen timer; jij bepaalt het tempo. Met **Terug** ga je een stap terug (een gesloten vraag gaat dan weer open en de punten daarvan vervallen tot je opnieuw sluit).
+5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (label *twijfel*) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten. Elke wijziging is meteen zichtbaar op de tv en de telefoons.
 
 De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel verder waar het was.
 
@@ -139,15 +141,15 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
    journalctl -u muziekquiz -n 20
    ```
    Daar staan de tv-link, de host-link en de Spotify-login (allemaal met `?key=…`). Open de login één keer en log in bij Spotify.
-9. **Spelen:** open de tv-link in Chrome op de laptop aan de tv. Spelers gaan naar `https://quiz.mijndomein.nl`.
+9. **Spelen:** open de tv-link in Chrome op de laptop aan de tv (of `https://quiz.mijndomein.nl` → *Tv-scherm*). Spelers gaan naar `https://quiz.mijndomein.nl` en kiezen *Spelen*.
 
    **Extern tv-scherm** (geen lange link intypen): zet in het host-paneel *Tv-scherm* op **Extern**. Open op het scherm `https://quiz.mijndomein.nl/#/tv`; dat toont een koppelcode van 4 cijfers. Typ die in het host-paneel en klik **Koppel**. Het scherm onthoudt de koppeling. Met **Intern** werkt alleen de tv-link met sleutel (zoals hiervoor). Spotify speelt alleen in een browser die het ondersteunt (Chrome, Edge, Firefox op een computer); de browser van een smart-tv kan dat meestal niet.
 
 ### Quiz-editor
 
-Open de editor via **✎ Quiz bewerken** in het host-paneel (`/#/edit?key=…`).
+Open de editor via *Nieuwe quiz* of *Bewerken* op de startpagina, of via **Bewerken** in de bovenbalk van het host-paneel (`/#/edit?key=…`).
 
-- **Nieuwe quiz:** *+ Quiz van playlist* (link plakken, rondes kiezen, met of zonder Claude; je ziet de voortgang onderin) of *+ Lege quiz*.
+- **Nieuwe quiz:** *Nieuwe quiz* op de startpagina opent meteen het formulier. In de editor: *Nieuwe quiz van playlist* (link plakken, naam, rondes en aantal vragen kiezen, met of zonder Claude; je ziet de voortgang onderin en daarna opent de quiz) of *Nieuwe lege quiz* (zelf rondes en vragen toevoegen). Is er geen quiz open, dan staan beide keuzes groot in het midden.
 - **Bewerken:** klik een vraag open. Per vraagtype een formulier (titel, artiest, jaar, fragment, rebus, regels, …) of de JSON-tab. ▲▼ verschuift, *Naar ronde…* verplaatst, 🗑 verwijdert. *+ Vraag* zoekt een nummer op Spotify, uit de playlist van de quiz of via een YouTube-link en vult jaar, startmoment en lyrics zelf in. Bij *Finish the lyrics* kies je de zin uit de lyrics.
 - **▶** speelt een fragment af in de editor (Chrome/Edge/Firefox). Tijdens een spel stopt de tv dan.
 - **✨ Claude:** pas een vraag aan, laat vragen bij een ronde maken of laat een ronde of de hele quiz herzien. Je ziet eerst wat er verandert; pas na *Toepassen* staat het in de editor.
@@ -265,9 +267,11 @@ Nieuwe quizzes hebben geen herstart nodig: ververs het host-paneel of de editor.
 
 | Adres | Wat het is |
 |---|---|
+| `/` | Startpagina: Spelen, Hosten, Nieuwe quiz, Bewerken of Tv-scherm |
+| `/#/play` | Spelers: kamercode en naam invullen |
 | `/#/tv?key=…` | Tv-scherm (intern), link uit de terminal of log |
 | `/#/tv` | Tv-scherm (extern): toont een koppelcode als *Tv-scherm* op Extern staat |
 | `/#/host?key=…` | Host-paneel |
-| `/#/edit?key=…` | Quiz-editor (ook via *✎ Quiz bewerken* in het host-paneel) |
-| `/` | Spelers: kamercode en naam invullen |
+| `/#/edit?key=…` | Quiz-editor (ook via *Bewerken* in de bovenbalk) |
+| `/#/edit?key=…&new=1` | Editor met meteen het formulier voor een nieuwe quiz |
 | `/auth/login?key=…` | Eenmalig inloggen bij Spotify |

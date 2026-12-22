@@ -3,7 +3,7 @@
   import type { QuestionType } from '../../shared/types.ts';
   import { DEFAULT_ROUNDS, TYPE_NAMES } from '../../shared/quiz.ts';
 
-  let { onstart, onclose }: { onstart: (opts: { link: string; name: string; rounds: QuestionType[]; perRound?: number; claude: boolean }) => void; onclose: () => void } = $props();
+  let { onstart, onclose, onempty }: { onempty?: () => void; onstart: (opts: { link: string; name: string; rounds: QuestionType[]; perRound?: number; claude: boolean }) => void; onclose: () => void } = $props();
 
   let link = $state('');
   let name = $state('');
@@ -51,7 +51,10 @@
       {/each}
     </fieldset>
     <p class="muted note">Maken duurt een paar minuten (MusicBrainz 1 nummer per seconde, Claude). Je ziet de voortgang onderin; je kunt intussen verder werken.</p>
-    <button disabled={!link.trim() || !rounds.some((r) => r.on)}>Maken</button>
+    <div class="row">
+      <button disabled={!link.trim() || !rounds.some((r) => r.on)}>Maken</button>
+      {#if onempty}<button class="ghost" type="button" onclick={onempty}>Liever een lege quiz</button>{/if}
+    </div>
   </form>
 </div>
 

@@ -27,6 +27,7 @@
   let list = $state<Entry[]>([]);
   let backup = $state<{ remote: boolean; behind: boolean; error: string }>();
   const startFile = params.get('file') ?? '';
+  const startNew = params.get('new') === '1'; // vanaf de startpagina: meteen 'nieuwe quiz'
   let file = $state('');
   let quiz = $state<Quiz>();
   let saved = $state(''); // JSON van de laatst opgeslagen versie
@@ -375,6 +376,7 @@
   // ---------- pagina ----------
   refresh();
   if (startFile) open(startFile);
+  if (startNew) (showNew = true), setHash();
   $effect(() => {
     const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();
     window.addEventListener('beforeunload', warn);
@@ -575,7 +577,7 @@
     <ClaudePreview title={preview.ask.title} before={preview.before} after={preview.after} onapply={applyClaude} oncancel={() => (preview = undefined)} />
   {/if}
 
-  {#if showNew}<NewQuiz onstart={startPrep} onclose={() => (showNew = false)} />{/if}
+  {#if showNew}<NewQuiz onstart={startPrep} onclose={() => (showNew = false)} onempty={() => ((showNew = false), createEmpty())} />{/if}
 
   {#if visibleJobs.length}
     <div class="jobs">
