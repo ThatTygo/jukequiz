@@ -15,7 +15,7 @@
 
   const v = $derived(store.view);
   const q = $derived(v?.question);
-  const qKey = $derived(v ? `${v.round}.${v.q}` : '');
+  const qKey = $derived(v?.question?.id ?? (v ? `${v.round}.${v.q}` : ''));
   const nextLabel: Record<string, string> = {
     lobby: '▶ Start quiz',
     intro: '▶ Eerste vraag',

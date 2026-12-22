@@ -28,6 +28,7 @@ export type QuestionType =
 export type RebusPart = string | { emoji: string; minus?: string };
 
 export interface Question {
+  id?: string; // vast ID: antwoorden blijven bij hun vraag als de quiz tijdens het spel verandert
   type: QuestionType;
   songs: Song[]; // de te raden nummers (meestal 1; medley/volgorde meerdere)
   variant?: 'emoji' | 'classic' | 'missing' | 'literal' | 'chain';
@@ -59,6 +60,7 @@ export interface Round {
 export interface Quiz {
   title: string;
   rounds: Round[];
+  playlist?: Song[]; // hele playlist, om in de editor nummers uit toe te voegen
 }
 
 // Spel

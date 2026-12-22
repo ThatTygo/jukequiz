@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Question, Quiz, Song } from '../shared/types.ts';
+import * as game from './game.ts';
+
+const song = (title: string, year: number): Song => ({ title, artists: ['X'], year, startMs: 0, durationMs: 1 });
+const q = (id: string, year: number): Question => ({ id, type: 'year_exact', songs: [song(id, year)] });
+const quiz = (...rounds: Question[][]): Quiz => ({ title: 't', rounds: rounds.map((questions) => ({ type: 'year_exact', title: 'r', questions })) });
+
+function start(qz: Quiz) {
+  Object.assign(game.state, { quizFile: 'x.json', quiz: structuredClone(qz), phase: 'lobby', round: 0, q: 0, answers: {}, players: [{ id: 'p', name: 'P', connected: true, adjust: 0 }] });
+}
+/** Speel vraag voor vraag: antwoord altijd het goede jaar (3 punten per vraag). */
+function playUntil(id: string) {
+  while (game.question()?.id !== id || game.state.phase !== 'open') {
+    if (game.state.phase === 'open') game.submit('p', { year: game.question()!.songs[0].year });
+    game.next();
+  }
+}
+
+test('answers move with their question when the quiz is edited live', () => {
+  start(quiz([q('a', 1970), q('b', 1980)], [q('c', 1990), q('d', 2000)]));
+  playUntil('c');
+  assert.equal(game.score('p'), 6);
+  // b naar de tweede ronde achter c, d weg, nieuwe e ervoor
+  const paused = game.applyQuiz('x.json', quiz([q('e', 1960), q('a', 1970)], [q('c', 1990), q('b', 1980)]));
+  assert.equal(paused, false);
+  assert.deepEqual([game.state.round, game.state.q, game.state.phase], [1, 0, 'open']);
+  assert.equal(game.question()?.id, 'c');
+  assert.equal(game.score('p'), 6); // a en b houden hun punten
+  // een andere quiz bewerken raakt het spel niet
+  assert.equal(game.applyQuiz('ander.json', quiz([q('z', 2000)])), false);
+  assert.equal(game.question()?.id, 'c');
+});
+
+test('deleting answered and current questions', () => {
+  start(quiz([q('a', 1970), q('b', 1980), q('c', 1990)]));
+  playUntil('b');
+  game.submit('p', { year: 1980 });
+  // huidige vraag b weg: c schuift op b's plek en staat open; a houdt zijn punten
+  assert.equal(game.applyQuiz('x.json', quiz([q('a', 1970), q('c', 1990)])), true);
+  assert.deepEqual([game.state.round, game.state.q, game.state.phase, game.question()?.id], [0, 1, 'open', 'c']);
+  assert.equal(game.score('p'), 3);
+  // nu ook a en c weg, alleen een nieuwe d: geen vraag meer op deze plek → tussenstand
+  assert.equal(game.applyQuiz('x.json', quiz([q('d', 2000)])), true);
+  assert.deepEqual([game.state.round, game.state.q, game.state.phase], [0, 0, 'scores']);
+  assert.equal(game.score('p'), 0);
+  assert.deepEqual(Object.keys(game.state.answers), []);
+});
+
+test('empty rounds are skipped and ids are added', () => {
+  const qz = quiz([], [q('a', 1970)]);
+  delete qz.rounds[1].questions[0].id;
+  start(qz);
+  game.applyQuiz('x.json', qz);
+  assert.equal(game.state.quiz.rounds.length, 1);
+  assert.ok(game.state.quiz.rounds[0].questions[0].id);
+});

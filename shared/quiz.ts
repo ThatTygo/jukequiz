@@ -1,0 +1,106 @@
+// Pure helpers voor quizzes: gedeeld door server, prep en de editor in de browser.
+import type { Question, QuestionType, Quiz, RebusPart, Round } from './types.ts';
+
+/** Kort willekeurig ID (ook in de browser op http, waar crypto.randomUUID ontbreekt). */
+export const newId = () => Math.random().toString(36).slice(2, 10);
+
+/** Geeft elke vraag een vast ID. Geeft true terug als er iets is toegevoegd. */
+export function withIds(quiz: Quiz): boolean {
+  let changed = false;
+  for (const r of quiz.rounds) for (const q of r.questions) if (!q.id) (q.id = newId()), (changed = true);
+  return changed;
+}
+
+export const shuffle = <T>(a: T[]): T[] => {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+};
+
+/** 4 opeenvolgende decennia waar het goede tussen zit, op een willekeurige plek. */
+export function decadeOptions(year: number): number[] {
+  const d = Math.floor(year / 10) * 10;
+  const start = Math.min(d - 10 * Math.floor(Math.random() * 4), 1990); // niet voorbij de jaren 2020
+  return [0, 1, 2, 3].map((i) => start + 10 * i);
+}
+
+/** Letters per woord gehusseld ("BOHEMIAN RHAPSODY" → "MHIEOBAN SDYRPHOA"); leestekens vallen weg. */
+export function anagram(title: string): string {
+  return title
+    .replace(/\s*[([].*?[)\]]/g, '') // "(Mach' den Hub Hub Hub)" laten we weg
+    .toUpperCase()
+    .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
+    .filter(Boolean)
+    .map((w) => {
+      let s = w;
+      for (let i = 0; i < 20 && s === w && new Set(w).size > 1; i++) s = shuffle([...w]).join('');
+      return s;
+    })
+    .join(' ');
+}
+
+/** Klinkers weg ("BHMN RHPSDY") of een anagram van de titel. */
+export function missingPuzzle(title: string, vowels: boolean): RebusPart[] {
+  if (vowels) return [title.toUpperCase().replace(/[AEIOUÀ-ÖØ-Ý]/g, '').replace(/\s+/g, ' ')];
+  return [anagram(title)];
+}
+
+export const TYPE_NAMES: Record<QuestionType, string> = {
+  title_artist: 'Titel en artiest', year_exact: 'Jaartal', year_decade: 'Decennium', year_order: 'Oud of nieuw',
+  timeline: 'Tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Vertaalde lyrics',
+  medley: 'Medley', parody: 'Parodie',
+};
+
+/** Problemen met een vraag (de editor toont ze als waarschuwing; opslaan blijft mogelijk). */
+export function checkQuestion(q: Question): string[] {
+  const out: string[] = [];
+  const songs = q.type === 'parody' && q.play ? [...q.songs, q.play] : q.songs;
+  if (!q.songs.length) out.push('Geen nummer');
+  for (const s of songs) {
+    const name = s.title || '(zonder titel)';
+    if (!s.title.trim()) out.push('Nummer zonder titel');
+    if (!s.artists.length) out.push(`${name}: geen artiest`);
+    if (!s.year || s.year < 1900) out.push(`${name}: geen jaar`);
+    if (!s.uri && !s.youtubeId && !(q.type === 'medley' && q.mix)) out.push(`${name}: geen Spotify- of YouTube-bron`);
+    if (s.durationMs <= 0 && ['title_artist', 'year_exact', 'year_decade', 'year_order', 'timeline', 'lyrics_finish', 'medley'].includes(q.type)) out.push(`${name}: fragment zonder lengte`);
+  }
+  switch (q.type) {
+    case 'year_order':
+      if (q.songs.length !== 3) out.push(`Oud of nieuw heeft 3 nummers nodig (nu ${q.songs.length})`);
+      break;
+    case 'medley':
+      if (q.songs.length < 2 || q.songs.length > 6) out.push(`Een medley heeft 2 tot 6 nummers (nu ${q.songs.length})`);
+      break;
+    case 'lyrics_finish':
+      if (!q.answer?.trim()) out.push('Geen zin om aan te vullen');
+      break;
+    case 'rebus':
+      if (!q.puzzle?.length) out.push('Geen puzzel');
+      break;
+    case 'translated':
+      if (!q.lines?.some((l) => l.trim())) out.push('Geen vertaalde regels');
+      break;
+    case 'year_decade': {
+      const d = Math.floor((q.songs[0]?.year ?? 0) / 10) * 10;
+      if (!q.options?.includes(d)) out.push(`De decennium-opties missen het goede antwoord (${d})`);
+      break;
+    }
+    case 'parody':
+      if (!q.play) out.push('Geen parodie om af te spelen');
+      break;
+  }
+  return out;
+}
+
+/** Problemen met een ronde (zonder die van de vragen zelf). */
+export function checkRound(r: Round): string[] {
+  const out: string[] = [];
+  if (!r.questions.length) out.push('Ronde zonder vragen (wordt overgeslagen in het spel)');
+  if (r.type === 'timeline' && !r.startCards?.length) out.push('Tijdlijn zonder startkaarten');
+  if (r.questions.some((q) => q.type !== r.type)) out.push('Vraag van een ander type dan de ronde');
+  return out;
+}

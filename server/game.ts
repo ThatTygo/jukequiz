@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Answer, GameState, Part, PlayCommand, Question, Quiz, Song, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
+import { newId, withIds } from '../shared/quiz.ts';
 
 const SAVE = 'data/game.json';
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
@@ -10,6 +11,19 @@ export let state: GameState = existsSync(SAVE)
   ? JSON.parse(readFileSync(SAVE, 'utf8'))
   : { code: newCode(), quizFile: '', quiz: { title: '', rounds: [] }, mode: 'solo', phase: 'lobby', round: 0, q: 0, players: [], answers: {} };
 state.players.forEach((p) => (p.connected = false));
+migrateIds();
+
+/** Oude spelstatus: antwoorden stonden onder "ronde.vraag"; nu onder het vaste vraag-ID. */
+function migrateIds() {
+  state.quiz.rounds.forEach((r, ri) =>
+    r.questions.forEach((q, qi) => {
+      if (q.id) return;
+      q.id = newId();
+      const old = state.answers[`${ri}.${qi}`];
+      if (old) (state.answers[q.id!] = old), delete state.answers[`${ri}.${qi}`];
+    }),
+  );
+}
 
 export function save() {
   mkdirSync('data', { recursive: true });
@@ -18,7 +32,10 @@ export function save() {
 
 export const listQuizzes = () => (existsSync('quizzes') ? readdirSync('quizzes').filter((f) => f.endsWith('.json')) : []);
 
-const key = (r = state.round, q = state.q) => `${r}.${q}`;
+// Antwoorden staan onder het vraag-ID (zonder ID: "ronde.vraag").
+const key = (r = state.round, q = state.q) => state.quiz.rounds[r]?.questions[q]?.id ?? `${r}.${q}`;
+/** Rondes zonder vragen slaat het spel over. */
+const playable = (quiz: Quiz): Quiz => ({ ...quiz, rounds: quiz.rounds.filter((r) => r.questions.length) });
 const round = () => state.quiz.rounds[state.round];
 export const question = (): Question | undefined => round()?.questions[state.q];
 
@@ -71,8 +88,39 @@ export function score(playerId: string, hideCurrent = false): number {
 export function loadQuiz(file: string) {
   if (!listQuizzes().includes(file)) throw new Error('Quiz niet gevonden');
   const quiz: Quiz = JSON.parse(readFileSync(`quizzes/${file}`, 'utf8'));
-  state = { ...state, quizFile: file, quiz, phase: 'lobby', round: 0, q: 0, answers: {} };
+  withIds(quiz);
+  state = { ...state, quizFile: file, quiz: playable(quiz), phase: 'lobby', round: 0, q: 0, answers: {} };
   state.players.forEach((p) => (p.adjust = 0));
+}
+
+/**
+ * De quiz is bewerkt terwijl hij geladen is: meteen doorvoeren. Antwoorden blijven bij hun vraag (ID);
+ * die van verwijderde vragen vervallen. Geeft true als de huidige vraag weg is (tv moet dan stoppen).
+ */
+export function applyQuiz(file: string, edited: Quiz): boolean {
+  if (file !== state.quizFile) return false;
+  const quiz = playable(structuredClone(edited));
+  withIds(quiz);
+  const current = ['open', 'closed', 'reveal'].includes(state.phase) ? question()?.id : undefined;
+  const ids = new Set(quiz.rounds.flatMap((r) => r.questions.map((q) => q.id)));
+  for (const k of Object.keys(state.answers)) if (!ids.has(k)) delete state.answers[k];
+  state.quiz = quiz;
+  if (!quiz.rounds.length) return Object.assign(state, { phase: 'lobby', round: 0, q: 0 }), true;
+  if (state.phase === 'lobby') return false;
+  if (current) {
+    for (const [r, round] of quiz.rounds.entries()) {
+      const q = round.questions.findIndex((x) => x.id === current);
+      if (q >= 0) return Object.assign(state, { round: r, q }), false;
+    }
+  }
+  // Ronde-scherm (intro/stand/eind) of de huidige vraag is verwijderd: zelfde plek, binnen de grenzen.
+  state.round = Math.min(state.round, quiz.rounds.length - 1);
+  const n = quiz.rounds[state.round].questions.length;
+  if (state.phase === 'intro') state.q = 0;
+  else if (state.phase === 'scores' || state.phase === 'end') state.q = n - 1;
+  else if (state.q < n) return (state.phase = 'open'), true;
+  else return Object.assign(state, { q: n - 1, phase: 'scores' }), true;
+  return false;
 }
 
 function closeQuestion() {
