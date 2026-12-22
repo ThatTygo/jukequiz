@@ -594,6 +594,7 @@
   .pick { all: unset; cursor: pointer; display: grid; color: var(--text); }
   .pick small { color: #777; font-size: 0.75rem; }
   .editor { display: grid; gap: 0.8rem; min-width: 0; }
+  .editor > :global(*) { min-width: 0; }
   .bar { position: sticky; top: 0; z-index: 2; display: grid; gap: 0.5rem; }
   .title { font-size: 1.4rem; font-weight: 700; }
   .msg { flex: 1; min-width: 12em; width: auto; }
@@ -626,5 +627,7 @@
     .menu { display: block; width: 100%; }
     .side:not(.open) .side-body { display: none; }
     .bar { position: static; }
+    .msg { min-width: 0; flex-basis: 100%; }
+    .rtitle { min-width: 0; flex-basis: 100%; }
   }
 </style>

@@ -107,7 +107,8 @@
   .sum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .warn { color: var(--warn); font-weight: 600; white-space: nowrap; }
   .tools { display: flex; gap: 0.25rem; align-items: center; }
-  .tools select { width: auto; padding: 0.2em 0.3em; font-size: 0.8rem; }
+  .tools select { width: auto; max-width: 10em; padding: 0.2em 0.3em; font-size: 0.8rem; }
+  @media (max-width: 600px) { .toggle { flex-basis: 100%; } .sum { white-space: normal; } }
   .problems { margin: 0; padding-left: 1.2rem; color: var(--warn); font-size: 0.85rem; }
   .tabs, .row { display: flex; gap: 0.4rem; }
   .json { font-family: ui-monospace, monospace; font-size: 0.8rem; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5em; color: var(--text); }
