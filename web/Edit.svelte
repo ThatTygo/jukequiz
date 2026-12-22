@@ -403,8 +403,8 @@
       <div class="side-body">
         <span class="eyebrow">Quizzes</span>
         <div class="row">
-          <button class="small" type="button" onclick={() => (showNew = true)}><Icon name="plus" size={16} /> Van playlist</button>
-          <button class="small ghost" type="button" onclick={createEmpty}><Icon name="plus" size={16} /> Leeg</button>
+          <button class="newbtn" type="button" onclick={() => (showNew = true)}><Icon name="plus" /> Nieuwe quiz van playlist</button>
+          <button class="newbtn ghost" type="button" onclick={createEmpty}><Icon name="plus" /> Nieuwe lege quiz</button>
         </div>
         <ul class="list">
           {#each list as e (e.file)}
@@ -431,7 +431,22 @@
 
     <section class="editor">
       {#if !quiz}
-        <div class="card"><p>Kies links een quiz, of maak een nieuwe.</p></div>
+        <div class="card empty">
+          <h2>Nieuwe quiz maken</h2>
+          <p class="muted">Of kies links een bestaande quiz om te bewerken.</p>
+          <div class="starts">
+            <button class="start" type="button" onclick={() => (showNew = true)}>
+              <span class="sic"><Icon name="music" size={26} /></span>
+              <b>Van een Spotify-playlist</b>
+              <small>Plak een link; rondes en vragen worden gemaakt (met of zonder Claude)</small>
+            </button>
+            <button class="start" type="button" onclick={createEmpty}>
+              <span class="sic"><Icon name="file-plus" size={26} /></span>
+              <b>Lege quiz</b>
+              <small>Zelf rondes en vragen toevoegen (met Spotify zoeken en Claude)</small>
+            </button>
+          </div>
+        </div>
       {:else}
         <div class="card bar">
           <input class="title" bind:value={quiz.title} aria-label="Titel van de quiz" />
@@ -595,6 +610,16 @@
   main { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 1.25rem; padding: 1.25rem 1rem; max-width: 1400px; margin: 0 auto; align-items: start; }
   .side { position: sticky; top: calc(52px + 1.25rem); max-height: calc(100vh - 52px - 2.5rem); overflow: auto; padding: 0.8rem; }
   .side-body { display: grid; gap: 0.6rem; }
+  .newbtn { width: 100%; justify-content: flex-start; }
+  .empty { display: grid; gap: 0.4rem; padding: 1.5rem; }
+  .empty h2 { margin: 0; }
+  .empty p { margin: 0 0 0.6rem; }
+  .starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem; }
+  .start { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 0.35rem; justify-items: start; padding: 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-card); color: var(--text); }
+  .start:hover { border-color: var(--accent); background: var(--hover); }
+  .start:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .start small { color: var(--muted); }
+  .sic { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); margin-bottom: 0.2rem; }
   .menu { display: none; }
   .list { list-style: none; padding: 0; margin: 0 -0.4rem; display: grid; }
   .list li { display: flex; align-items: center; gap: 0.2rem; border-radius: var(--radius); padding: 0.15rem 0.2rem 0.15rem 0.6rem; }
