@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # muziekquiz upload <playlist-link> --name "Naam" [prep-opties]   quiz maken en op de VPS zetten
 # muziekquiz sync                                                  aangepaste quizzes/mixen naar de VPS
+# muziekquiz links [--vps]                                         tv-, host-, speler- en loginlinks (van deze computer of de VPS)
 # De VPS staat in .env: VPS=gebruiker@server (en VPS_DIR als de map niet ~/muziekquiz is).
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
@@ -12,11 +13,28 @@ VPS_DIR=$(env_var VPS_DIR); VPS_DIR=${VPS_DIR:-muziekquiz}
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
+  links)  if [ "${1:-}" = --vps ]; then
+            [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; }
+            exec ssh "$VPS" "cd $VPS_DIR && bin/muziekquiz links"
+          fi
+          [ -f data/host-key.txt ] || { echo "Nog geen sleutel: start de quiz eerst één keer."; exit 1; }
+          key=$(cat data/host-key.txt)
+          url=$(env_var PUBLIC_URL); url=${url%/}
+          port=$(env_var PORT); port=${port:-3000}
+          lan="http://$(hostname -I | awk '{print $1}'):$port"
+          local="${url:-http://127.0.0.1:$port}"
+          echo "Tv-scherm:          $local/#/tv?key=$key"
+          [ -n "$url" ] && echo "Tv-scherm (extern): $url/#/tv   (koppelcode, als Tv-scherm op Extern staat)"
+          echo "Host-paneel:        $local/#/host?key=$key"
+          [ -z "$url" ] && echo "Host op telefoon:   $lan/#/host?key=$key"
+          echo "Spelers:            ${url:-$lan}"
+          echo "Spotify-login:      $local/auth/login?key=$key"
+          exit 0 ;;
   upload) [ $# -gt 0 ] || { echo 'Gebruik: muziekquiz upload <playlist-link> --name "Naam"'; exit 1; }
           [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; }
           npx tsx --env-file-if-exists=.env prep/index.ts "$@" ;;
   sync)   [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; } ;;
-  *)      sed -n '2,3s/^# //p' "$0"; exit 1 ;;
+  *)      sed -n '2,4s/^# //p' "$0"; exit 1 ;;
 esac
 
 echo "📤 Naar $VPS…"

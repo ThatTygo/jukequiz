@@ -181,6 +181,8 @@ npm run check   # typecheck
 | `npm run remix -- quizzes/<naam>.json --parody` | Parodie-ronde van een bestaande quiz opnieuw laten maken door Claude |
 | `muziekquiz upload <playlist-link> --name "Naam"` | Quiz maken (zelfde opties als `prep`) en meteen op de VPS zetten: commit, push, `git pull` op de VPS, mixen erbij |
 | `muziekquiz sync` | Aangepaste quiz-bestanden en mixen naar de VPS (commit, push, `git pull` op de VPS) |
+| `muziekquiz links` | De tv-, host-, speler- en loginlinks van de quiz op deze computer opnieuw tonen |
+| `muziekquiz links --vps` | Dezelfde links van de quiz op de VPS (via ssh) |
 | `deploy/upload.sh gebruiker@vps` | Alles via rsync naar `/opt/muziekquiz` op de VPS kopiëren, bouwen en herstarten (alternatief voor git) |
 | `npm run dev` | Ontwikkelen: bouwt de frontend en herstart de server bij elke wijziging |
 | `npm test` | Tests voor nakijken, punten en prep |
@@ -195,7 +197,8 @@ npm run check   # typecheck
 | `cd ~/muziekquiz && git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz` | Nieuwe code binnenhalen, bouwen en de quiz herstarten |
 | `sudo systemctl status muziekquiz` | Draait de quiz? |
 | `sudo systemctl restart muziekquiz` | Quiz herstarten (bv. na het aanpassen van `.env`) |
-| `sudo journalctl -u muziekquiz -n 20 --no-pager` | Laatste logregels, met de tv-, host- en loginlinks |
+| `bin/muziekquiz links` | De tv-, host-, speler- en loginlinks tonen (in `~/muziekquiz`) |
+| `sudo journalctl -u muziekquiz -n 20 --no-pager` | Laatste logregels |
 | `sudo journalctl -u muziekquiz -f` | Logs live volgen (stoppen met Ctrl+C) |
 
 Nieuwe quizzes hebben geen herstart nodig: ververs het host-paneel.
