@@ -3,6 +3,8 @@
 Muziekquiz op basis van je eigen Spotify-playlist, voor een avond samen in één ruimte.
 De laptop van de host draait de server en is aangesloten op de tv. Spelers (of teams) antwoorden op hun telefoon.
 
+Alle commando's op een rij: zie [Alle commando's](#alle-commandos) onderaan.
+
 ## Eenmalig instellen
 
 1. **Node 22** en de dependencies installeren:
@@ -162,3 +164,48 @@ npm run check   # typecheck
 - `prep/`: maakt quiz-bestanden (Spotify, MusicBrainz, LRCLIB, `claude -p`)
 - `web/`: Svelte-schermen `Tv`, `Host`, `Play`
 - `shared/types.ts`: het quiz-formaat
+
+## Alle commando's
+
+### Op je laptop (in de projectmap)
+
+| Commando | Wat het doet |
+|---|---|
+| `npm install` | Dependencies installeren (eenmalig, en na een `git pull` met nieuwe packages) |
+| `npm start` | Frontend bouwen en de server starten. De terminal toont de links voor tv, host en spelers |
+| `npm run prep -- <playlist-link> --name "Naam"` | Quiz maken van een eigen Spotify-playlist. Schrijft `quizzes/<naam>.json` (en mixen in `media/`) |
+| &nbsp;&nbsp;`--rounds title_artist,year_exact,…` | Welke rondes, in die volgorde |
+| &nbsp;&nbsp;`--per-round 5` | Aantal vragen per ronde |
+| &nbsp;&nbsp;`--no-claude` | Zonder Claude: vertaal- en parodie-rondes vallen af |
+| `npm run remix -- quizzes/<naam>.json` | Medley-mixen van een bestaande quiz opnieuw maken (bv. na het installeren van ffmpeg) |
+| `npm run remix -- quizzes/<naam>.json --parody` | Parodie-ronde van een bestaande quiz opnieuw laten maken door Claude |
+| `muziekquiz upload <playlist-link> --name "Naam"` | Quiz maken (zelfde opties als `prep`) en meteen op de VPS zetten: commit, push, `git pull` op de VPS, mixen erbij |
+| `muziekquiz sync` | Aangepaste quiz-bestanden en mixen naar de VPS (commit, push, `git pull` op de VPS) |
+| `deploy/upload.sh gebruiker@vps` | Alles via rsync naar `/opt/muziekquiz` op de VPS kopiëren, bouwen en herstarten (alternatief voor git) |
+| `npm run dev` | Ontwikkelen: bouwt de frontend en herstart de server bij elke wijziging |
+| `npm test` | Tests voor nakijken, punten en prep |
+| `npm run check` | Typecheck van de code |
+
+`muziekquiz upload/sync` gebruiken `VPS=` (en eventueel `VPS_DIR=`) uit je `.env`. Koppel het commando één keer met `ln -s "$PWD/bin/muziekquiz" ~/.local/bin/`.
+
+### Op de VPS
+
+| Commando | Wat het doet |
+|---|---|
+| `cd ~/muziekquiz && git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz` | Nieuwe code binnenhalen, bouwen en de quiz herstarten |
+| `sudo systemctl status muziekquiz` | Draait de quiz? |
+| `sudo systemctl restart muziekquiz` | Quiz herstarten (bv. na het aanpassen van `.env`) |
+| `sudo journalctl -u muziekquiz -n 20 --no-pager` | Laatste logregels, met de tv-, host- en loginlinks |
+| `sudo journalctl -u muziekquiz -f` | Logs live volgen (stoppen met Ctrl+C) |
+
+Nieuwe quizzes hebben geen herstart nodig: ververs het host-paneel.
+
+### In de browser
+
+| Adres | Wat het is |
+|---|---|
+| `/#/tv?key=…` | Tv-scherm (intern), link uit de terminal of log |
+| `/#/tv` | Tv-scherm (extern): toont een koppelcode als *Tv-scherm* op Extern staat |
+| `/#/host?key=…` | Host-paneel |
+| `/` | Spelers: kamercode en naam invullen |
+| `/auth/login?key=…` | Eenmalig inloggen bij Spotify |
