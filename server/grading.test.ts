@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import { matchArtist, matchLyrics, matchText, normalize } from './grading.ts';
 import { grade, timelineOk, yearPoints } from './scoring.ts';
 import type { Question, Song } from '../shared/types.ts';
+import { copyFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+
+// Tests mogen de echte quizzes/ niet aanraken (lezen voegt ID's toe en commit).
+process.env.QUIZ_DIR = mkdtempSync(`${tmpdir()}/quiz-test-`);
+copyFileSync('quizzes/demo.json', `${process.env.QUIZ_DIR}/demo.json`);
 
 const song = (title: string, artists: string[], year: number): Song => ({ title, artists, year, startMs: 0, durationMs: 1 });
 

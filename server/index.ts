@@ -6,6 +6,7 @@ import { networkInterfaces } from 'node:os';
 import { Server, type Socket } from 'socket.io';
 import type { PlayCommand } from '../shared/types.ts';
 import * as game from './game.ts';
+import { handleEdit } from './edit.ts';
 import { accessToken, handleCallback, hasLogin, loginUrl } from './spotify.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -138,6 +139,19 @@ io.on('connection', (socket: Socket) => {
         if (['next', 'skip'].includes(msg.action) && ['scores', 'intro', 'end', 'lobby'].includes(game.state.phase)) io.to('tv').emit('pause');
         broadcast();
         ack?.({});
+      } catch (e) {
+        ack?.({ error: e instanceof Error ? e.message : String(e) });
+      }
+    });
+    socket.on('edit', async (msg: { action: string; [k: string]: any }, ack?: (r: { result?: unknown; error?: string }) => void) => {
+      try {
+        const result = await handleEdit(msg, {
+          gameChanged: (pause) => {
+            if (pause) io.to('tv').emit('pause');
+            broadcast();
+          },
+        });
+        ack?.({ result });
       } catch (e) {
         ack?.({ error: e instanceof Error ? e.message : String(e) });
       }

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import * as quizzes from './quizzes.ts';
 import type { Answer, GameState, Part, PlayCommand, Question, Quiz, Song, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
 import { newId, withIds } from '../shared/quiz.ts';
@@ -30,7 +31,7 @@ export function save() {
   writeFileSync(SAVE, JSON.stringify(state));
 }
 
-export const listQuizzes = () => (existsSync('quizzes') ? readdirSync('quizzes').filter((f) => f.endsWith('.json')) : []);
+export const listQuizzes = quizzes.listFiles;
 
 // Antwoorden staan onder het vraag-ID (zonder ID: "ronde.vraag").
 const key = (r = state.round, q = state.q) => state.quiz.rounds[r]?.questions[q]?.id ?? `${r}.${q}`;
@@ -86,9 +87,7 @@ export function score(playerId: string, hideCurrent = false): number {
 // ---------- host ----------
 
 export function loadQuiz(file: string) {
-  if (!listQuizzes().includes(file)) throw new Error('Quiz niet gevonden');
-  const quiz: Quiz = JSON.parse(readFileSync(`quizzes/${file}`, 'utf8'));
-  withIds(quiz);
+  const quiz = quizzes.read(file);
   state = { ...state, quizFile: file, quiz: playable(quiz), phase: 'lobby', round: 0, q: 0, answers: {} };
   state.players.forEach((p) => (p.adjust = 0));
 }
