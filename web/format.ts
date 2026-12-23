@@ -32,6 +32,7 @@ export const prompt: Record<QuestionType, string> = {
 
 export function answerText(a: Answer | undefined, q?: Question): string {
   if (!a) return '—';
+  if ('pass' in a) return 'Gepast';
   if ('title' in a) return `${a.title || '…'} – ${a.artist || '…'}`;
   if ('year' in a) return String(a.year);
   if ('decade' in a) return `${a.decade}s`;

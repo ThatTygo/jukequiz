@@ -6,6 +6,7 @@
   import Reveal from './questions/Reveal.svelte';
   import Icon from './Icon.svelte';
   import TopBar from './TopBar.svelte';
+  import Countdown from './Countdown.svelte';
 
   const { socket, store } = connect({ role: 'player' });
   let code = $state(localStorage.getItem('mq-code') ?? '');
@@ -76,6 +77,7 @@
         </div>
       {:else if v.question && v.phase === 'open'}
         <span class="eyebrow">Vraag {v.q + 1} van {v.questionCount}</span>
+        {#if v.timer}<Countdown timer={v.timer} />{/if}
         <h2 class="q">{prompt[v.question.type]}</h2>
         {#if v.playing}<div class="playing"><span class="eq"><span></span><span></span><span></span><span></span><span></span></span> Muziek speelt</div>{/if}
         {#key qKey}

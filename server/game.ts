@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as quizzes from './quizzes.ts';
-import type { Answer, GameState, Overview, Part, PlayCommand, Question, Quiz, Song, View } from '../shared/types.ts';
+import type { Answer, GameState, Overview, Part, PlayCommand, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
 import { newId, withIds } from '../shared/quiz.ts';
 
@@ -88,7 +88,7 @@ export function score(playerId: string, hideCurrent = false): number {
 
 export function loadQuiz(file: string) {
   const quiz = quizzes.read(file);
-  state = { ...state, quizFile: file, quiz: playable(quiz), phase: 'lobby', round: 0, q: 0, answers: {} };
+  state = { ...state, quizFile: file, quiz: playable(quiz), phase: 'lobby', round: 0, q: 0, answers: {}, deadline: undefined };
   state.players.forEach((p) => (p.adjust = 0));
 }
 
@@ -119,9 +119,35 @@ export function applyQuiz(file: string, edited: Quiz): boolean {
   const n = quiz.rounds[state.round].questions.length;
   if (state.phase === 'intro') state.q = 0;
   else if (state.phase === 'scores' || state.phase === 'end') state.q = n - 1;
-  else if (state.q < n) return (state.phase = 'open'), true;
+  else if (state.q < n) return (state.phase = 'open'), armTimer(), true;
   else return Object.assign(state, { q: n - 1, phase: 'scores' }), true;
   return false;
+}
+
+// ---------- timer ----------
+
+const DEFAULT_TIMER: TimerSettings = { on: false, seconds: 30, autoClose: true };
+export const timerSettings = () => state.timer ?? DEFAULT_TIMER;
+
+/** Timer (opnieuw) starten als er net een vraag open ging; anders weg. */
+function armTimer() {
+  const t = timerSettings();
+  state.deadline = state.phase === 'open' && t.on ? Date.now() + t.seconds * 1000 : undefined;
+}
+
+export function setTimer(t: Partial<TimerSettings>) {
+  const old = timerSettings();
+  state.timer = {
+    on: t.on ?? old.on,
+    seconds: Math.max(5, Math.min(600, Math.round(Number(t.seconds ?? old.seconds)) || 30)),
+    autoClose: t.autoClose ?? old.autoClose,
+  };
+  // Aan- of uitzetten tijdens een open vraag werkt meteen; alleen de duur of het sluiten wijzigen niet.
+  if (t.on !== undefined && t.on !== old.on) armTimer();
+}
+
+export function addTime(ms: number) {
+  if (state.phase === 'open' && state.deadline) state.deadline = Math.max(Date.now(), state.deadline) + ms;
 }
 
 function closeQuestion() {
@@ -136,6 +162,12 @@ function closeQuestion() {
 
 /** Eén stap vooruit. Geeft terug welke audio de tv moet afspelen. */
 export function next(): PlayCommand | undefined {
+  const cmd = step();
+  armTimer();
+  return cmd;
+}
+
+function step(): PlayCommand | undefined {
   const r = round();
   switch (state.phase) {
     case 'lobby':
@@ -169,6 +201,11 @@ export function next(): PlayCommand | undefined {
 
 /** Eén stap terug (omgekeerde van next). Terug naar een open vraag wist de punten van die vraag. */
 export function back() {
+  stepBack();
+  armTimer();
+}
+
+function stepBack() {
   const lastQ = (r: number) => state.quiz.rounds[r].questions.length - 1;
   switch (state.phase) {
     case 'intro':
@@ -217,6 +254,10 @@ export function adjust(playerId: string, delta: number) {
 
 export function kick(playerId: string) {
   state.players = state.players.filter((p) => p.id !== playerId);
+}
+
+export function setShowAnswers(on: boolean) {
+  state.showAnswers = on;
 }
 
 export function setMode(mode: 'solo' | 'teams') {
@@ -298,6 +339,14 @@ export function overview(): Overview {
   return { rounds, stats };
 }
 
+/** Standaard-audio bij de huidige vraag (onthulling na het onthullen; rebus/vertaald: het nummer zelf). */
+export function defaultAudio(): PlayCommand | undefined {
+  const q = question();
+  if (!q || !['open', 'closed', 'reveal'].includes(state.phase)) return;
+  const cmd = state.phase === 'reveal' ? revealAudio(q) ?? questionAudio(q) : questionAudio(q) ?? revealAudio(q);
+  return cmd && { ...cmd, qid: q.id };
+}
+
 // ---------- wat elk scherm ziet ----------
 
 const hidden: Song = { title: '?', artists: [], year: 0, startMs: 0, durationMs: 0 };
@@ -332,6 +381,10 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     roundType: r?.type,
     questionCount: r?.questions.length ?? 0,
     question: showQuestion ? publicQuestion(question(), reveal) : undefined,
+    showAnswers: role !== 'player' ? !!state.showAnswers : undefined,
+    timer: state.phase === 'open' && state.deadline
+      ? { leftMs: Math.max(0, state.deadline - Date.now()), totalMs: Math.max(timerSettings().seconds * 1000, state.deadline - Date.now()), autoClose: timerSettings().autoClose }
+      : undefined,
     players: state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id, hideCurrent), answered: !!subs[p.id]?.answer })),
   };
   if (role === 'host') {
@@ -340,8 +393,13 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     v.quizzes = listQuizzes();
     v.quizFile = state.quizFile;
     v.overview = overview();
+    v.audio = defaultAudio();
+    v.timerSettings = timerSettings();
   }
-  if (role === 'tv' && state.phase === 'reveal') v.results = results;
+  if (role === 'tv' && state.phase === 'reveal') {
+    v.results = results;
+    if (state.showAnswers) v.answers = Object.fromEntries(Object.entries(subs).map(([id, s]) => [id, { answer: s.answer }]));
+  }
   if (role === 'player' && playerId) {
     const p = state.players.find((x) => x.id === playerId);
     if (p) {

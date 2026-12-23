@@ -9,6 +9,14 @@ const loadApi = () =>
     document.head.appendChild(s);
   }));
 
+let active: any; // speler die nu in beeld is (voor de afspeelbalk)
+
+/** Positie van de YouTube-speler, of undefined als er geen is. */
+export function ytPosition(): { positionMs: number; durationMs: number; playing: boolean } | undefined {
+  if (!active?.getCurrentTime) return;
+  return { positionMs: active.getCurrentTime() * 1000, durationMs: (active.getDuration?.() ?? 0) * 1000, playing: active.getPlayerState?.() === 1 };
+}
+
 /** Svelte-attachment: YouTube-speler met foutmelding (bv. "mag niet ingesloten worden"). */
 export const youtubePlayer = (song: Song, onError: (code: number) => void) => (node: HTMLElement) => {
   let player: any;
@@ -27,9 +35,11 @@ export const youtubePlayer = (song: Song, onError: (code: number) => void) => (n
       },
       events: { onError: (e: { data: number }) => onError(e.data) },
     });
+    active = player;
   });
   return () => {
     gone = true;
+    if (active === player) active = undefined;
     player?.destroy?.();
   };
 };

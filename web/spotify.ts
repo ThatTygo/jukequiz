@@ -1,4 +1,5 @@
-import type { Mix, PlayCommand, Song } from '../shared/types.ts';
+import type { Mix, PlayCommand, PlayerPos, Song } from '../shared/types.ts';
+import { ytPosition } from './youtube.ts';
 import { hostKey } from './key.ts';
 
 const keyHeader = { 'x-host-key': hostKey };
@@ -23,6 +24,16 @@ export type Log = (msg: Record<string, unknown>) => void;
 let player: any;
 let deviceId = '';
 let run = 0;
+const FREE = 6 * 60 * 60 * 1000; // "doorspelen": geen automatische stop
+
+// Wat er nu speelt, voor de afspeelbalk in het host-paneel.
+type Now = { qid?: string; song?: Song; mix?: Mix; frag: { start: number; end: number } };
+let now: Now | undefined;
+let last: PlayerPos | null = null;
+let mixT0 = 0; // live mix: starttijd (performance.now)
+let mixRunning = false;
+const mixTotal = (mix: Mix) => (mix.starts.at(-1) ?? 0) + mix.segMs;
+let sim: { t0: number; start: number; end: number; running: boolean } | undefined; // zonder Spotify: gesimuleerde positie
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** SDK vooraf laden, zodat startPlayer() binnen de klik zelf kan lopen. */
@@ -53,7 +64,11 @@ async function playSpotify(s: Song, my: number, onAudible: () => void, log?: Log
     // tv draait zonder Spotify (testmodus): alleen de tijd laten lopen
     onAudible();
     const t0 = performance.now();
+    const mine: NonNullable<typeof sim> = { t0, start: s.startMs, end: s.startMs + Math.min(s.durationMs, FREE), running: true };
+    sim = mine;
     while (my === run && performance.now() - t0 < s.durationMs) await sleep(50);
+    mine.running = false; // alleen dit fragment (een nieuw fragment heeft zijn eigen sim)
+    mine.end = s.startMs + (performance.now() - t0);
     return;
   }
   const requested = performance.now();
@@ -88,7 +103,16 @@ async function playSpotify(s: Song, my: number, onAudible: () => void, log?: Log
   if (!t0) t0 = performance.now();
   await player.setVolume(VOLUME);
   onAudible();
-  while (my === run && performance.now() - t0 < s.durationMs) await sleep(50);
+  let checked = performance.now();
+  while (my === run && performance.now() - t0 < s.durationMs) {
+    await sleep(50);
+    // Doorspelen (afspeelbalk): klaar zodra het nummer zelf afgelopen is.
+    if (s.durationMs >= FREE && performance.now() - checked > 1000) {
+      checked = performance.now();
+      const st = await player.getCurrentState().catch(() => null);
+      if (!st || st.paused) return;
+    }
+  }
   if (my === run) await player.pause(); // strakke knip voor het volgende fragment
 }
 
@@ -106,13 +130,14 @@ function stopMix() {
   mixSources = [];
 }
 
-async function playMix(mix: Mix, my: number, onPart: (i: number) => void, log?: Log) {
+async function playMix(mix: Mix, my: number, onPart: (i: number) => void, log?: Log, fromMs = 0) {
   stopMix();
   let t0: number;
   if (mix.file) {
     mixAudio = new Audio(`${mix.file}?key=${encodeURIComponent(hostKey)}`);
     await mixAudio.play();
-    t0 = performance.now();
+    if (fromMs) mixAudio.currentTime = fromMs / 1000; // afspeelbalk: vanaf een punt
+    t0 = performance.now() - fromMs;
   } else {
     ctx ??= new AudioContext();
     await ctx.resume();
@@ -142,30 +167,39 @@ async function playMix(mix: Mix, my: number, onPart: (i: number) => void, log?: 
     });
     t0 = performance.now() + 100;
   }
+  mixT0 = t0;
+  mixRunning = true;
   log?.({ mix: mix.file ?? 'live', parts: mix.deezerIds.length });
   // Label wisselt halverwege de overgang naar het volgende nummer.
-  const total = mix.starts.at(-1)! + mix.segMs;
+  const total = mixTotal(mix);
   let shown = -1;
-  while (my === run && performance.now() - t0 < total) {
+  while (my === run && performance.now() - t0 < total && !(mixAudio?.ended ?? false)) {
     const t = performance.now() - t0;
     let i = 0;
     while (i + 1 < mix.starts.length && t >= mix.starts[i + 1] + mix.xfMs / 2) i++;
     if (i !== shown) onPart((shown = i));
     await sleep(100);
   }
+  if (my === run) mixRunning = false; // niet die van een nieuwe mix uitzetten
 }
 
-/** Speelt fragmenten achter elkaar. `onSegment` krijgt het label en (bij YouTube) het fragment om te tonen. */
-export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube?: Song) => void, log?: Log) {
+/**
+ * Speelt fragmenten achter elkaar. `onSegment` krijgt het label en (bij YouTube) het fragment om te tonen.
+ * `fromMs` (afspeelbalk): het eerste fragment vanaf dat punt spelen en niet automatisch stoppen.
+ */
+export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube?: Song) => void, log?: Log, fromMs?: number) {
   const my = ++run;
   try {
     if (cmd.mix) {
+      now = { qid: cmd.qid, mix: cmd.mix, frag: { start: 0, end: mixTotal(cmd.mix) } };
       await player?.pause();
-      await playMix(cmd.mix, my, (i) => onSegment(cmd.labels?.[i] ?? ''), log);
+      await playMix(cmd.mix, my, (i) => onSegment(cmd.labels?.[i] ?? ''), log, cmd.mix.file ? fromMs : 0);
       return;
     }
     for (let i = 0; i < cmd.segments.length && my === run; i++) {
-      const s = cmd.segments[i];
+      const orig = cmd.segments[i];
+      now = { qid: cmd.qid, song: orig, frag: { start: orig.startMs, end: orig.startMs + orig.durationMs } };
+      const s = fromMs !== undefined && i === 0 ? { ...orig, startMs: fromMs, durationMs: FREE } : orig;
       if (s.youtubeId) {
         await player?.pause();
         onSegment(cmd.labels?.[i] ?? '', s);
@@ -182,6 +216,44 @@ export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube
       await player?.pause();
     }
   }
+}
+
+/** Afspeelbalk: vanaf `fromMs` spelen. Wat al klonk bij deze vraag, anders het standaardfragment (`fallback`). */
+export function playFrom(fromMs: number, fallback: PlayCommand | undefined, onSegment: (label?: string, youtube?: Song) => void, log?: Log) {
+  const same = now && fallback && now.qid === fallback.qid;
+  const cmd: PlayCommand | undefined = same
+    ? { qid: now!.qid, segments: now!.song ? [now!.song] : [], mix: now!.mix }
+    : fallback && { qid: fallback.qid, segments: fallback.segments.slice(0, 1), mix: fallback.mix };
+  if (!cmd || (!cmd.mix && !cmd.segments.length)) return Promise.resolve();
+  return play(cmd, onSegment, log, fromMs);
+}
+
+/** Positie voor de afspeelbalk (null = er is nog niets gespeeld). */
+export async function position(): Promise<PlayerPos | null> {
+  if (!now) return null;
+  const base = {
+    qid: now.qid,
+    title: now.mix ? 'Medley-mix' : `${now.song!.title} – ${now.song!.artists[0] ?? ''}`,
+    fragStart: now.frag.start,
+    fragEnd: now.frag.end,
+    seekable: !now.mix || !!now.mix.file,
+  };
+  let p: { positionMs: number; durationMs: number; playing: boolean } | undefined;
+  if (now.mix) {
+    if (mixAudio) p = { positionMs: mixAudio.currentTime * 1000, durationMs: (mixAudio.duration || 0) * 1000 || mixTotal(now.mix), playing: !mixAudio.paused };
+    else if (!now.mix.file && mixRunning) p = { positionMs: performance.now() - mixT0, durationMs: mixTotal(now.mix), playing: true };
+  } else if (now.song!.youtubeId) {
+    p = ytPosition();
+  } else if (!player && sim) {
+    p = { positionMs: sim.running ? sim.start + performance.now() - sim.t0 : sim.end, durationMs: 0, playing: sim.running };
+  } else {
+    const st = await player?.getCurrentState().catch(() => null);
+    const cur = st?.track_window?.current_track;
+    if (st && cur && (cur.uri === now.song!.uri || cur.linked_from?.uri === now.song!.uri)) p = { positionMs: st.position, durationMs: st.duration, playing: !st.paused };
+  }
+  // Niets meer te meten (fragment klaar, speler weg): laatste stand, gepauzeerd.
+  last = p ? { ...base, ...p } : last && last.qid === base.qid && last.title === base.title ? { ...last, playing: false } : { ...base, positionMs: base.fragStart, durationMs: 0, playing: false };
+  return last;
 }
 
 export async function pause() {

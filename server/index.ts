@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes, randomInt } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { Server, type Socket } from 'socket.io';
-import type { PlayCommand } from '../shared/types.ts';
+import type { PlayCommand, PlayerPos } from '../shared/types.ts';
 import * as game from './game.ts';
 import { handleEdit } from './edit.ts';
 import { jobs, onJob } from './jobs.ts';
@@ -82,7 +82,23 @@ const http = createServer(app);
 const io = new Server(http);
 onJob((job) => io.to('host').emit('job', job));
 
+// Timer met automatisch sluiten: bij elke wijziging opnieuw plannen.
+let autoClose: ReturnType<typeof setTimeout> | undefined;
+function scheduleAutoClose() {
+  clearTimeout(autoClose);
+  const { phase, deadline } = game.state;
+  if (phase !== 'open' || !deadline || !game.timerSettings().autoClose) return;
+  const qid = game.question()?.id;
+  autoClose = setTimeout(() => {
+    if (game.state.phase === 'open' && game.state.deadline === deadline && game.question()?.id === qid) {
+      game.next(); // sluiten = nakijken
+      broadcast();
+    }
+  }, Math.max(0, deadline - Date.now()));
+}
+
 function broadcast() {
+  scheduleAutoClose();
   game.save();
   io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(), playing, screen });
   io.to('tv').emit('state', { ...game.viewFor('tv'), lanUrl });
@@ -90,8 +106,8 @@ function broadcast() {
 }
 
 let playing = false; // gemeld door de tv
-const play = (cmd?: PlayCommand) => cmd && io.to('tv').emit('play', cmd);
-
+let lastPos: PlayerPos | null = null; // afspeelbalk: laatst gemelde positie van de tv
+const play = (cmd?: PlayCommand, qid = game.question()?.id) => cmd && io.to('tv').emit('play', { ...cmd, qid });
 function syncConnected() {
   const rooms = io.sockets.adapter.rooms;
   game.state.players.forEach((p) => (p.connected = !!rooms.get(`p:${p.id}`)?.size));
@@ -103,6 +119,7 @@ io.on('connection', (socket: Socket) => {
   if (role === 'host') {
     if (key !== HOST_KEY) return socket.emit('fatal', 'Verkeerde host-sleutel'), socket.disconnect();
     socket.join('host');
+    if (lastPos) socket.emit('pos', lastPos);
     for (const job of [...jobs()].reverse()) socket.emit('job', job);
     socket.on('host', (msg: { action: string; [k: string]: any }, ack?: (r: { error?: string }) => void) => {
       try {
@@ -110,8 +127,14 @@ io.on('connection', (socket: Socket) => {
           case 'load': game.loadQuiz(msg.file); break;
           case 'mode': game.setMode(msg.mode); break;
           case 'newRoom': game.newRoom(); io.socketsLeave(game.state.players.map((p) => `p:${p.id}`)); break;
-          case 'next': play(game.next()); break;
-          case 'skip': play(game.skip()); break;
+          case 'next':
+          case 'skip': {
+            const cmd = msg.action === 'next' ? game.next() : game.skip();
+            play(cmd);
+            // Nieuwe vraag zonder eigen fragment (rebus, vertaald): de onthulling van de vorige vraag stoppen.
+            if (!cmd && game.state.phase === 'open') io.to('tv').emit('pause');
+            break;
+          }
           case 'back': game.back(); io.to('tv').emit('pause'); break;
           case 'finish': game.finish(); break;
           case 'override': game.override(msg.qKey, msg.playerId, msg.part, msg.points); break;
@@ -120,11 +143,17 @@ io.on('connection', (socket: Socket) => {
           case 'play': {
             // qid: een vraag uit het overzicht (fragment vooraf beluisteren), anders de huidige vraag
             const q = msg.qid ? game.findQuestion(String(msg.qid)) : game.question();
-            if (q) play(msg.what === 'reveal' ? game.revealAudio(q) : game.questionAudio(q));
+            if (q) play(msg.what === 'reveal' ? game.revealAudio(q) : game.questionAudio(q), q.id);
             break;
           }
           case 'pause': io.to('tv').emit('pause'); break;
           case 'resume': io.to('tv').emit('resume'); break;
+          // Afspeelbalk: vanaf een punt spelen (zonder automatisch stoppen). De tv speelt verder wat hij al had,
+          // of anders het standaardfragment van de huidige vraag.
+          case 'seek': io.to('tv').emit('seek', { positionMs: Math.max(0, Number(msg.positionMs) || 0), fallback: game.defaultAudio() }); break;
+          case 'showAnswers': game.setShowAnswers(!!msg.on); break;
+          case 'timer': game.setTimer(msg.timer ?? {}); break;
+          case 'addTime': game.addTime(15_000); break;
           case 'screen':
             screen = msg.screen === 'extern' ? 'extern' : 'intern';
             writeFileSync('data/screen.txt', screen);
@@ -174,6 +203,10 @@ io.on('connection', (socket: Socket) => {
     }
     socket.join('tv');
     socket.on('tvlog', (m) => console.log('[tv]', JSON.stringify(m)));
+    socket.on('tvpos', (p: PlayerPos | null) => {
+      lastPos = p;
+      io.to('host').emit('pos', p);
+    });
     socket.on('tvplaying', (p) => {
       if (playing !== !!p) (playing = !!p), broadcast();
     });
@@ -193,7 +226,7 @@ io.on('connection', (socket: Socket) => {
   });
 
   socket.on('disconnect', () => {
-    if (role === 'tv') playing = false;
+    if (role === 'tv') (playing = false), (lastPos = null), io.to('host').emit('pos', null);
     syncConnected();
     broadcast();
   });

@@ -11,6 +11,7 @@ export interface Song {
   fromPlaylist?: boolean;
   startMs: number; // fragment
   durationMs: number;
+  trackMs?: number; // lengte van het hele nummer (voor de afspeelbalk)
 }
 
 export type QuestionType =
@@ -74,7 +75,8 @@ export type Answer =
   | { order: number[] } // indexen van songs, oud → nieuw
   | { slot: number } // plek in eigen tijdlijn
   | { text: string }
-  | { items: { title: string; artist: string }[] };
+  | { items: { title: string; artist: string }[] }
+  | { pass: true }; // speler weet het niet
 
 export type Verdict = 'ok' | 'wrong' | 'doubt' | 'partial';
 
@@ -97,6 +99,12 @@ export interface Player {
   adjust: number; // handmatige punten van de host
 }
 
+export interface TimerSettings {
+  on: boolean;
+  seconds: number;
+  autoClose: boolean; // na afloop de vraag automatisch sluiten
+}
+
 export interface GameState {
   code: string;
   quizFile: string;
@@ -105,6 +113,9 @@ export interface GameState {
   phase: Phase;
   round: number;
   q: number;
+  showAnswers?: boolean; // na onthullen de antwoorden van spelers op de tv tonen
+  timer?: TimerSettings;
+  deadline?: number; // epoch-ms: einde van de timer voor de open vraag
   players: Player[];
   answers: Record<string, Record<string, Submission>>; // "ronde.vraag" → speler-id → inzending
 }
@@ -141,6 +152,10 @@ export interface View {
   quizzes?: string[];
   quizFile?: string; // geladen quiz-bestand (voor de editor)
   overview?: Overview; // alleen host
+  audio?: PlayCommand; // alleen host: standaardfragment bij de huidige vraag (afspeelbalk)
+  showAnswers?: boolean; // host en tv: antwoorden van spelers tonen bij onthullen
+  timer?: { leftMs: number; totalMs: number; autoClose: boolean }; // lopende timer (open vraag)
+  timerSettings?: TimerSettings; // alleen host
   lanUrl?: string;
   spotify?: boolean;
   playing?: boolean; // tv speelt nu muziek
@@ -159,8 +174,21 @@ export interface Overview {
   stats: Record<string, QuestionStats>; // per vraag-ID
 }
 
+/** Wat de tv nu afspeelt (voor de afspeelbalk in het host-paneel). */
+export interface PlayerPos {
+  qid?: string;
+  title: string;
+  positionMs: number;
+  durationMs: number; // lengte van het nummer of de mix (0 = onbekend)
+  playing: boolean;
+  fragStart: number; // standaardfragment
+  fragEnd: number;
+  seekable: boolean; // live medley-mix kan niet verschoven worden
+}
+
 // Afspelen: server → tv
 export interface PlayCommand {
+  qid?: string; // bij welke vraag dit hoort (voor de afspeelbalk)
   segments: Song[]; // achter elkaar afspelen
   labels?: string[]; // tv toont welk fragment speelt ("A", "B", …)
   mix?: Mix; // in plaats van segments

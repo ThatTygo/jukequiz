@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { PlayCommand, Song } from '../shared/types.ts';
   import { connect } from './socket.svelte.ts';
-  import { prompt, roundInfo } from './format.ts';
+  import { answerText, prompt, roundInfo } from './format.ts';
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
   import { forgetKey, hostKey, rememberKey } from './key.ts';
   import Puzzle from './questions/Puzzle.svelte';
   import Reveal from './questions/Reveal.svelte';
+  import Countdown from './Countdown.svelte';
 
   const { socket, store } = connect({ role: 'tv', key: hostKey });
   let ready = $state(false);
@@ -36,11 +37,21 @@
   }
 
   let ended = $state(false); // fragment is klaar: duidelijk tonen op tv
-  socket.on('play', (cmd: PlayCommand) =>
-    spotify
-      .play(cmd, (l, yt) => ((label = l), (youtube = yt), (ended = l === undefined), socket.emit('tvplaying', l !== undefined)), (m) => socket.emit('tvlog', m))
-      .catch((e) => (error = String(e))),
+  const onSegment = (l?: string, yt?: Song) => ((label = l), (youtube = yt), (ended = l === undefined), socket.emit('tvplaying', l !== undefined));
+  const tvlog = (m: Record<string, unknown>) => socket.emit('tvlog', m);
+  socket.on('play', (cmd: PlayCommand) => spotify.play(cmd, onSegment, tvlog).catch((e) => (error = String(e))));
+  // Afspeelbalk in het host-paneel: vanaf een punt spelen, zonder automatisch te stoppen.
+  socket.on('seek', ({ positionMs, fallback }: { positionMs: number; fallback?: PlayCommand }) =>
+    spotify.playFrom(positionMs, fallback, onSegment, tvlog).catch((e) => (error = String(e))),
   );
+  // Positie doorgeven (alleen bij verandering; tijdens spelen elke halve seconde).
+  let lastSent = '';
+  const posTimer = setInterval(async () => {
+    const p = await spotify.position();
+    const json = JSON.stringify(p && { ...p, positionMs: Math.round(p.positionMs / 250) * 250 });
+    if (json !== lastSent) (lastSent = json), socket.emit('tvpos', p);
+  }, 500);
+  $effect(() => () => clearInterval(posTimer));
   socket.on('pause', () => ((youtube = undefined), (label = undefined), (ended = true), socket.emit('tvplaying', false), spotify.pause()));
   socket.on('resume', () => ((label = ''), (ended = false), socket.emit('tvplaying', true), spotify.resume()));
 
@@ -52,6 +63,30 @@
   });
   const ranked = $derived(v ? [...v.players].sort((a, b) => b.score - a.score) : []);
   const host = $derived(v?.lanUrl?.replace(/^http:\/\//, ''));
+  // Tv: nooit scrollen. De pagina is precies schermvullend; past de inhoud niet, dan schalen we hem kleiner.
+  $effect(() => {
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = 'hidden';
+    return () => void (html.style.overflow = prev);
+  });
+  const fit = (node: HTMLElement) => {
+    const measure = () => {
+      const box = node.parentElement!;
+      const cs = getComputedStyle(box);
+      const w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const scale = Math.min(1, w / node.scrollWidth, h / node.scrollHeight);
+      // Verkleinen vanaf de bovenkant en dan zelf verticaal centreren (bij te veel inhoud zet het raster hem bovenaan).
+      node.style.alignSelf = scale < 1 ? 'start' : '';
+      node.style.transform = scale < 1 ? `translateY(${(h - node.scrollHeight * scale) / 2}px) scale(${scale})` : '';
+    };
+    const ro = new ResizeObserver(measure); // inhoud verandert (andere fase, meer spelers, video)
+    ro.observe(node);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => (ro.disconnect(), window.removeEventListener('resize', measure));
+  };
   const gained = (id: string) => (v?.results?.[id] ?? []).reduce((s, p) => s + p.points, 0);
 </script>
 
@@ -62,6 +97,7 @@
 {/snippet}
 
 <main>
+<div class="fit" {@attach fit}>
   {#if pairCode && !store.fatal}
     <div class="center">
       <h1>🎵 Muziekquiz</h1>
@@ -113,6 +149,7 @@
           {/if}
         </div>
         {#if ended && label === undefined}<p class="ended pop">⏹ Muziek afgelopen</p>{/if}
+        {#if v.timer}<Countdown timer={v.timer} big />{/if}
         {#if v.phase === 'closed'}<p class="kicker pop">Antwoorden zijn binnen!</p>{/if}
         <div class="chips answered">
           {#each v.players as p (p.id)}<span class={['chip', { done: p.answered, off: !p.connected }]}>{p.answered ? '✓ ' : ''}{p.name}</span>{/each}
@@ -124,17 +161,32 @@
         {#if v.question.type === 'rebus'}<div class="reveal-puzzle"><Puzzle q={v.question} /></div>{/if}
         {#if youtube}{@render yt(youtube)}{/if}
         <Reveal q={v.question} big />
-        <div class="chips answered">
-          {#each ranked as p (p.id)}
-            {const g = $derived(gained(p.id))}
-            <span class={['chip pop', { done: g > 0 }]}>{p.name} {g > 0 ? `+${g}` : ''}</span>
-          {/each}
-        </div>
+        {#if v.showAnswers && v.answers}
+          <!-- Host heeft 'antwoorden tonen' aan: per speler wat hij antwoordde -->
+          <div class="their" style="--cols:{Math.min(5, Math.max(1, Math.ceil(ranked.length / 4)))}">
+            {#each ranked as p, i (p.id)}
+              {const g = $derived(gained(p.id))}
+              <div class={['ans fadeup', { good: g > 0 }]} style="animation-delay:{i * 0.12}s">
+                <b>{p.name}</b>
+                <span>{answerText(v.answers[p.id]?.answer, v.question)}</span>
+                <em>{g > 0 ? `+${g}` : '0'}</em>
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <div class="chips answered">
+            {#each ranked as p (p.id)}
+              {const g = $derived(gained(p.id))}
+              <span class={['chip pop', { done: g > 0 }]}>{p.name} {g > 0 ? `+${g}` : ''}</span>
+            {/each}
+          </div>
+        {/if}
       </div>
     {:else if v.phase === 'scores' || v.phase === 'end'}
       <div class="center">
         <h1 class="pop">{v.phase === 'end' ? '🏆 Eindstand' : 'Tussenstand'}</h1>
-        <ol class="board">
+        {const cols = $derived(ranked.length > 16 ? 3 : ranked.length > 8 ? 2 : 1)}
+        <ol class="board" style="--cols:{cols};--rows:{Math.ceil(ranked.length / cols)}">
           {#each ranked as p, i (p.id)}
             <li class={['fadeup', { winner: v.phase === 'end' && i === 0 }]} style="animation-delay:{(ranked.length - i) * 0.25}s">
               <span>{i + 1}. {p.name}</span>
@@ -146,11 +198,13 @@
       </div>
     {/if}
   {/if}
+</div>
 </main>
 
 <style>
   .pair { font-size: 9rem; font-weight: 700; letter-spacing: 0.2em; margin: 0; }
-  main { min-height: 100vh; display: grid; place-items: center; padding: 3vh 4vw; font-size: 1.6rem; }
+  main { height: 100vh; height: 100dvh; overflow: hidden; display: grid; place-items: center; padding: 3vh 4vw; font-size: 1.6rem; }
+  .fit { width: 100%; display: grid; justify-items: center; transform-origin: top center; }
   .center { text-align: center; width: 100%; display: grid; gap: 1.5rem; justify-items: center; }
   h1 { font-size: 4.5rem; margin: 0; font-weight: 700; line-height: 1.05; }
   a { color: #fff; }
@@ -166,7 +220,16 @@
   .huge { font-size: 2rem; padding: 1rem 2.5rem; background: #fff; color: var(--accent); }
   .ended { margin: 0; font-size: 2rem; font-weight: 700; color: var(--accent); background: #fff; border-radius: var(--radius); padding: 0.3em 1.2em; }
   .toast { position: fixed; top: 1rem; right: 1rem; background: var(--accent-soft); color: var(--red); padding: 0.6rem 1rem; border-radius: var(--radius); font-size: 1rem; max-width: 40ch; cursor: pointer; }
-  .board { list-style: none; padding: 0; width: min(900px, 90vw); display: grid; gap: 0.6rem; }
+  /* kolommen groeien mee met het aantal spelers (max ±4 rijen), zodat alles groot genoeg past */
+  .their { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.6rem; width: min(1600px, 92vw); font-size: 1.25rem; }
+  .ans { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.8rem; background: var(--card); color: var(--text); border-radius: var(--radius-card); padding: 0.6rem 1rem; text-align: left; }
+  .ans b { grid-column: 1; }
+  .ans span { grid-column: 1; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ans em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-weight: 700; font-size: 1.6rem; color: #aaa; }
+  .ans.good { box-shadow: inset 6px 0 0 var(--green); }
+  .ans.good em { color: var(--green); }
+  /* veel spelers: meerdere kolommen (1–7 links, 8–14 rechts), zodat de stand groot blijft */
+  .board { list-style: none; padding: 0; width: min(calc(var(--cols) * 820px), 92vw); display: grid; gap: 0.6rem 1.2rem; grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; }
   .board li { position: relative; display: flex; justify-content: space-between; background: var(--card); color: var(--text); border-radius: var(--radius); padding: 0.7rem 1.2rem; overflow: hidden; font-size: 2rem; }
   .board li > *:not(.bar) { position: relative; z-index: 1; }
   .board .bar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); }

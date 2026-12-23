@@ -5,6 +5,9 @@
   import Icon from './Icon.svelte';
   import TopBar from './TopBar.svelte';
   import Overview from './Overview.svelte';
+  import PlayBar from './PlayBar.svelte';
+  import Countdown from './Countdown.svelte';
+  import type { PlayerPos } from '../shared/types.ts';
 
   const key = new URLSearchParams(location.hash.split('?')[1] ?? '').get('key') ?? '';
   const { socket, store } = connect({ role: 'host', key });
@@ -16,6 +19,8 @@
   let pairCode = $state('');
   let info = $state('');
   let showOverview = $state(false); // telefoon: overzicht als paneel
+  let pos = $state<PlayerPos | null>(null); // afspeelbalk: wat de tv speelt
+  socket.on('pos', (p: PlayerPos | null) => (pos = p));
 
   function host(action: string, extra: Record<string, unknown> = {}) {
     socket.emit('host', { action, ...extra }, (r: { error?: string }) => (error = r?.error ?? ''));
@@ -63,6 +68,12 @@
         <h2>{v.phase === 'lobby' ? v.quizTitle || 'Nog geen quiz geladen' : v.roundTitle || v.quizTitle}</h2>
         {#if v.phase === 'open'}<span class="badge live">{answeredCount}/{v.players.length} geantwoord</span>{/if}
       </div>
+      {#if v.timer}
+        <div class="timerrow">
+          <Countdown timer={v.timer} />
+          <button class="small ghost" type="button" onclick={() => host('addTime')}><Icon name="plus" size={15} /> 15 sec</button>
+        </div>
+      {/if}
       <div class="row">
         <button class="ghost" disabled={v.phase === 'lobby'} onclick={() => host('back')}><Icon name="arrow-left" /> Terug</button>
         <button
@@ -75,10 +86,29 @@
           <span class="sep"></span>
           <button class="ghost" onclick={() => host('play', { what: 'question' })}><Icon name="player-play" /> Fragment</button>
           <button class="ghost" onclick={() => host('play', { what: 'reveal' })}><Icon name="player-play" /> Onthulling</button>
-          <button class="icon" onclick={() => host('pause')} aria-label="Pauze" title="Pauze"><Icon name="player-pause" size={20} /></button>
-          <button class="icon" onclick={() => host('resume')} aria-label="Verder spelen" title="Verder spelen"><Icon name="player-play" size={20} /></button>
           <button class="ghost" onclick={() => host('skip')}>Overslaan</button>
         {/if}
+      </div>
+      {#if q && v.audio}<PlayBar {pos} audio={v.audio} onseek={(ms) => host('seek', { positionMs: ms })} onpause={() => host('pause')} />{/if}
+      <div class="opts">
+        <label class="toggle">
+          <input type="checkbox" checked={v.timerSettings?.on} onchange={(e) => host('timer', { timer: { on: e.currentTarget.checked } })} />
+          Timer
+        </label>
+        {#if v.timerSettings?.on}
+          <label class="toggle secs">
+            <input type="number" min="5" max="600" step="5" value={v.timerSettings.seconds} onchange={(e) => host('timer', { timer: { seconds: Number(e.currentTarget.value) } })} aria-label="Seconden per vraag" />
+            sec per vraag
+          </label>
+          <label class="toggle">
+            <input type="checkbox" checked={v.timerSettings.autoClose} onchange={(e) => host('timer', { timer: { autoClose: e.currentTarget.checked } })} />
+            daarna automatisch sluiten
+          </label>
+        {/if}
+        <label class="toggle">
+          <input type="checkbox" checked={v.showAnswers} onchange={(e) => host('showAnswers', { on: e.currentTarget.checked })} />
+          Antwoorden van spelers op de tv tonen bij het onthullen
+        </label>
       </div>
       {#if error}<p class="wrong">{error}</p>{/if}
     </section>
@@ -220,6 +250,12 @@
   .main { font-size: 1.2rem; padding: 0.75rem 1.5rem; }
   .status { display: grid; gap: 0.2rem; justify-items: start; }
   .status h2 { margin: 0; font-size: 1.5rem; }
+  .opts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; }
+  .secs input { width: 5em !important; padding: 0.25em 0.4em; }
+  .timerrow { display: flex; align-items: center; gap: 0.8rem; }
+  .timerrow button { flex: none; white-space: nowrap; }
+  .toggle { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+  .toggle input { width: auto; accent-color: var(--accent); }
   .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 0.25rem; }
   .setup { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; align-items: end; }
   .setup label, .field { display: grid; gap: 0.35rem; }

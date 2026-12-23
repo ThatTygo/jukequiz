@@ -29,7 +29,7 @@ export function sortByYear(songs: Song[]): Song[] {
 
 /** Automatisch nakijken. `timeline` is de tijdlijn van de speler vóór deze vraag. */
 export function grade(q: Question, answer: Answer | undefined, timeline: Song[] = []): Part[] {
-  const a = (answer ?? {}) as Record<string, any>;
+  const a = (answer && !('pass' in answer) ? answer : {}) as Record<string, any>; // gepast = niets ingevuld
   const song = q.songs[0];
   switch (q.type) {
     case 'title_artist':

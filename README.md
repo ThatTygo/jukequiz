@@ -81,7 +81,14 @@ sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp
 2. Kies in het host-paneel een quiz, kies *Individueel* of *Teams* (één telefoon per team) en klik **Laden**.
 3. Spelers doen mee met de kamercode. Klik daarna **Start quiz**.
 4. Bij een ronde klik je **Eerste vraag**, daarna per vraag **Sluit vraag**, **Onthul antwoord** en **Volgende**. Na de laatste vraag van een ronde zie je de tussenstand (**Volgende ronde**); aan het eind **Klaar: terug naar de lobby**. Er is geen timer; jij bepaalt het tempo. Met **Terug** ga je een stap terug (een gesloten vraag gaat dan weer open en de punten daarvan vervallen tot je opnieuw sluit).
+   Spelers die het niet weten tikken **Pas** (telt als geen antwoord, 0 punten; ze kunnen tot het sluiten alsnog antwoorden).
 5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (label *twijfel*) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten. De punten van een vraag verschijnen op de tv en de telefoons zodra je onthult; aanpassingen daarna zijn meteen zichtbaar.
+
+**Afspeelbalk:** onder de knoppen zie je wat de tv speelt (of zou spelen): titel, positie en het standaardfragment (rood gemarkeerd). Klik op de balk om vanaf dat punt te spelen; de muziek speelt dan door tot je pauzeert (▶/⏸ links, of spatie en pijltjes als de balk geselecteerd is). Zo laat je een nummer na het fragment doorlopen, stop je eerder of kies je zelf een ander stuk. Een live gemixte medley kan niet verschoven worden.
+
+**Timer:** vink *Timer* aan in het host-paneel en kies het aantal seconden per vraag. De timer start zodra een vraag opengaat en telt af op de tv, de telefoons en in het host-paneel; met *+15 sec* geef je extra tijd. Met *daarna automatisch sluiten* sluit de vraag vanzelf als de tijd om is; zonder dat vinkje verschijnt "Tijd is om!" en sluit je zelf (tot dan kunnen spelers nog antwoorden).
+
+**Antwoorden tonen:** zet *Antwoorden van spelers op de tv tonen bij het onthullen* aan om bij het onthullen per speler het antwoord en de punten op de tv te laten zien (ook "Gepast"). De keuze blijft staan tot je hem uitzet.
 
 **Overzicht:** rechts in het host-paneel (op een smal scherm via *Overzicht* in de bovenbalk) staat de hele quiz: per ronde een bolletje per vraag (gespeeld, nu, overgeslagen, straks), de huidige ronde opengeklapt. Per vraag zie je het antwoord, type, bron, waarschuwingen en na afloop hoeveel spelers het goed hadden; klik een vraag aan voor details en om het fragment of de onthulling op de tv te spelen (tijdens het spel met waarschuwing: spelers horen het ook). Bij gespeelde rondes staan het gemiddelde, de makkelijkste en moeilijkste vraag en de beste speler. Bovenaan staat een tijdsschatting (fragmenten + ±45 sec per vraag + 1 min per ronde); met het oogje verberg je de antwoorden van komende vragen.
 

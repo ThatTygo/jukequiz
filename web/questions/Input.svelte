@@ -77,14 +77,21 @@
     {/each}
   {/if}
 
-  {#if q.type !== 'year_decade'}
-    <button type="submit">{sent ? 'Wijzig antwoord' : 'Insturen'}</button>
-  {/if}
-  {#if sent}<p class="ok">✓ Antwoord ingestuurd — je kunt het nog wijzigen tot de host de vraag sluit.</p>{/if}
+  {const passed = $derived(!!sent && 'pass' in sent)}
+  <div class="actions">
+    {#if q.type !== 'year_decade'}
+      <button type="submit">{sent && !passed ? 'Wijzig antwoord' : 'Insturen'}</button>
+    {/if}
+    <button class={['pass', { ghost: !passed }]} type="button" onclick={() => onsubmit({ pass: true })}>{passed ? 'Gepast' : 'Pas'}</button>
+  </div>
+  {#if passed}<p class="muted">Je hebt gepast. Weet je het toch? Stuur dan alsnog een antwoord in tot de host de vraag sluit.</p>
+  {:else if sent}<p class="ok">✓ Antwoord ingestuurd — je kunt het nog wijzigen tot de host de vraag sluit.</p>{/if}
 </form>
 
 <style>
   form { display: grid; gap: 0.7rem; }
+  .actions { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
+  .actions .pass:only-child { grid-column: 1 / -1; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .grid button { padding: 1em; font-size: 1.2em; }
   fieldset { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.5rem; }

@@ -80,3 +80,49 @@ test('overview counts good answers and the best player per round', () => {
   assert.equal(o.rounds[1].best, undefined);
   assert.equal(game.findQuestion('c')?.songs[0].year, 1990);
 });
+
+test('pass counts as no answer; tv shows answers only when enabled', () => {
+  start(quiz([q('a', 1970)]));
+  game.state.players.push({ id: 'p2', name: 'Bram', connected: true, adjust: 0 });
+  game.next(); game.next();
+  game.submit('p', { pass: true });
+  game.submit('p2', { year: 1970 });
+  assert.equal(game.viewFor('host').players.find((p) => p.id === 'p')?.answered, true); // gepast telt als beantwoord
+  game.next(); game.next(); // sluiten, onthullen
+  assert.equal(game.score('p'), 0);
+  assert.equal(game.score('p2'), 3);
+  assert.equal(game.viewFor('tv').answers, undefined);
+  game.setShowAnswers(true);
+  assert.deepEqual(game.viewFor('tv').answers?.p, { answer: { pass: true } });
+  assert.equal(game.viewFor('player', 'p2').answers, undefined); // telefoons krijgen ze niet
+});
+
+test('default audio follows the phase', () => {
+  start(quiz([q('a', 1970)]));
+  assert.equal(game.defaultAudio(), undefined); // lobby
+  game.next(); game.next();
+  assert.equal(game.defaultAudio()?.qid, 'a');
+  assert.equal(game.defaultAudio()?.segments[0].startMs, 0); // het fragment zelf
+  game.next(); game.next(); // onthullen: het stuk erna
+  assert.equal(game.defaultAudio()?.segments[0].startMs, 1);
+});
+
+test('timer starts when a question opens and stops when it closes', () => {
+  start(quiz([q('a', 1970), q('b', 1980)]));
+  game.state.timer = undefined;
+  game.setTimer({ on: true, seconds: 20 });
+  game.next(); // intro: nog geen timer
+  assert.equal(game.state.deadline, undefined);
+  game.next(); // vraag a open
+  const left = game.viewFor('player', 'p').timer!.leftMs;
+  assert.ok(left > 19_000 && left <= 20_000);
+  game.addTime(15_000);
+  assert.ok(game.viewFor('tv').timer!.leftMs > 34_000);
+  game.next(); // sluiten
+  assert.equal(game.viewFor('tv').timer, undefined);
+  game.back(); // weer open: nieuwe timer
+  assert.ok(game.state.deadline);
+  game.setTimer({ on: false }); // uitzetten werkt meteen
+  assert.equal(game.state.deadline, undefined);
+  assert.deepEqual(game.viewFor('host').timerSettings, { on: false, seconds: 20, autoClose: true });
+});

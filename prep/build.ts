@@ -12,6 +12,7 @@ export const song = (t: Track, startMs: number, durationMs: number): Song => ({
   fromPlaylist: t.fromPlaylist,
   startMs,
   durationMs,
+  trackMs: t.durationMs,
 });
 
 export const clip = (t: Track, durationMs = 20000) => song(t, chorusStart(t), durationMs);
