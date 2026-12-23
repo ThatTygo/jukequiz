@@ -140,10 +140,23 @@ export interface View {
   answers?: Record<string, Submission>;
   quizzes?: string[];
   quizFile?: string; // geladen quiz-bestand (voor de editor)
+  overview?: Overview; // alleen host
   lanUrl?: string;
   spotify?: boolean;
   playing?: boolean; // tv speelt nu muziek
   screen?: 'intern' | 'extern'; // tv-scherm via sleutel-link of via koppelcode
+}
+
+/** Host-overzicht: de hele quiz met per nagekeken vraag de uitslag. */
+export interface QuestionStats {
+  good: number; // spelers met alle punten
+  total: number; // spelers die nagekeken zijn
+  points: number;
+  max: number;
+}
+export interface Overview {
+  rounds: { title: string; type: QuestionType; questions: Question[]; best?: { names: string[]; points: number } }[];
+  stats: Record<string, QuestionStats>; // per vraag-ID
 }
 
 // Afspelen: server → tv

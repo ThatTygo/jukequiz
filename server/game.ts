@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as quizzes from './quizzes.ts';
-import type { Answer, GameState, Part, PlayCommand, Question, Quiz, Song, View } from '../shared/types.ts';
+import type { Answer, GameState, Overview, Part, PlayCommand, Question, Quiz, Song, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
 import { newId, withIds } from '../shared/quiz.ts';
 
@@ -267,6 +267,37 @@ export function revealAudio(q: Question): PlayCommand | undefined {
   }
 }
 
+// ---------- host-overzicht ----------
+
+export const findQuestion = (id: string): Question | undefined =>
+  state.quiz.rounds.flatMap((r) => r.questions).find((q) => q.id === id);
+
+/** De hele quiz met per nagekeken vraag hoeveel spelers het goed hadden, en per ronde wie de meeste punten haalde. */
+export function overview(): Overview {
+  const stats: Overview['stats'] = {};
+  const rounds = state.quiz.rounds.map((r) => {
+    const perPlayer = new Map<string, number>();
+    for (const q of r.questions) {
+      const subs = Object.entries(state.answers[q.id ?? ''] ?? {}).filter(([, s]) => s.parts);
+      if (!subs.length) continue;
+      const st = { good: 0, total: subs.length, points: 0, max: 0 };
+      for (const [pid, sub] of subs) {
+        const pts = sub.parts!.reduce((n, p) => n + p.points, 0);
+        const max = sub.parts!.reduce((n, p) => n + p.max, 0);
+        st.points += pts;
+        st.max += max;
+        if (max && pts === max) st.good++;
+        perPlayer.set(pid, (perPlayer.get(pid) ?? 0) + pts);
+      }
+      stats[q.id!] = st;
+    }
+    const top = Math.max(0, ...perPlayer.values());
+    const names = top ? state.players.filter((p) => perPlayer.get(p.id) === top).map((p) => p.name) : [];
+    return { title: r.title, type: r.type, questions: r.questions, best: names.length ? { names, points: top } : undefined };
+  });
+  return { rounds, stats };
+}
+
 // ---------- wat elk scherm ziet ----------
 
 const hidden: Song = { title: '?', artists: [], year: 0, startMs: 0, durationMs: 0 };
@@ -308,6 +339,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     v.results = results;
     v.quizzes = listQuizzes();
     v.quizFile = state.quizFile;
+    v.overview = overview();
   }
   if (role === 'tv' && state.phase === 'reveal') v.results = results;
   if (role === 'player' && playerId) {

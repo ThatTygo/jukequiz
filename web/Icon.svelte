@@ -1,7 +1,7 @@
 <script lang="ts" module>
   // Alleen deze Tabler-iconen komen in de bundel. Nieuw icoon nodig? Zet de naam in de lijst.
   const files = import.meta.glob(
-    '../node_modules/@tabler/icons/icons/outline/{device-mobile,adjustments-horizontal,edit,device-tv,chevron-right,sparkles,trash,player-play,player-pause,player-stop,player-skip-forward,plus,chevron-up,chevron-down,x,history,arrow-back-up,arrow-forward-up,music,alert-triangle,check,external-link,refresh,search,home,device-floppy,arrow-left,list-details,eye,copy,pencil,dots-vertical,users,trophy,clock,file-plus}.svg',
+    '../node_modules/@tabler/icons/icons/outline/{device-mobile,adjustments-horizontal,edit,device-tv,chevron-right,sparkles,trash,player-play,player-pause,player-stop,player-skip-forward,plus,chevron-up,chevron-down,x,history,arrow-back-up,arrow-forward-up,music,alert-triangle,check,external-link,refresh,search,home,device-floppy,arrow-left,list-details,eye,copy,pencil,dots-vertical,users,trophy,clock,file-plus,brand-spotify,brand-youtube,eye-off}.svg',
     { query: '?raw', import: 'default', eager: true },
   ) as Record<string, string>;
   const inner = Object.fromEntries(

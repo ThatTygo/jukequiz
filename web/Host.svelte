@@ -4,6 +4,7 @@
   import { answerText, artists, songText } from './format.ts';
   import Icon from './Icon.svelte';
   import TopBar from './TopBar.svelte';
+  import Overview from './Overview.svelte';
 
   const key = new URLSearchParams(location.hash.split('?')[1] ?? '').get('key') ?? '';
   const { socket, store } = connect({ role: 'host', key });
@@ -14,6 +15,7 @@
   let file = $state('');
   let pairCode = $state('');
   let info = $state('');
+  let showOverview = $state(false); // telefoon: overzicht als paneel
 
   function host(action: string, extra: Record<string, unknown> = {}) {
     socket.emit('host', { action, ...extra }, (r: { error?: string }) => (error = r?.error ?? ''));
@@ -41,10 +43,12 @@
       <span class="badge live">Code {v.code}</span>
       {#if v.spotify}<span class="sp ok"><Icon name="check" size={16} /> Spotify</span>{:else}<a class="sp" href="{v.lanUrl?.startsWith('https') ? '' : `http://127.0.0.1:${location.port}`}/auth/login?key={key}">Spotify inloggen</a>{/if}
       {#if !store.connected}<span class="sp">Verbinding kwijt…</span>{/if}
+      <button class="ovbtn" type="button" onclick={() => (showOverview = true)}><Icon name="list-details" size={16} /> Overzicht</button>
     {/if}
   </TopBar>
 {/if}
 
+<div class="layout">
 <main>
   {#if store.fatal}
     <p class="card wrong">{store.fatal}. Gebruik de host-link uit de terminal.</p>
@@ -186,9 +190,29 @@
     <p>Verbinden…</p>
   {/if}
 </main>
+{#if v?.overview && !store.fatal}
+  <aside class={['card side', { open: showOverview }]} aria-label="Overzicht van de quiz">
+    <button class="icon close" type="button" onclick={() => (showOverview = false)} aria-label="Overzicht sluiten"><Icon name="x" size={20} /></button>
+    <Overview {v} onplay={(qid, what) => host('play', { qid, what })} />
+  </aside>
+  {#if showOverview}<div class="scrim" role="presentation" onclick={() => (showOverview = false)}></div>{/if}
+{/if}
+</div>
 
 <style>
-  main { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem; display: grid; gap: 1rem; }
+  .layout { max-width: 1440px; margin: 0 auto; padding: 1.25rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.25rem; align-items: start; }
+  main { display: grid; gap: 1rem; min-width: 0; }
+  .side { position: sticky; top: calc(52px + 1.25rem); max-height: calc(100vh - 52px - 2.5rem); overflow: auto; padding: 0.8rem 0.6rem; }
+  .close, .ovbtn, .scrim { display: none; }
+  .ovbtn { background: rgba(255, 255, 255, 0.15); color: #fff; border: 0; padding: 0.3em 0.7em; font-size: 0.85rem; }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .ovbtn { display: inline-flex; }
+    .side { display: none; position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); max-height: none; z-index: 30; border-radius: 0; }
+    .side.open { display: block; padding-top: 3rem; }
+    .close { display: inline-flex; position: absolute; top: 0.5rem; right: 0.5rem; z-index: 1; }
+    .scrim { display: block; position: fixed; inset: 0; background: rgba(34, 40, 46, 0.45); z-index: 29; }
+  }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .row select { width: auto; }
   input.pair { width: 9em; }

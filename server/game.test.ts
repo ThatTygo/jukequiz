@@ -65,3 +65,18 @@ test('round screens follow their round', () => {
   game.applyQuiz('x.json', quiz([q('b', 1980)], [q('c', 1990), q('a', 1970)]));
   assert.deepEqual([game.state.phase, game.state.round, game.state.q], ['scores', 1, 1]);
 });
+
+test('overview counts good answers and the best player per round', () => {
+  start(quiz([q('a', 1970), q('b', 1980)], [q('c', 1990)]));
+  game.state.players.push({ id: 'p2', name: 'Bram', connected: true, adjust: 0 });
+  game.next(); game.next(); // vraag a open
+  game.submit('p', { year: 1970 }); // 3 punten
+  game.submit('p2', { year: 1972 }); // 1 punt
+  game.next(); // sluiten = nakijken
+  const o = game.overview();
+  assert.deepEqual(o.stats.a, { good: 1, total: 2, points: 4, max: 6 });
+  assert.equal(o.stats.b, undefined); // nog niet gespeeld
+  assert.deepEqual(o.rounds[0].best, { names: ['P'], points: 3 });
+  assert.equal(o.rounds[1].best, undefined);
+  assert.equal(game.findQuestion('c')?.songs[0].year, 1990);
+});

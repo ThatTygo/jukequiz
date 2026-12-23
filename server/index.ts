@@ -118,7 +118,8 @@ io.on('connection', (socket: Socket) => {
           case 'adjust': game.adjust(msg.playerId, msg.delta); break;
           case 'kick': io.to(`p:${msg.playerId}`).emit('kicked'); game.kick(msg.playerId); break;
           case 'play': {
-            const q = game.question();
+            // qid: een vraag uit het overzicht (fragment vooraf beluisteren), anders de huidige vraag
+            const q = msg.qid ? game.findQuestion(String(msg.qid)) : game.question();
             if (q) play(msg.what === 'reveal' ? game.revealAudio(q) : game.questionAudio(q));
             break;
           }

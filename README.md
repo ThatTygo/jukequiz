@@ -83,6 +83,8 @@ sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp
 4. Bij een ronde klik je **Eerste vraag**, daarna per vraag **Sluit vraag**, **Onthul antwoord** en **Volgende**. Na de laatste vraag van een ronde zie je de tussenstand (**Volgende ronde**); aan het eind **Klaar: terug naar de lobby**. Er is geen timer; jij bepaalt het tempo. Met **Terug** ga je een stap terug (een gesloten vraag gaat dan weer open en de punten daarvan vervallen tot je opnieuw sluit).
 5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (label *twijfel*) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten. De punten van een vraag verschijnen op de tv en de telefoons zodra je onthult; aanpassingen daarna zijn meteen zichtbaar.
 
+**Overzicht:** rechts in het host-paneel (op een smal scherm via *Overzicht* in de bovenbalk) staat de hele quiz: per ronde een bolletje per vraag (gespeeld, nu, overgeslagen, straks), de huidige ronde opengeklapt. Per vraag zie je het antwoord, type, bron, waarschuwingen en na afloop hoeveel spelers het goed hadden; klik een vraag aan voor details en om het fragment of de onthulling op de tv te spelen (tijdens het spel met waarschuwing: spelers horen het ook). Bij gespeelde rondes staan het gemiddelde, de makkelijkste en moeilijkste vraag en de beste speler. Bovenaan staat een tijdsschatting (fragmenten + ±45 sec per vraag + 1 min per ronde); met het oogje verberg je de antwoorden van komende vragen.
+
 De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel verder waar het was.
 
 ## Punten
