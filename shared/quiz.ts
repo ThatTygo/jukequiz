@@ -27,20 +27,31 @@ export function decadeOptions(year: number): number[] {
   return [0, 1, 2, 3].map((i) => start + 10 * i);
 }
 
-/** Letters per woord gehusseld ("BOHEMIAN RHAPSODY" → "MHIEOBAN SDYRPHOA"); leestekens vallen weg. */
+/**
+ * Alle letters van de titel door elkaar, ook over woorden heen, in nieuwe "woorden" van 2–6 letters
+ * ("BOHEMIAN RHAPSODY" → "HPOS DYRAM BHAIOE N…"): aantal woorden en lengtes verraden de titel dus niet.
+ * Het deel tussen haakjes en leestekens vallen weg.
+ */
 export function anagram(title: string): string {
-  return title
-    .replace(/\s*[([].*?[)\]]/g, '') // "(Mach' den Hub Hub Hub)" laten we weg
-    .toUpperCase()
-    .split(/\s+/)
-    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
-    .filter(Boolean)
-    .map((w) => {
-      let s = w;
-      for (let i = 0; i < 20 && s === w && new Set(w).size > 1; i++) s = shuffle([...w]).join('');
-      return s;
-    })
-    .join(' ');
+  const clean = title.replace(/\s*[([].*?[)\]]/g, '').toUpperCase(); // "(Mach' den Hub Hub Hub)" laten we weg
+  const letters = [...clean.replace(/[^\p{L}\p{N}]/gu, '')];
+  if (new Set(letters).size < 2) return letters.join('');
+  const original = letters.join('');
+  let out = '';
+  for (let tries = 0; tries < 20; tries++) {
+    const mixed = shuffle(letters);
+    const words: string[] = [];
+    for (let i = 0; i < mixed.length; ) {
+      const left = mixed.length - i;
+      let len = left <= 6 ? left : 2 + Math.floor(Math.random() * 5);
+      if (left - len === 1) len++; // nooit één losse letter aan het eind
+      words.push(mixed.slice(i, i + len).join(''));
+      i += len;
+    }
+    out = words.join(' ');
+    if (out.replace(/ /g, '') !== original) break; // niet toevallig de titel zelf
+  }
+  return out;
 }
 
 /** Klinkers weg ("BHMN RHPSDY") of een anagram van de titel. */

@@ -45,13 +45,19 @@ test('decadeOptions always contains the right decade', () => {
 
 test('missingPuzzle', () => {
   assert.deepEqual(missingPuzzle('Bohemian Rhapsody', true), ['BHMN RHPSDY']);
-  const sorted = (s: string) => s.split(' ').map((w) => [...w].sort().join(''));
-  for (const title of ['Bohemian Rhapsody', 'Mr. Brightside', 'Zij Gelooft In Mij', 'Thriller']) {
+  // Anagram: dezelfde letters (over alle woorden heen), andere volgorde, geen losse letters
+  const letters = (s: string) => [...s.replace(/[^\p{L}\p{N}]/gu, '')].sort().join('');
+  for (const title of ['Bohemian Rhapsody', 'Mr. Brightside', 'Zij Gelooft In Mij', 'Thriller', 'Take On Me (Live)']) {
     const [a] = missingPuzzle(title, false) as string[];
-    assert.deepEqual(sorted(a), sorted(title.toUpperCase().replace(/[^\p{L}\p{N} ]/gu, '')), `${title} → ${a}`);
-    assert.notEqual(a, title.toUpperCase());
+    assert.equal(letters(a), letters(title.replace(/\s*\(.*?\)/g, '').toUpperCase()), `${title} → ${a}`);
+    assert.notEqual(a.replace(/ /g, ''), title.toUpperCase().replace(/[^\p{L}\p{N}]/gu, ''));
+    assert.ok(a.split(' ').every((w) => w.length >= 2), `${title} → ${a}`);
   }
+  // Woordlengtes volgen de titel niet (meestal anders dan 8 + 8)
+  const shapes = new Set(Array.from({ length: 30 }, () => anagram('Bohemian Rhapsody').split(' ').map((w) => w.length).join(',')));
+  assert.ok(shapes.size > 1 && [...shapes].some((sh) => sh !== '8,8'));
   assert.equal(anagram('A'), 'A');
+  assert.equal(anagram('AA'), 'AA');
 });
 
 test('picker prefers unused songs', () => {
