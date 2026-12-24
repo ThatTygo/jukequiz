@@ -4,12 +4,15 @@
 Description=Muziekquiz
 After=network-online.target docker.service
 Wants=network-online.target
+# Blijven proberen (bv. als docker0/172.17.0.1 bij het opstarten nog niet klaar is)
+StartLimitIntervalSec=0
 
 [Service]
 User=JOUW-GEBRUIKER
 WorkingDirectory=/opt/muziekquiz
 ExecStart=/usr/bin/npx tsx --env-file=.env server/index.ts
-Restart=on-failure
+Restart=always
+RestartSec=5
 Environment=NODE_ENV=production
 # claude (Claude Code) staat meestal in ~/.local/bin
 Environment=PATH=JOUW-HOME/.local/bin:/usr/local/bin:/usr/bin:/bin

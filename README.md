@@ -144,6 +144,7 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
    cd ~/muziekquiz && sed -e "s#/opt/muziekquiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/muziekquiz.service | sudo tee /etc/systemd/system/muziekquiz.service
    sudo systemctl daemon-reload && sudo systemctl enable --now muziekquiz
    ```
+   `enable` zorgt dat de quiz na een herstart van de VPS vanzelf weer start. Controleer met `systemctl is-enabled muziekquiz` (moet `enabled` zijn).
 8. **Welke webserver draait er al?**
    ```bash
    sudo ss -ltnp | grep -E ':(80|443) '
@@ -217,7 +218,7 @@ In oudere versies zaten de quizzes in de code-repo. Een gewone `git pull` haalt 
    ```
 2. **Versies van de quizzes starten:** `npx tsx server/quizzes-cli.ts init`
 3. **ffmpeg en Claude Code:** `sudo apt install -y ffmpeg`, daarna stap 6 hierboven.
-4. **Service opnieuw installeren** (zodat de quiz `claude` kan vinden): stap 7 hierboven, maar met `sudo systemctl restart muziekquiz` in plaats van `enable --now`.
+4. **Service opnieuw installeren** (zodat de quiz `claude` kan vinden): stap 7 hierboven (ook `enable --now`, anders start de quiz niet na een herstart van de VPS).
 5. Eventueel de [back-up](#back-up-van-de-quizzes-naar-github-aanrader) instellen.
 
 ### Vanaf je laptop een quiz sturen
