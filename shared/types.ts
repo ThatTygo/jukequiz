@@ -98,6 +98,7 @@ export interface Player {
   name: string;
   connected: boolean;
   adjust: number; // handmatige punten van de host
+  cards?: { reason?: string; at: number }[]; // gele kaarten; elke 2e maakt rood (−3)
 }
 
 export interface TimerSettings {
@@ -129,6 +130,7 @@ export interface PublicPlayer {
   connected: boolean;
   score: number;
   answered: boolean;
+  cards: number; // aantal gele kaarten (rood = elke 2)
 }
 
 export interface View {
@@ -185,6 +187,15 @@ export interface PlayerPos {
   fragStart: number; // standaardfragment
   fragEnd: number;
   seekable: boolean; // live medley-mix kan niet verschoven worden
+}
+
+/** Melding van een kaart (groot op tv en telefoon). */
+export interface CardEvent {
+  playerId: string;
+  name: string;
+  kind: 'yellow' | 'red';
+  reason?: string;
+  penalty: number; // strafpunten van deze kaart (rood: 3)
 }
 
 // Afspelen: server → tv

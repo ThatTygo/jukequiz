@@ -8,6 +8,9 @@
   import Puzzle from './questions/Puzzle.svelte';
   import Reveal from './questions/Reveal.svelte';
   import Countdown from './Countdown.svelte';
+  import Cards from './Cards.svelte';
+  import CardShow from './CardShow.svelte';
+  import type { CardEvent } from '../shared/types.ts';
 
   const { socket, store } = connect({ role: 'tv', key: hostKey });
   let ready = $state(false);
@@ -39,6 +42,8 @@
   let ended = $state(false); // fragment is klaar: duidelijk tonen op tv
   const onSegment = (l?: string, yt?: Song) => ((label = l), (youtube = yt), (ended = l === undefined), socket.emit('tvplaying', l !== undefined));
   const tvlog = (m: Record<string, unknown>) => socket.emit('tvlog', m);
+  let cardEv = $state<CardEvent>(); // gele/rode kaart groot in beeld
+  socket.on('card', (ev: CardEvent) => (cardEv = ev));
   socket.on('play', (cmd: PlayCommand) => spotify.play(cmd, onSegment, tvlog).catch((e) => (error = String(e))));
   // Afspeelbalk in het host-paneel: vanaf een punt spelen, zonder automatisch te stoppen.
   socket.on('seek', ({ positionMs, fallback }: { positionMs: number; fallback?: PlayCommand }) =>
@@ -128,7 +133,7 @@
         <p class="join">Ga naar <b>{host}</b> en kies <b>Spelen</b></p>
         <p class="join">Code: <b class="code">{v.code}</b></p>
         <div class="chips big-chips">
-          {#each v.players as p (p.id)}<span class={['chip pop', { off: !p.connected }]}>{p.name}</span>{/each}
+          {#each v.players as p (p.id)}<span class={['chip pop', { off: !p.connected }]}>{p.name}<Cards count={p.cards} /></span>{/each}
         </div>
       </div>
     {:else if v.phase === 'intro'}
@@ -152,7 +157,7 @@
         {#if v.timer}<Countdown timer={v.timer} big />{/if}
         {#if v.phase === 'closed'}<p class="kicker pop">Antwoorden zijn binnen!</p>{/if}
         <div class="chips answered">
-          {#each v.players as p (p.id)}<span class={['chip', { done: p.answered, off: !p.connected }]}>{p.answered ? '✓ ' : ''}{p.name}</span>{/each}
+          {#each v.players as p (p.id)}<span class={['chip', { done: p.answered, off: !p.connected }]}>{p.answered ? '✓ ' : ''}{p.name}<Cards count={p.cards} /></span>{/each}
         </div>
       </div>
     {:else if v.question && v.phase === 'reveal'}
@@ -167,7 +172,7 @@
             {#each ranked as p, i (p.id)}
               {const g = $derived(gained(p.id))}
               <div class={['ans fadeup', { good: g > 0 }]} style="animation-delay:{i * 0.12}s">
-                <b>{p.name}</b>
+                <b>{p.name}<Cards count={p.cards} /></b>
                 <span>{answerText(v.answers[p.id]?.answer, v.question)}</span>
                 <em>{g > 0 ? `+${g}` : '0'}</em>
               </div>
@@ -177,7 +182,7 @@
           <div class="chips answered">
             {#each ranked as p (p.id)}
               {const g = $derived(gained(p.id))}
-              <span class={['chip pop', { done: g > 0 }]}>{p.name} {g > 0 ? `+${g}` : ''}</span>
+              <span class={['chip pop', { done: g > 0 }]}>{p.name}<Cards count={p.cards} /> {g > 0 ? `+${g}` : ''}</span>
             {/each}
           </div>
         {/if}
@@ -189,7 +194,7 @@
         <ol class="board" style="--cols:{cols};--rows:{Math.ceil(ranked.length / cols)}">
           {#each ranked as p, i (p.id)}
             <li class={['fadeup', { winner: v.phase === 'end' && i === 0 }]} style="animation-delay:{(ranked.length - i) * 0.25}s">
-              <span>{i + 1}. {p.name}</span>
+              <span>{i + 1}. {p.name}<Cards count={p.cards} /></span>
               <span class="bar" style="width:{ranked[0].score ? (p.score / ranked[0].score) * 100 : 0}%"></span>
               <b>{p.score}</b>
             </li>
@@ -200,6 +205,8 @@
   {/if}
 </div>
 </main>
+
+{#if cardEv}<CardShow ev={cardEv} big onclose={() => (cardEv = undefined)} />{/if}
 
 <style>
   .pair { font-size: 9rem; font-weight: 700; letter-spacing: 0.2em; margin: 0; }

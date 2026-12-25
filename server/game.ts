@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as quizzes from './quizzes.ts';
-import type { Answer, GameState, Overview, Part, PlayCommand, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
+import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
 import { newId, withIds } from '../shared/quiz.ts';
 
@@ -75,8 +75,29 @@ export function timelineOf(playerId: string, upTo = state.q): Song[] {
 }
 
 /** `hideCurrent`: punten van de net gesloten vraag nog niet meetellen (tv/telefoon vóór de onthulling). */
+// ---------- kaarten ----------
+
+export const RED_PENALTY = 3;
+/** Elke 2e gele kaart is rood. */
+export const reds = (yellows: number) => Math.floor(yellows / 2);
+
+/** Gele kaart geven. Geeft de melding terug (rood als dit de 2e, 4e, … gele kaart is). */
+export function giveCard(playerId: string, reason?: string): CardEvent | undefined {
+  const p = state.players.find((x) => x.id === playerId);
+  if (!p) return;
+  (p.cards ??= []).push({ reason: reason?.trim().slice(0, 80) || undefined, at: Date.now() });
+  const red = p.cards.length % 2 === 0;
+  return { playerId, name: p.name, kind: red ? 'red' : 'yellow', reason: reason?.trim().slice(0, 80) || undefined, penalty: red ? RED_PENALTY : 0 };
+}
+
+/** Laatste kaart intrekken (vergissing); strafpunten van een rode kaart vervallen dan ook. */
+export function removeCard(playerId: string) {
+  state.players.find((x) => x.id === playerId)?.cards?.pop();
+}
+
 export function score(playerId: string, hideCurrent = false): number {
-  let total = state.players.find((p) => p.id === playerId)?.adjust ?? 0;
+  const player = state.players.find((p) => p.id === playerId);
+  let total = (player?.adjust ?? 0) - reds(player?.cards?.length ?? 0) * RED_PENALTY;
   for (const [k, subs] of Object.entries(state.answers)) {
     if (hideCurrent && k === key()) continue;
     for (const p of subs[playerId]?.parts ?? []) total += p.points;
@@ -89,7 +110,7 @@ export function score(playerId: string, hideCurrent = false): number {
 export function loadQuiz(file: string) {
   const quiz = quizzes.read(file);
   state = { ...state, quizFile: file, quiz: playable(quiz), phase: 'lobby', round: 0, q: 0, answers: {}, deadline: undefined };
-  state.players.forEach((p) => (p.adjust = 0));
+  state.players.forEach((p) => ((p.adjust = 0), (p.cards = []))); // nieuw spel: punten en kaarten weg
 }
 
 /**
@@ -385,7 +406,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     timer: state.phase === 'open' && state.deadline
       ? { leftMs: Math.max(0, state.deadline - Date.now()), totalMs: Math.max(timerSettings().seconds * 1000, state.deadline - Date.now()), autoClose: timerSettings().autoClose }
       : undefined,
-    players: state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id, hideCurrent), answered: !!subs[p.id]?.answer })),
+    players: state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id, hideCurrent), answered: !!subs[p.id]?.answer, cards: p.cards?.length ?? 0 })),
   };
   if (role === 'host') {
     v.answers = subs;

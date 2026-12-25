@@ -154,6 +154,12 @@ io.on('connection', (socket: Socket) => {
           case 'showAnswers': game.setShowAnswers(!!msg.on); break;
           case 'timer': game.setTimer(msg.timer ?? {}); break;
           case 'addTime': game.addTime(15_000); break;
+          case 'card': {
+            const ev = game.giveCard(String(msg.playerId), msg.reason);
+            if (ev) io.to('tv').emit('card', ev), io.to(`p:${ev.playerId}`).emit('card', ev);
+            break;
+          }
+          case 'uncard': game.removeCard(String(msg.playerId)); break;
           case 'screen':
             screen = msg.screen === 'extern' ? 'extern' : 'intern';
             writeFileSync('data/screen.txt', screen);

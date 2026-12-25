@@ -4,9 +4,13 @@
   import { answerText, prompt } from './format.ts';
   import Input from './questions/Input.svelte';
   import Reveal from './questions/Reveal.svelte';
+  import Puzzle from './questions/Puzzle.svelte';
   import Icon from './Icon.svelte';
   import TopBar from './TopBar.svelte';
   import Countdown from './Countdown.svelte';
+  import Cards from './Cards.svelte';
+  import CardShow from './CardShow.svelte';
+  import type { CardEvent } from '../shared/types.ts';
 
   const { socket, store } = connect({ role: 'player' });
   let code = $state(localStorage.getItem('mq-code') ?? '');
@@ -35,6 +39,8 @@
 
   // Automatisch opnieuw aanmelden na herladen of wegvallen van de verbinding.
   socket.on('connect', () => id && join());
+  let cardEv = $state<CardEvent>(); // je kreeg een kaart
+  socket.on('card', (ev: CardEvent) => (cardEv = ev));
   socket.on('kicked', () => {
     joined = false;
     id = '';
@@ -49,7 +55,7 @@
 </script>
 
 <TopBar active="play">
-  {#if joined && me}<span class="me"><b>{me.name}</b><span class="pts">{me.score} pt</span></span>{/if}
+  {#if joined && me}<span class="me"><b>{me.name}<Cards count={v?.players.find((p) => p.id === me.id)?.cards ?? 0} /></b><span class="pts">{me.score} pt</span></span>{/if}
 </TopBar>
 
 <main>
@@ -79,6 +85,7 @@
         <span class="eyebrow">Vraag {v.q + 1} van {v.questionCount}</span>
         {#if v.timer}<Countdown timer={v.timer} />{/if}
         <h2 class="q">{prompt[v.question.type]}</h2>
+        {#if v.question.type === 'rebus'}<Puzzle q={v.question} small />{/if}
         {#if v.playing}<div class="playing"><span class="eq"><span></span><span></span><span></span><span></span><span></span></span> Muziek speelt</div>{/if}
         {#key qKey}
           <Input q={v.question} timeline={me.timeline} sent={me.submission?.answer} onsubmit={answer} />
@@ -105,6 +112,7 @@
           {/each}
         </ul>
         <p class="mine">Jouw antwoord: <b>{answerText(me.submission?.answer)}</b></p>
+        {#if v.question.type === 'rebus'}<Puzzle q={v.question} small />{/if}
         <Reveal q={v.question} />
       {:else if v.phase === 'scores' || v.phase === 'end'}
         <div class="state">
@@ -118,6 +126,8 @@
   {/if}
   {#if !store.connected}<p class="card wrong center">Verbinding kwijt… opnieuw verbinden</p>{/if}
 </main>
+
+{#if cardEv}<CardShow ev={cardEv} onclose={() => (cardEv = undefined)} />{/if}
 
 <style>
   main { max-width: 480px; margin: 0 auto; padding: 1.25rem 1rem; display: grid; gap: 1rem; }

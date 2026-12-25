@@ -126,3 +126,21 @@ test('timer starts when a question opens and stops when it closes', () => {
   assert.equal(game.state.deadline, undefined);
   assert.deepEqual(game.viewFor('host').timerSettings, { on: false, seconds: 20, autoClose: true });
 });
+
+test('yellow cards: every 2nd is red and costs 3 points; revoking restores', () => {
+  start(quiz([q('a', 1970)]));
+  game.state.players[0].adjust = 5;
+  assert.equal(game.giveCard('p', ' Spieken ')?.kind, 'yellow');
+  assert.equal(game.score('p'), 5);
+  const red = game.giveCard('p');
+  assert.deepEqual([red?.kind, red?.penalty, red?.name], ['red', 3, 'P']);
+  assert.equal(game.score('p'), 2);
+  assert.equal(game.viewFor('tv').players[0].cards, 2);
+  assert.equal(game.giveCard('p')?.kind, 'yellow'); // 3e: weer geel
+  assert.equal(game.giveCard('p')?.kind, 'red'); // 4e: tweede rode
+  assert.equal(game.score('p'), -1);
+  game.removeCard('p'); // vergissing
+  assert.equal(game.score('p'), 2);
+  assert.equal(game.state.players[0].cards?.[0].reason, 'Spieken');
+  assert.equal(game.giveCard('nobody'), undefined);
+});

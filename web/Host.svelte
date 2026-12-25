@@ -7,6 +7,7 @@
   import Overview from './Overview.svelte';
   import PlayBar from './PlayBar.svelte';
   import Countdown from './Countdown.svelte';
+  import Cards from './Cards.svelte';
   import type { PlayerPos } from '../shared/types.ts';
 
   const key = new URLSearchParams(location.hash.split('?')[1] ?? '').get('key') ?? '';
@@ -20,6 +21,16 @@
   let info = $state('');
   let showOverview = $state(false); // telefoon: overzicht als paneel
   let pos = $state<PlayerPos | null>(null); // afspeelbalk: wat de tv speelt
+  // Gele kaart geven: venster met reden
+  let cardFor = $state<{ id: string; name: string; cards: number }>();
+  let cardReason = $state('');
+  const QUICK_REASONS = ['Spieken', 'Voorzeggen', 'Te luid', 'Telefoon gebruiken', 'Valsspelen'];
+  function giveCard(e: Event) {
+    e.preventDefault();
+    host('card', { playerId: cardFor!.id, reason: cardReason });
+    cardFor = undefined;
+    cardReason = '';
+  }
   socket.on('pos', (p: PlayerPos | null) => (pos = p));
 
   function host(action: string, extra: Record<string, unknown> = {}) {
@@ -184,7 +195,7 @@
           {#each ranked as p (p.id)}
             {const sub = $derived(v.answers?.[p.id])}
             <tr>
-              <td><span class={['dot', { on: p.connected }]} title={p.connected ? 'Verbonden' : 'Niet verbonden'}></span> {p.name}</td>
+              <td><span class={['dot', { on: p.connected }]} title={p.connected ? 'Verbonden' : 'Niet verbonden'}></span> {p.name}<Cards count={p.cards} /></td>
               <td>{q ? answerText(sub?.answer, q) : ''}</td>
               <td class="parts">
                 {#each sub?.parts ?? [] as part, i (i)}
@@ -207,6 +218,8 @@
               </td>
               <td><b>{p.score}</b></td>
               <td class="row">
+                <button class="small icon cardbtn" onclick={() => (cardFor = p)} aria-label="Gele kaart geven aan {p.name}" title="Gele kaart geven"><span class="mini"></span></button>
+                {#if p.cards}<button class="small icon" onclick={() => confirm(`Laatste kaart van ${p.name} intrekken?`) && host('uncard', { playerId: p.id })} aria-label="Laatste kaart intrekken" title="Laatste kaart intrekken"><Icon name="arrow-back-up" size={16} /></button>{/if}
                 <button class="small ghost" onclick={() => host('adjust', { playerId: p.id, delta: 1 })}>+1</button>
                 <button class="small ghost" onclick={() => host('adjust', { playerId: p.id, delta: -1 })}>−1</button>
                 <button class="small icon" onclick={() => confirm(`${p.name} verwijderen?`) && host('kick', { playerId: p.id })} aria-label="Speler verwijderen" title="Speler verwijderen"><Icon name="trash" size={16} /></button>
@@ -220,6 +233,26 @@
     <p>Verbinden…</p>
   {/if}
 </main>
+{#if cardFor}
+  <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && (cardFor = undefined)}>
+    <form class="card cardform" onsubmit={giveCard} aria-label="Gele kaart geven">
+      <div class="cardhead">
+        <span class={['bigcard', cardFor.cards % 2 ? 'red' : 'yellow']}></span>
+        <div>
+          <h3>{cardFor.cards % 2 ? 'Tweede gele kaart: rood' : 'Gele kaart'} voor {cardFor.name}</h3>
+          <p class="muted">{cardFor.cards % 2 ? `Dit wordt een rode kaart: −3 punten.` : 'Een waarschuwing. De tweede gele kaart wordt rood (−3 punten).'}</p>
+        </div>
+      </div>
+      <label><span class="eyebrow">Reden (optioneel)</span><input bind:value={cardReason} maxlength="80" placeholder="Bijvoorbeeld: spieken" /></label>
+      <div class="quick">{#each QUICK_REASONS as r (r)}<button class="small ghost" type="button" onclick={() => (cardReason = r)}>{r}</button>{/each}</div>
+      <div class="row">
+        <button class={cardFor.cards % 2 ? '' : 'yellowbtn'}>{cardFor.cards % 2 ? 'Rode kaart geven' : 'Gele kaart geven'}</button>
+        <button class="ghost" type="button" onclick={() => (cardFor = undefined)}>Annuleren</button>
+      </div>
+    </form>
+  </div>
+{/if}
+
 {#if v?.overview && !store.fatal}
   <aside class={['card side', { open: showOverview }]} aria-label="Overzicht van de quiz">
     <button class="icon close" type="button" onclick={() => (showOverview = false)} aria-label="Overzicht sluiten"><Icon name="x" size={20} /></button>
@@ -273,6 +306,19 @@
   .parts { display: grid; gap: 0.3rem; }
   .part { white-space: nowrap; }
   a { color: var(--accent); }
+  .cardbtn .mini { display: inline-block; width: 11px; height: 15px; border-radius: 2px; background: #f6c400; transform: rotate(8deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+  .backdrop { position: fixed; inset: 0; background: rgba(34, 40, 46, 0.5); display: grid; place-items: center; z-index: 40; padding: 1rem; }
+  .cardform { width: min(480px, 100%); display: grid; gap: 0.8rem; }
+  .cardform label { display: grid; gap: 0.35rem; }
+  .cardhead { display: flex; gap: 0.9rem; align-items: center; }
+  .cardhead h3 { margin: 0 0 0.2rem; }
+  .cardhead p { margin: 0; font-size: 0.9rem; }
+  .bigcard { flex: none; width: 34px; height: 46px; border-radius: 4px; transform: rotate(8deg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+  .bigcard.yellow { background: #f6c400; }
+  .bigcard.red { background: #d2161b; }
+  .quick { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .yellowbtn { background: #f6c400; color: #22282e; }
+  .yellowbtn:hover:not(:disabled) { background: #e0b200; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c9c4be; margin-right: 0.3rem; }
   .dot.on { background: var(--green); }
   .yes:not(.ghost) { background: var(--green); color: #fff; }
