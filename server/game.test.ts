@@ -144,3 +144,20 @@ test('yellow cards: every 2nd is red and costs 3 points; revoking restores', () 
   assert.equal(game.state.players[0].cards?.[0].reason, 'Spieken');
   assert.equal(game.giveCard('nobody'), undefined);
 });
+
+test('host sees every player timeline in a timeline round', () => {
+  const tq = (id: string, year: number): Question => ({ id, type: 'timeline', songs: [song(id, year)] });
+  const qz: Quiz = { title: 't', rounds: [{ type: 'timeline', title: 'r', questions: [tq('a', 1980), tq('b', 2000)], startCards: [song('start1', 1990), song('start2', 1970)] }] };
+  start(qz);
+  game.state.players.push({ id: 'p2', name: 'Bram', connected: true, adjust: 0 });
+  game.next(); game.next(); // vraag a open
+  game.submit('p', { slot: 0 }); // 1980 vóór 1990: goed
+  game.submit('p2', { slot: 0 }); // 1980 vóór 1970: fout
+  assert.equal(game.viewFor('host').timelines?.p.slot, 0);
+  game.next(); game.next(); // sluiten, onthullen
+  const t = game.viewFor('host').timelines!;
+  assert.deepEqual(t.p.cards.map((c) => [c.title, !!c.start]), [['a', false], ['start1', true]]);
+  assert.deepEqual(t.p2.cards.map((c) => c.title), ['start2']);
+  assert.equal(t.p.slot, undefined); // na onthullen geen 'gekozen plek' meer
+  assert.equal(game.viewFor('tv').timelines, undefined); // alleen host
+});

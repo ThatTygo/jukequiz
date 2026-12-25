@@ -38,6 +38,13 @@
   }
 
   const v = $derived(store.view);
+  // Tijdlijn-ronde: tijdlijn van een speler bekijken
+  let timelineOf = $state<string>(); // speler-id
+  const tlPlayer = $derived(v?.players.find((p) => p.id === timelineOf));
+  const tl = $derived(timelineOf ? v?.timelines?.[timelineOf] : undefined);
+  const current = $derived(v?.roundType === 'timeline' ? v?.question?.songs[0] : undefined);
+  /** Klopt de gekozen plek voor het huidige nummer? (zelfde regel als het nakijken) */
+  const slotOk = (cards: { year: number }[], slot: number, year: number) => (!cards[slot - 1] || cards[slot - 1].year <= year) && (!cards[slot] || year <= cards[slot].year);
   const q = $derived(v?.question);
   const qKey = $derived(v?.question?.id ?? (v ? `${v.round}.${v.q}` : ''));
   const nextLabel: Record<string, [icon: string, text: string]> = {
@@ -195,7 +202,10 @@
           {#each ranked as p (p.id)}
             {const sub = $derived(v.answers?.[p.id])}
             <tr>
-              <td><span class={['dot', { on: p.connected }]} title={p.connected ? 'Verbonden' : 'Niet verbonden'}></span> {p.name}<Cards count={p.cards} /></td>
+              <td>
+                <span class={['dot', { on: p.connected }]} title={p.connected ? 'Verbonden' : 'Niet verbonden'}></span>
+                {#if v.timelines?.[p.id]}<button class="namebtn" type="button" onclick={() => (timelineOf = p.id)} title="Tijdlijn van {p.name} bekijken">{p.name} <small>({v.timelines[p.id].cards.length} kaarten)</small></button>{:else}{p.name}{/if}<Cards count={p.cards} />
+              </td>
               <td>{q ? answerText(sub?.answer, q) : ''}</td>
               <td class="parts">
                 {#each sub?.parts ?? [] as part, i (i)}
@@ -233,6 +243,38 @@
     <p>Verbinden…</p>
   {/if}
 </main>
+{#if timelineOf && tl && tlPlayer && v}
+  <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && (timelineOf = undefined)}>
+    <div class="card tlbox" role="dialog" aria-modal="true" aria-label="Tijdlijn van {tlPlayer.name}">
+      <header class="tlhead">
+        <h3>Tijdlijn van {tlPlayer.name}</h3>
+        <button class="icon" type="button" onclick={() => (timelineOf = undefined)} aria-label="Sluiten"><Icon name="x" size={20} /></button>
+      </header>
+      <div class="tlpick">
+        {#each v.players as p (p.id)}<button type="button" class={['small', { ghost: p.id !== timelineOf }]} onclick={() => (timelineOf = p.id)}>{p.name} · {v.timelines?.[p.id]?.cards.length ?? 0}</button>{/each}
+      </div>
+      <ol class="tl">
+        <li class="dir"><Icon name="chevron-up" size={15} /> Ouder</li>
+        {#each tl.cards as c, i (i)}
+          {#if tl.slot === i && current}{@render placed(tl.cards, i)}{/if}
+          <li class={['tc', { start: c.start }]}><b>{c.year}</b><span>{c.title} <small class="muted">– {c.artists.join(', ')}</small></span>{#if c.start}<span class="badge">startkaart</span>{/if}</li>
+        {/each}
+        {#if tl.slot === tl.cards.length && current}{@render placed(tl.cards, tl.cards.length)}{/if}
+        <li class="dir"><Icon name="chevron-down" size={15} /> Nieuwer</li>
+      </ol>
+      {#if current && tl.slot === undefined && (v.phase === 'open' || v.phase === 'closed')}<p class="muted">Nog geen plek gekozen voor de huidige vraag.</p>{/if}
+    </div>
+  </div>
+{/if}
+
+{#snippet placed(cards: { year: number }[], slot: number)}
+  {const ok = $derived(slotOk(cards, slot, current!.year))}
+  <li class={['tc placed', ok ? 'good' : 'bad']}>
+    <b>{current!.year}</b><span>Hier gelegd: {current!.title} <small class="muted">– {current!.artists.join(', ')}</small></span>
+    <span class="badge">{ok ? 'goed' : 'fout'}</span>
+  </li>
+{/snippet}
+
 {#if cardFor}
   <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && (cardFor = undefined)}>
     <form class="card cardform" onsubmit={giveCard} aria-label="Gele kaart geven">
@@ -306,6 +348,26 @@
   .parts { display: grid; gap: 0.3rem; }
   .part { white-space: nowrap; }
   a { color: var(--accent); }
+  .namebtn { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .namebtn:hover { color: var(--accent); }
+  .namebtn:focus-visible { outline: 2px solid var(--accent); }
+  .namebtn small { color: var(--muted); text-decoration: none; }
+  .tlbox { width: min(560px, 100%); max-height: 88vh; overflow: auto; display: grid; gap: 0.7rem; }
+  .tlhead { display: flex; justify-content: space-between; align-items: center; }
+  .tlhead h3 { margin: 0; }
+  .tlpick { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+  .tl .dir { display: flex; align-items: center; gap: 0.3rem; justify-content: center; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .tc { display: flex; align-items: center; gap: 0.8rem; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.45rem 0.7rem; }
+  .tc b { font-size: 1.15rem; color: var(--accent); min-width: 3ch; }
+  .tc span:first-of-type { flex: 1; }
+  .tc .badge { background: var(--app); color: var(--muted); }
+  .tc.start { background: #faf8f6; }
+  .tc.placed { border-style: dashed; border-width: 2px; }
+  .tc.placed.good { border-color: var(--green); }
+  .tc.placed.good .badge { background: #e7f6ec; color: var(--green); }
+  .tc.placed.bad { border-color: var(--red); }
+  .tc.placed.bad .badge { background: var(--accent-soft); color: var(--red); }
   .cardbtn .mini { display: inline-block; width: 11px; height: 15px; border-radius: 2px; background: #f6c400; transform: rotate(8deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
   .backdrop { position: fixed; inset: 0; background: rgba(34, 40, 46, 0.5); display: grid; place-items: center; z-index: 40; padding: 1rem; }
   .cardform { width: min(480px, 100%); display: grid; gap: 0.8rem; }

@@ -159,6 +159,7 @@ export interface View {
   showAnswers?: boolean; // host en tv: antwoorden van spelers tonen bij onthullen
   timer?: { leftMs: number; totalMs: number; autoClose: boolean }; // lopende timer (open vraag)
   timerSettings?: TimerSettings; // alleen host
+  timelines?: Record<string, PlayerTimeline>; // alleen host, in een tijdlijn-ronde
   lanUrl?: string;
   spotify?: boolean;
   playing?: boolean; // tv speelt nu muziek
@@ -187,6 +188,12 @@ export interface PlayerPos {
   fragStart: number; // standaardfragment
   fragEnd: number;
   seekable: boolean; // live medley-mix kan niet verschoven worden
+}
+
+/** Tijdlijn van één speler (host): kaarten oud → nieuw, en waar hij het huidige nummer neerlegde. */
+export interface PlayerTimeline {
+  cards: (Song & { start?: boolean })[];
+  slot?: number; // gekozen plek voor de huidige vraag (index in cards)
 }
 
 /** Melding van een kaart (groot op tv en telefoon). */

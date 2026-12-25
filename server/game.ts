@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as quizzes from './quizzes.ts';
-import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
+import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, PlayerTimeline, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
 import { newId, withIds } from '../shared/quiz.ts';
 
@@ -329,6 +329,24 @@ export function revealAudio(q: Question): PlayCommand | undefined {
   }
 }
 
+// ---------- tijdlijnen (host) ----------
+
+/** Tijdlijnen van alle spelers in de huidige tijdlijn-ronde: wat er nu gelegd is (na onthullen inclusief deze vraag). */
+export function allTimelines(): Record<string, PlayerTimeline> | undefined {
+  const r = round();
+  if (r?.type !== 'timeline' || !r.startCards?.length || state.phase === 'lobby' || state.phase === 'end') return;
+  const upTo = state.phase === 'scores' ? r.questions.length : state.phase === 'reveal' ? state.q + 1 : state.q;
+  const asking = state.phase === 'open' || state.phase === 'closed';
+  return Object.fromEntries(
+    state.players.map((p, idx) => {
+      const start = r.startCards![idx % r.startCards!.length];
+      const cards = timelineOf(p.id, upTo).map((s) => (s === start ? { ...s, start: true } : s));
+      const a = state.answers[key()]?.[p.id]?.answer;
+      return [p.id, { cards, slot: asking && a && 'slot' in a ? a.slot : undefined }];
+    }),
+  );
+}
+
 // ---------- host-overzicht ----------
 
 export const findQuestion = (id: string): Question | undefined =>
@@ -416,6 +434,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     v.overview = overview();
     v.audio = defaultAudio();
     v.timerSettings = timerSettings();
+    v.timelines = allTimelines();
   }
   if (role === 'tv' && state.phase === 'reveal') {
     v.results = results;
