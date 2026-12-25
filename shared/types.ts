@@ -24,7 +24,8 @@ export type QuestionType =
   | 'rebus'
   | 'translated'
   | 'medley'
-  | 'parody';
+  | 'parody'
+  | 'intro'; // raad het nummer aan de intro (tot de zang begint)
 
 export type RebusPart = string | { emoji: string; minus?: string };
 

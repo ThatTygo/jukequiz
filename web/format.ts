@@ -15,6 +15,7 @@ export const roundInfo: Record<QuestionType, string> = {
   translated: 'De tekst is vertaald. Welk nummer is het?',
   medley: 'Een medley! Raad van elk stukje de titel en artiest.',
   parody: 'Je hoort een parodie. Van welk origineel nummer?',
+  intro: 'Je hoort alleen de intro, tot de zang begint. Welk nummer is het? Titel en artiest.',
 };
 
 export const prompt: Record<QuestionType, string> = {
@@ -28,6 +29,7 @@ export const prompt: Record<QuestionType, string> = {
   translated: 'Welk nummer is dit?',
   medley: 'Welke nummers hoor je?',
   parody: 'Van welk nummer is dit de parodie?',
+  intro: 'Welk nummer begint zo?',
 };
 
 export function answerText(a: Answer | undefined, q?: Question): string {

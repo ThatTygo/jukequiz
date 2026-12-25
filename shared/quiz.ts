@@ -63,14 +63,38 @@ export function missingPuzzle(title: string, vowels: boolean): RebusPart[] {
 /** Standaard rondes en aantal vragen bij het maken van een quiz (~1 uur). */
 export const DEFAULT_ROUNDS: [QuestionType, number][] = [
   ['title_artist', 5], ['year_exact', 5], ['lyrics_finish', 5], ['rebus', 5], ['year_order', 3],
-  ['translated', 5], ['medley', 3], ['parody', 4], ['timeline', 5],
+  ['translated', 5], ['medley', 3], ['intro', 5], ['timeline', 5],
 ];
 
 export const TYPE_NAMES: Record<QuestionType, string> = {
   title_artist: 'Titel en artiest', year_exact: 'Jaartal', year_decade: 'Decennium', year_order: 'Oud of nieuw',
   timeline: 'Tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Vertaalde lyrics',
-  medley: 'Medley', parody: 'Parodie',
+  medley: 'Medley', parody: 'Parodie', intro: 'Intro',
 };
+
+/** Gezongen regel? Geen lege regel, geen "☆Artiest - Titel"-kop en geen regel zonder letters. */
+export function isSung(text: string, song?: { title: string; artists: string[] }): boolean {
+  const t = text.trim();
+  if (!/\p{L}/u.test(t) || /^[☆★♪♫#*•]/u.test(t)) return false;
+  const low = t.toLowerCase();
+  return !(song && song.artists.some((a) => a && low.includes(a.toLowerCase())) && low.includes(song.title.toLowerCase()));
+}
+
+export const MAX_INTRO = 30_000;
+export const MIN_INTRO = 5_000; // korter = er wordt (vrijwel) meteen gezongen
+
+/**
+ * Fragment voor de intro-ronde op basis van gesynchroniseerde lyrics: van 0:00 tot vlak voor de eerste gezongen regel
+ * (max 30 sec). Wordt er meteen gezongen, dan tot de tweede regel (max 10 sec): `early` = host even controleren.
+ */
+export function introClip(lyrics: { ms: number; text: string }[] | undefined, song?: { title: string; artists: string[] }): { durationMs: number; early: boolean } | undefined {
+  const lines = (lyrics ?? []).filter((l) => isSung(l.text, song));
+  if (!lines.length) return;
+  const first = lines[0].ms;
+  if (first >= MIN_INTRO) return { durationMs: Math.min(first - 300, MAX_INTRO), early: false };
+  const next = lines.find((l) => l.ms >= 3000)?.ms ?? 8000;
+  return { durationMs: Math.max(3000, Math.min(next - 300, 10_000)), early: true };
+}
 
 /** Problemen met een vraag (de editor toont ze als waarschuwing; opslaan blijft mogelijk). */
 export function checkQuestion(q: Question): string[] {
@@ -83,7 +107,7 @@ export function checkQuestion(q: Question): string[] {
     if (!s.artists.length) out.push(`${name}: geen artiest`);
     if (!s.year || s.year < 1900) out.push(`${name}: geen jaar`);
     if (!s.uri && !s.youtubeId && !(q.type === 'medley' && q.mix)) out.push(`${name}: geen Spotify- of YouTube-bron`);
-    if (s.durationMs <= 0 && ['title_artist', 'year_exact', 'year_decade', 'year_order', 'timeline', 'lyrics_finish', 'medley'].includes(q.type)) out.push(`${name}: fragment zonder lengte`);
+    if (s.durationMs <= 0 && ['title_artist', 'year_exact', 'year_decade', 'year_order', 'timeline', 'lyrics_finish', 'medley', 'intro'].includes(q.type)) out.push(`${name}: fragment zonder lengte`);
   }
   switch (q.type) {
     case 'year_order':
@@ -108,6 +132,10 @@ export function checkQuestion(q: Question): string[] {
     }
     case 'parody':
       if (!q.play) out.push('Geen parodie om af te spelen');
+      break;
+    case 'intro':
+      if (q.songs[0]?.startMs) out.push('Een intro begint normaal op 0:00');
+      if (q.songs[0] && q.songs[0].durationMs < MIN_INTRO) out.push('Korte intro: er wordt (bijna) meteen gezongen, controleer het eindpunt');
       break;
   }
   return out;

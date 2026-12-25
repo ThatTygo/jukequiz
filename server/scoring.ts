@@ -36,6 +36,7 @@ export function grade(q: Question, answer: Answer | undefined, timeline: Song[] 
     case 'rebus':
     case 'translated':
     case 'parody':
+    case 'intro':
       return titleArtist(song, a);
     case 'year_exact': {
       const pts = typeof a.year === 'number' ? yearPoints(a.year, song.year) : 0;

@@ -19,7 +19,7 @@
   function send(e: Event) {
     e.preventDefault();
     const a: Answer | undefined =
-      ['title_artist', 'rebus', 'translated', 'parody'].includes(q.type) ? { title, artist }
+      ['title_artist', 'rebus', 'translated', 'parody', 'intro'].includes(q.type) ? { title, artist }
       : q.type === 'year_exact' ? (year ? { year } : undefined)
       : q.type === 'lyrics_finish' ? { text }
       : q.type === 'year_order' ? (order.length === q.songs.length ? { order } : undefined)
@@ -33,7 +33,7 @@
 </script>
 
 <form onsubmit={send}>
-  {#if ['title_artist', 'rebus', 'translated', 'parody'].includes(q.type)}
+  {#if ['title_artist', 'rebus', 'translated', 'parody', 'intro'].includes(q.type)}
     <input placeholder="Titel" bind:value={title} autocomplete="off" />
     <input placeholder="Artiest" bind:value={artist} autocomplete="off" />
   {:else if q.type === 'year_exact'}

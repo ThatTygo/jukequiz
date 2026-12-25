@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Question, RebusPart, Song } from '../../shared/types.ts';
-  import { decadeOptions, missingPuzzle } from '../../shared/quiz.ts';
+  import { decadeOptions, introClip, missingPuzzle } from '../../shared/quiz.ts';
   import SongFields from './SongFields.svelte';
   import { emptySong, splitList } from './api.ts';
   import Icon from '../Icon.svelte';
@@ -33,6 +33,15 @@
     q.songs[0].startMs = start;
     q.songs[0].durationMs = Math.max(1000, l.ms - start - 300);
     lyricLines = undefined;
+  }
+  /** Intro: eindpunt opnieuw uit de lyrics halen (tot de eerste gezongen regel). */
+  async function introFromLyrics() {
+    lyricsMsg = 'Lyrics ophalen…';
+    const c = introClip(await getLyrics!(q.songs[0]).catch(() => undefined), q.songs[0]);
+    if (!c) return void (lyricsMsg = 'Geen gesynchroniseerde lyrics gevonden: stel het eindpunt zelf in.');
+    q.songs[0].startMs = 0;
+    q.songs[0].durationMs = c.durationMs;
+    lyricsMsg = c.early ? 'Er wordt meteen gezongen: luister even of het eindpunt goed is.' : '';
   }
   const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 
@@ -102,6 +111,11 @@
         </ul>
       {/if}
     {/if}
+  {/if}
+
+  {#if q.type === 'intro' && q.songs[0]}
+    <p class="muted note">Het fragment loopt vanaf 0:00 tot de zang begint. Pas zo nodig de lengte aan (luister met ▶).</p>
+    {#if getLyrics}<div class="row"><button class="small ghost" type="button" onclick={introFromLyrics}>Eindpunt uit lyrics</button>{#if lyricsMsg}<span class="muted note">{lyricsMsg}</span>{/if}</div>{/if}
   {/if}
 
   {#if q.type === 'translated'}

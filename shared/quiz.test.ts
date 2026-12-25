@@ -23,3 +23,23 @@ test('checkQuestion finds problems per type', () => {
 test('checkRound', () => {
   assert.match(checkRound({ type: 'timeline', title: 't', questions: [] }).join(), /zonder vragen.*startkaarten/);
 });
+
+test('introClip: until the first sung line, capped; early singing is flagged', async () => {
+  const { introClip } = await import('./quiz.ts');
+  const l = (...ms: number[]) => ms.map((m, i) => ({ ms: m, text: `regel ${i}` }));
+  assert.deepEqual(introClip(l(12_000, 15_000)), { durationMs: 11_700, early: false });
+  assert.deepEqual(introClip(l(65_000)), { durationMs: 30_000, early: false }); // lange intro: max 30 sec
+  assert.deepEqual(introClip([{ ms: 1000, text: ' ' }, ...l(9000)]), { durationMs: 8700, early: false }); // lege regels tellen niet
+  assert.deepEqual(introClip(l(500, 6000)), { durationMs: 5700, early: true }); // meteen zingen: tot regel 2
+  assert.deepEqual(introClip(l(0, 30_000)), { durationMs: 10_000, early: true }); // max 10 sec
+  const credit = [{ ms: 0, text: '☆Nirvana - Smells Like Teen Spirit' }, { ms: 500, text: 'Nirvana - Smells Like Teen Spirit' }, { ms: 900, text: '♪' }, ...l(34_600)];
+  assert.deepEqual(introClip(credit, { title: 'Smells Like Teen Spirit', artists: ['Nirvana'] }), { durationMs: 30_000, early: false });
+  assert.equal(introClip(undefined), undefined);
+  assert.equal(introClip([]), undefined);
+});
+
+test('checkQuestion: intro', () => {
+  assert.deepEqual(checkQuestion({ type: 'intro', songs: [{ ...s('a'), startMs: 0, durationMs: 12_000 }] }), []);
+  assert.match(checkQuestion({ type: 'intro', songs: [{ ...s('a'), startMs: 5000 }] }).join(), /0:00/);
+  assert.match(checkQuestion({ type: 'intro', songs: [{ ...s('a'), startMs: 0, durationMs: 3000 }] }).join(), /meteen gezongen/);
+});

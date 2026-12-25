@@ -53,6 +53,12 @@ test('timeline placement', () => {
   assert.equal(timelineOk(tl, 0, 1970), true);
 });
 
+test('grade intro like title and artist', () => {
+  const q: Question = { type: 'intro', songs: [song('Smells Like Teen Spirit', ['Nirvana'], 1991)] };
+  assert.deepEqual(grade(q, { title: 'smells like teen spirt', artist: 'nirvana' }).map((p) => p.points), [1, 1]);
+  assert.deepEqual(grade(q, { pass: true }).map((p) => p.points), [0, 0]);
+});
+
 test('grade order and medley', () => {
   const songs = [song('x', ['X'], 2000), song('y', ['Y'], 1980), song('z', ['Z'], 1990)];
   const order: Question = { type: 'year_order', songs };

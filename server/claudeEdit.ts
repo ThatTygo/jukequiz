@@ -1,10 +1,10 @@
 // Claude in de editor: één vraag aanpassen, vragen bij een ronde maken, een ronde of quiz herzien.
 // Het resultaat gaat als voorbeeld naar de editor; pas na "Toepassen" komt het in de quiz.
 import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
-import { checkQuestion, decadeOptions, missingPuzzle, stableJson, TYPE_NAMES } from '../shared/quiz.ts';
+import { checkQuestion, decadeOptions, introClip, missingPuzzle, stableJson, TYPE_NAMES } from '../shared/quiz.ts';
 import { askClaude } from '../prep/claude.ts';
 import * as P from '../prep/prompts.ts';
-import { clip, lyricsQuestion, medleyQuestion, orderQuestion, simple } from '../prep/build.ts';
+import { clip, introQuestion, lyricsQuestion, medleyQuestion, orderQuestion, simple } from '../prep/build.ts';
 import { chorusStart, lyrics, musicBrainzYear, searchTrack, trackByUri, verified, type Track } from '../prep/sources.ts';
 import { askParodies, parodyQuestions } from '../prep/parody.ts';
 import { similarity } from './grading.ts';
@@ -22,7 +22,8 @@ const FIELDS = `Een vraag is JSON met deze velden:
 - translated: "variant": "literal" (letterlijk vertaald) | "chain" (Google Translate-keten) en "lines": de vertaalde regels. Noem nooit titel of artiest.
 - year_decade: "options": 4 decennia, bv. [1970, 1980, 1990, 2000], met het goede decennium erbij.
 - year_order: precies 3 songs (spelers zetten ze op volgorde van jaar). medley: 2 tot 6 songs.
-- parody: "play" = de parodie die klinkt (met "youtubeId" of "uri", "startMs", "durationMs"); "songs" = het origineel (het antwoord).`;
+- parody: "play" = de parodie die klinkt (met "youtubeId" of "uri", "startMs", "durationMs"); "songs" = het origineel (het antwoord).
+- intro: één song met "startMs": 0; "durationMs" = de intro tot de zang begint (dat rekenen wij zelf uit de lyrics uit). Kies nummers met een herkenbare intro.`;
 
 /** Zonder hoezen, mixen en playlist: korter voor Claude. */
 const compact = (x: unknown) => JSON.stringify(x, (k, v) => (['cover', 'mix', 'fromPlaylist', 'playlist'].includes(k) ? undefined : v));
@@ -87,6 +88,17 @@ async function alignLyrics(q: Question, log: Log) {
   if (built) Object.assign(s, { startMs: built.songs[0].startMs, durationMs: built.songs[0].durationMs }), (q.answer = lines[best].text);
 }
 
+/** Intro: eindpunt uit de lyrics (tot de eerste gezongen regel), bij een nieuw nummer of als het niet op 0:00 begint. */
+async function alignIntro(q: Question, before: Question | undefined, log: Log) {
+  const s = q.songs[0];
+  if (q.type !== 'intro' || !s?.uri || (s.startMs === 0 && before?.songs[0]?.uri === s.uri)) return;
+  const t = await trackByUri(s.uri).catch(() => undefined);
+  const c = t && introClip(await lyrics(t), t);
+  if (!c) return log(`⚠ ${s.title}: geen lyrics, controleer het eindpunt van de intro`);
+  Object.assign(s, { startMs: 0, durationMs: c.durationMs });
+  if (c.early) log(`⚠ ${s.title}: er wordt meteen gezongen, controleer het eindpunt`);
+}
+
 const knownSongs = (qs: Question[]) => new Map(qs.flatMap((q) => [...q.songs, ...(q.play ? [q.play] : [])]).filter((s) => s.uri).map((s) => [s.uri!, s]));
 
 async function fixQuestion(raw: Question, before: Question | undefined, known: Map<string, Song>, log: Log): Promise<Question> {
@@ -97,6 +109,7 @@ async function fixQuestion(raw: Question, before: Question | undefined, known: M
   if (before?.mix && ids(before.songs) === ids(q.songs)) q.mix = before.mix; // zelfde nummers: mix behouden
   else delete q.mix;
   if (q.type === 'lyrics_finish' && q.answer !== before?.answer) await alignLyrics(q, log);
+  await alignIntro(q, before, log);
   for (const p of checkQuestion(q)) log(`⚠ ${p}`);
   return q;
 }
@@ -139,7 +152,7 @@ export async function addQuestions(round: Round, quiz: Quiz, prompt: string, cou
     'vragen erbij',
     `Je helpt een quizmaster met een muziekquiz. Bedenk ${count} nieuwe vragen voor de ronde "${round.title}" (${TYPE_NAMES[type]}).
 Elke vraag heeft ${n} bekend(e), herkenbaar(e) nummer(s)${n > 1 ? ' (verschillende jaren, zodat het te raden is)' : ''}.
-${type === 'rebus' ? 'Geef per vraag ook een puzzel die de TITEL uitbeeldt: "variant": "emoji" (2–6 emoji) of "classic" (klassieke rebus met strings en {"emoji","minus"}).\n' : ''}
+${type === 'intro' ? 'Kies nummers met een herkenbare intro: het begin (voordat er gezongen wordt) moet al te raden zijn.\n' : ''}${type === 'rebus' ? 'Geef per vraag ook een puzzel die de TITEL uitbeeldt: "variant": "emoji" (2–6 emoji) of "classic" (klassieke rebus met strings en {"emoji","minus"}).\n' : ''}
 Deze nummers zitten al in de quiz (niet opnieuw kiezen):
 ${used.join('\n') || '(nog geen)'}
 ${playlist.length ? `\nKies bij voorkeur uit deze playlist van de quiz:\n${playlist.join('\n')}\n` : ''}
@@ -188,7 +201,11 @@ Formaat: [{"songs": [{"title": "...", "artist": "..."}]${type === 'rebus' ? ', "
     }
   } else {
     for (const { tracks, pick } of groups) {
-      if (type === 'year_order') out.push(orderQuestion(tracks));
+      if (type === 'intro') {
+        const q = introQuestion(tracks[0]);
+        if (!q) log(`⚠ ${tracks[0].title}: geen lyrics, dus geen intro-eindpunt; overgeslagen`);
+        else out.push(q.question), q.early && log(`⚠ ${tracks[0].title}: er wordt meteen gezongen, controleer het eindpunt`);
+      } else if (type === 'year_order') out.push(orderQuestion(tracks));
       else if (type === 'medley') out.push(medleyQuestion(tracks));
       else if (type === 'rebus') {
         const ok = (pick.variant === 'emoji' || pick.variant === 'classic') && Array.isArray(pick.puzzle) && pick.puzzle.length;

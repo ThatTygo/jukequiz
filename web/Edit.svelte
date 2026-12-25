@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
-  import { checkQuestion, checkRound, decadeOptions, missingPuzzle, newId, TYPE_NAMES } from '../shared/quiz.ts';
+  import { checkQuestion, checkRound, decadeOptions, introClip, missingPuzzle, newId, TYPE_NAMES } from '../shared/quiz.ts';
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
   import SongPicker from './edit/SongPicker.svelte';
@@ -219,8 +219,8 @@
   const freePlaylist = $derived((quiz?.playlist ?? []).filter((s) => !usedUris.has(s.uri)));
 
   /** Nieuwe vraag van het type van de ronde met dit nummer, zoals bij het maken van een quiz. */
-  function questionFor(type: QuestionType, s: Song): Question {
-    const q: Question = { type, songs: [s] };
+  function questionFor(type: QuestionType, s: Song, lyrics?: Lyrics): Question {
+    const q: Question = { type, songs: [type === 'intro' ? introSong(s, lyrics) : s] };
     if (type === 'year_decade') q.options = decadeOptions(s.year);
     if (type === 'rebus') Object.assign(q, { variant: 'missing', puzzle: missingPuzzle(s.title, false) });
     if (type === 'translated') Object.assign(q, { variant: 'literal', lines: [] });
@@ -228,17 +228,20 @@
     return q;
   }
 
+  /** Intro: van 0:00 tot de zang begint (uit de lyrics); zonder lyrics 15 sec om zelf bij te stellen. */
+  const introSong = (s: Song, lyrics?: Lyrics): Song => ({ ...s, startMs: 0, durationMs: introClip(lyrics, s)?.durationMs ?? 15_000 });
+
   function picked(s: Song, lyrics?: Lyrics) {
     const t = picking!;
     picking = undefined;
     if (lyrics) lyricsCache.set(songKey(s), lyrics);
     const round = quiz!.rounds[t.r];
-    if (t.kind === 'question') return void round.questions.push(questionFor(round.type, s));
+    if (t.kind === 'question') return void round.questions.push(questionFor(round.type, s, lyrics));
     if (t.kind === 'card') return void (round.startCards ??= []).push({ ...s, startMs: 0, durationMs: 0 });
     const q = round.questions[t.i];
     if (t.play) q.play = s;
     else if (t.s === undefined) q.songs.push(s);
-    else q.songs[t.s] = s;
+    else q.songs[t.s] = q.type === 'intro' && t.s === 0 ? introSong(s, lyrics) : s;
     if (q.type === 'rebus' && q.variant === 'missing' && t.s === 0) q.puzzle = missingPuzzle(s.title, false);
     if (q.type === 'year_decade' && t.s === 0) q.options = decadeOptions(s.year);
   }

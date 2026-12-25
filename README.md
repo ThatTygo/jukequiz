@@ -42,8 +42,10 @@ Dit kan in de editor (*Nieuwe quiz* op de startpagina, zie [Quiz-editor](#quiz-e
    - `--per-round 5`: aantal vragen per ronde
    - `--no-claude`: zonder Claude (rondes met vertalingen en parodieën vallen dan af)
 
-   Vraagtypes: `title_artist`, `year_exact`, `year_decade`, `year_order`, `timeline`, `lyrics_finish`, `rebus`, `translated`, `medley`, `parody`.
-   Standaard: 9 rondes, ongeveer een uur.
+   Vraagtypes: `title_artist`, `year_exact`, `year_decade`, `year_order`, `timeline`, `lyrics_finish`, `rebus`, `translated`, `medley`, `intro`, `parody`.
+   Standaard: 9 rondes, ongeveer een uur (met een intro-ronde; de parodie-ronde kies je er zelf bij met `--rounds` of in het formulier).
+
+   **Intro-ronde:** spelers horen een nummer vanaf 0:00 tot de zang begint (max 30 sec) en raden titel en artiest. Het eindpunt komt uit de gesynchroniseerde lyrics; nummers met een echte intro (zang pas na 5 sec) krijgen voorrang. Wordt er meteen gezongen, dan speelt het tot de tweede regel (max 10 sec) en krijg je een waarschuwing: stel het eindpunt dan in de editor bij (met ▶ luisteren, of *Eindpunt uit lyrics*).
 3. Controleer `quizzes/<naam>.json`. Lees de waarschuwingen in de terminal (aangepaste jaartallen, YouTube-parodieën). Je kunt alles in het bestand aanpassen of weghalen.
    Een bestaand bestand wordt nooit overschreven.
 
@@ -98,7 +100,7 @@ De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel 
 
 | Vraag | Punten |
 |---|---|
-| Titel/artiest, rebus, vertaald, parodie | 1 titel + 1 artiest |
+| Titel/artiest, intro, rebus, vertaald, parodie | 1 titel + 1 artiest |
 | Jaartal | 3 exact, 2 bij ±1 jaar, 1 bij ±3 jaar |
 | Decennium | 1 |
 | Oud of nieuw (volgorde) | 2 als alles goed is |

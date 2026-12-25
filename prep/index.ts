@@ -8,15 +8,15 @@ import { chorusStart, deezerTrack, fetchPlaylist, lyrics, musicBrainzYear, playl
 import { askParodies, parodyQuestions } from './parody.ts';
 import { buildMix, hasFfmpeg } from './mix.ts';
 import { DEFAULT_ROUNDS } from '../shared/quiz.ts';
-import { clip, decadeOptions, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, shuffle, simple, song } from './build.ts';
+import { clip, decadeOptions, hasIntro, introQuestion, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, shuffle, simple, song } from './build.ts';
 
 const TITLES: Record<QuestionType, string> = {
   title_artist: 'Wie en wat?', year_exact: 'Welk jaar?', year_decade: 'Welk decennium?', year_order: 'Oud of nieuw?',
   timeline: 'De tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Lost in translation',
-  medley: 'Medley', parody: 'Parodie!',
+  medley: 'Medley', parody: 'Parodie!', intro: 'Raad de intro',
 };
 const SONGS_PER_Q: Partial<Record<QuestionType, number>> = { year_order: 3, medley: 4, parody: 0 };
-const NEEDS_LYRICS: QuestionType[] = ['lyrics_finish', 'translated'];
+const NEEDS_LYRICS: QuestionType[] = ['lyrics_finish', 'translated', 'intro'];
 const NEEDS_CLAUDE: QuestionType[] = ['translated', 'parody'];
 const REBUS_CYCLE = ['emoji', 'classic', 'missing', 'missing', 'emoji', 'classic'] as const;
 
@@ -79,7 +79,15 @@ pool = pool.filter((t) => t.year > 0);
 const pick = picker(pool);
 const hasLyrics = (t: Track) => (t.lyrics?.length ?? 0) >= 8;
 const spare = (type: QuestionType) => (type === 'medley' ? 4 : 0); // reserve voor nummers die Deezer niet heeft
-const alloc = plan.map(([type, n]) => (type === 'parody' ? [] : pick(n * (SONGS_PER_Q[type] ?? 1) + spare(type), NEEDS_LYRICS.includes(type) ? hasLyrics : undefined)));
+const alloc = plan.map(([type, n]) => {
+  if (type === 'parody') return [];
+  if (type === 'intro') {
+    // Liefst nummers met een echte intro; anders aanvullen met nummers waarin meteen gezongen wordt.
+    const ts = pick(n, (t) => hasLyrics(t) && hasIntro(t));
+    return ts.length < n ? [...ts, ...pick(n - ts.length, (t) => hasLyrics(t) && !ts.includes(t))] : ts;
+  }
+  return pick(n * (SONGS_PER_Q[type] ?? 1) + spare(type), NEEDS_LYRICS.includes(type) ? hasLyrics : undefined);
+});
 const songsOf = (type: QuestionType) => alloc[plan.findIndex(([t]) => t === type)] ?? [];
 
 function chunkFrom(t: Track): string[] {
@@ -173,6 +181,13 @@ for (const [r, [type]] of plan.entries()) {
       break;
     case 'parody':
       questions = await parodyQuestions(parodies, parodyCount, (m) => warnings.push(m));
+      break;
+    case 'intro':
+      questions = ts.flatMap((t) => {
+        const q = introQuestion(t);
+        if (q?.early) warnings.push(`Intro: in "${t.title} – ${t.artists[0]}" wordt meteen gezongen; controleer het eindpunt in de editor`);
+        return q ? [q.question] : [];
+      });
       break;
   }
   if (type === 'timeline') round.startCards = shuffle(pool.filter((t) => !ts.includes(t))).slice(0, 10).map((t) => song(t, 0, 0));

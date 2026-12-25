@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chorusStart, cleanTitle, parseLrc, playlistId, type Track } from './sources.ts';
-import { anagram, decadeOptions, lyricsQuestion, missingPuzzle, picker } from './build.ts';
+import { anagram, decadeOptions, hasIntro, introQuestion, lyricsQuestion, missingPuzzle, picker } from './build.ts';
 import { extractJson } from './claude.ts';
 
 const track = (over: Partial<Track> = {}): Track => ({
@@ -90,4 +90,17 @@ test('mix timing and ffmpeg graph', async () => {
   assert.match(graph, /\[x2\]afade=t=in/);
   assert.match(graph, new RegExp(`afade=t=out:st=${(14000 + MIX.segMs) / 1000 - 0.8}:`));
   assert.equal(args.at(-1), 'out.mp3');
+});
+
+test('introQuestion starts at 0:00 and stops before the singing', () => {
+  const t = track({ lyrics: [{ ms: 14_000, text: 'Eerste regel' }, { ms: 18_000, text: 'Tweede' }] });
+  assert.equal(hasIntro(t), true);
+  const q = introQuestion(t)!;
+  assert.equal(q.question.type, 'intro');
+  assert.deepEqual([q.question.songs[0].startMs, q.question.songs[0].durationMs, q.early], [0, 13_700, false]);
+  assert.equal(q.question.songs[0].trackMs, 200000);
+  const early = track({ lyrics: [{ ms: 800, text: 'Meteen' }, { ms: 7000, text: 'Daarna' }] });
+  assert.equal(hasIntro(early), false);
+  assert.equal(introQuestion(early)!.early, true);
+  assert.equal(introQuestion(track()), undefined); // geen lyrics
 });
