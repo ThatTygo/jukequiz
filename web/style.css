@@ -19,6 +19,11 @@
   --warn-soft: #fdf1dc;
   --radius: 6px;
   --radius-card: 10px;
+  /* achtergrond van startpagina en tv, en de tekstkleur daarop */
+  --page-bg: repeating-linear-gradient(135deg, var(--page) 0 180px, var(--page-dark) 180px 360px) fixed;
+  --on-page: #fff;
+  --page-card-border: transparent;
+  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --shadow: 0 1px 2px rgba(34, 40, 46, 0.06), 0 1px 1px rgba(34, 40, 46, 0.04);
   color-scheme: light;
 }
@@ -30,14 +35,14 @@ body {
   min-height: 100vh;
   background: var(--app);
   color: var(--text);
-  font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font);
   font-variant-numeric: tabular-nums;
 }
 /* startpagina en tv: grote schuine banen in twee tinten rood, witte tekst */
 body[data-theme='stripes'] {
-  background: repeating-linear-gradient(135deg, var(--page) 0 180px, var(--page-dark) 180px 360px) fixed;
-  color: #fff;
-  --muted: rgba(255, 255, 255, 0.8);
+  background: var(--page-bg);
+  color: var(--on-page);
+  --muted: color-mix(in srgb, var(--on-page) 78%, transparent);
 }
 
 h1, h2, h3 { font-weight: 700; line-height: 1.2; }
@@ -64,7 +69,7 @@ h1, h2, h3 { font-weight: 700; line-height: 1.2; }
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
-:where(button:hover:not(:disabled)) { background: #b81117; }
+:where(button:hover:not(:disabled)) { background: color-mix(in srgb, var(--accent) 85%, black); }
 :where(button:disabled) { opacity: 0.45; cursor: default; }
 :where(button:focus-visible, a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 :where(button.ghost) { background: var(--bg); color: var(--text); border-color: var(--line); font-weight: 500; }
@@ -92,7 +97,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   padding: 1rem;
   box-shadow: var(--shadow);
 }
-body[data-theme='stripes'] .card { border-color: transparent; }
+body[data-theme='stripes'] .card { border-color: var(--page-card-border); }
 
 /* kleine grijze kop boven een blok */
 .eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -130,3 +135,76 @@ body[data-theme='stripes'] .card { border-color: transparent; }
 @keyframes fadeup { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 .pop { animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .fadeup { animation: fadeup 0.5s ease-out both; }
+
+/* ---------- stijlen (kiezen in het host-paneel; Top 2000 = standaard hierboven) ---------- */
+
+html[data-style='kerst'] {
+  --page: #0f4d32;
+  --page-dark: #0b3f29;
+  --brand: #0e4a30;
+  --ink: #1d2b24;
+  --app: #f2f1ec;
+  --accent: #c4161c;
+  --accent-soft: #fbe5e5;
+  --line: #e1ded6;
+  --page-bg: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.07) 0 2px, transparent 3px) 0 0 / 46px 46px,
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.05) 0 1.5px, transparent 2.5px) 0 0 / 31px 31px,
+    linear-gradient(160deg, #13603f, #0b3f29) fixed;
+}
+
+html[data-style='oranje'] {
+  --page: #ff6b00;
+  --page-dark: #f05f00;
+  --brand: #e85d00;
+  --ink: #1f2a44;
+  --app: #f5f2ee;
+  --accent: #e85d00;
+  --accent-soft: #ffeadb;
+}
+
+html[data-style='nacht'] {
+  --page: #141a33;
+  --page-dark: #10152b;
+  --brand: #1b2244;
+  --ink: #0b0f1f;
+  --app: #eef0f6;
+  --accent: #6d4dff;
+  --accent-soft: #ece8ff;
+  --line: #dfe2ec;
+  --hover: #f4f5fa;
+  --page-bg: radial-gradient(ellipse at 50% -10%, #2a2f6b 0%, transparent 60%), linear-gradient(180deg, #141a33, #0b0f22) fixed;
+}
+
+html[data-style='strak'] {
+  --page: #f4f4f2;
+  --page-dark: #ecece9;
+  --brand: #111111;
+  --ink: #111111;
+  --app: #f7f7f5;
+  --accent: #2456e8;
+  --accent-soft: #e6edff;
+  --line: #e3e3e0;
+  --hover: #f3f3f1;
+  --muted: #6b6b6b;
+  --radius: 4px;
+  --radius-card: 6px;
+  --on-page: #111111;
+  --page-card-border: #e3e3e0;
+  --page-bg: #f4f4f2;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html[data-style='disco'] {
+  --page: #7c3aed;
+  --page-dark: #6d28d9;
+  --brand: #5b21b6;
+  --ink: #2a1145;
+  --app: #f6f1fb;
+  --accent: #db2777;
+  --accent-soft: #fde7f3;
+  --line: #e9e0f2;
+  --hover: #faf6fd;
+  --radius: 8px;
+  --radius-card: 14px;
+  --page-bg: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #db2777 100%) fixed;
+}

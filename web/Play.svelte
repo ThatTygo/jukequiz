@@ -13,7 +13,9 @@
   import type { CardEvent } from '../shared/types.ts';
 
   const { socket, store } = connect({ role: 'player' });
-  let code = $state(localStorage.getItem('mq-code') ?? '');
+  // Via de QR-code op de tv: kamercode staat in de link (…/#/play?code=ABCD)
+  const linkCode = new URLSearchParams(location.hash.split('?')[1] ?? '').get('code')?.toUpperCase().slice(0, 4);
+  let code = $state(linkCode || localStorage.getItem('mq-code') || '');
   let name = $state(localStorage.getItem('mq-name') ?? '');
   let id = $state(localStorage.getItem('mq-id') ?? '');
   let joined = $state(false);

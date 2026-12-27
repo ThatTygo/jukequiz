@@ -43,3 +43,17 @@ test('checkQuestion: intro', () => {
   assert.match(checkQuestion({ type: 'intro', songs: [{ ...s('a'), startMs: 5000 }] }).join(), /0:00/);
   assert.match(checkQuestion({ type: 'intro', songs: [{ ...s('a'), startMs: 0, durationMs: 3000 }] }).join(), /meteen gezongen/);
 });
+
+test('custom style: validated and turned into CSS variables', async () => {
+  const { validCustom, customVars } = await import('./styles.ts');
+  const ok = { page: '#123456', page2: '#0A0B0C', background: 'gradient', accent: '#ff0000', brand: '#111111', ink: '#222222', app: '#fafafa', font: 'serif', radius: 99, onPage: 'auto' };
+  const c = validCustom(ok);
+  assert.equal(c.radius, 16);
+  assert.equal(c.page2, '#0a0b0c');
+  const v = customVars(c);
+  assert.equal(v['--on-page'], '#ffffff'); // donkere achtergrond → witte tekst
+  assert.equal(v['--page-bg'], 'linear-gradient(135deg, #123456, #0a0b0c) fixed');
+  assert.equal(v['--accent-soft'], '#ffe0e0');
+  assert.equal(customVars({ ...c, page: '#f5f5f5' })['--on-page'], '#111111'); // lichte achtergrond → donkere tekst
+  for (const bad of [{ ...ok, accent: 'red;}body{' }, { ...ok, font: 'comic' }, { ...ok, background: 'url(x)' }, null]) assert.throws(() => validCustom(bad));
+});

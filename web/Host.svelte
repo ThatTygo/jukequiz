@@ -9,6 +9,9 @@
   import Countdown from './Countdown.svelte';
   import Cards from './Cards.svelte';
   import type { PlayerPos } from '../shared/types.ts';
+  import { STYLES } from '../shared/styles.ts';
+  import StyleDesigner from './StyleDesigner.svelte';
+  import { applyStyle } from './theme.ts';
 
   const key = new URLSearchParams(location.hash.split('?')[1] ?? '').get('key') ?? '';
   const { socket, store } = connect({ role: 'host', key });
@@ -20,6 +23,59 @@
   let pairCode = $state('');
   let info = $state('');
   let showOverview = $state(false); // telefoon: overzicht als paneel
+
+  // ---------- indeling van het host-paneel (per apparaat) ----------
+  type WidgetId = 'bediening' | 'afspeelbalk' | 'opties' | 'quiz' | 'stijl' | 'tv' | 'antwoord' | 'spelers' | 'kaarten' | 'overzicht';
+  type Col = 'left' | 'right';
+  const WIDGETS: { id: WidgetId; name: string; desc: string; col: Col; fixed?: boolean }[] = [
+    { id: 'bediening', name: 'Bediening', desc: 'Status, volgende/terug, fragment, timer', col: 'left', fixed: true },
+    { id: 'afspeelbalk', name: 'Afspeelbalk', desc: 'Wat de tv speelt; verschuiven en doorspelen', col: 'left' },
+    { id: 'opties', name: 'Opties', desc: 'Timer, QR-code, antwoorden tonen', col: 'left' },
+    { id: 'quiz', name: 'Quiz kiezen', desc: 'Quiz laden, solo/teams, nieuwe kamer (in de lobby)', col: 'left' },
+    { id: 'stijl', name: 'Stijl', desc: 'Uiterlijk van alle schermen', col: 'left' },
+    { id: 'tv', name: 'Tv-scherm', desc: 'Intern/extern en koppelen', col: 'left' },
+    { id: 'antwoord', name: 'Antwoord', desc: 'Het goede antwoord van de huidige vraag', col: 'left' },
+    { id: 'spelers', name: 'Spelers', desc: 'Antwoorden, nakijken, punten, kaarten', col: 'left' },
+    { id: 'kaarten', name: 'Gegeven kaarten', desc: 'Alle gele en rode kaarten met reden', col: 'left' },
+    { id: 'overzicht', name: 'Overzicht', desc: 'Alle rondes en vragen, scores, tijdsschatting', col: 'right' },
+  ];
+  type Slot = { id: WidgetId; on: boolean; col: Col };
+  const LAYOUT_KEY = 'muziekquiz-host-layout';
+  const defaultLayout = (): Slot[] => WIDGETS.map((w) => ({ id: w.id, on: true, col: w.col }));
+  /** Opgeslagen indeling, aangevuld met blokken die later zijn bijgekomen; Bediening altijd aan. */
+  function loadLayout(): Slot[] {
+    try {
+      const saved = (JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '[]') as Slot[]).filter((x) => WIDGETS.some((w) => w.id === x.id));
+      const missing = defaultLayout().filter((d) => !saved.some((x) => x.id === d.id));
+      return [...saved, ...missing].map((x) => ({ ...x, on: x.id === 'bediening' ? true : x.on, col: x.col === 'right' ? 'right' : 'left' }));
+    } catch {
+      return defaultLayout();
+    }
+  }
+  let layout = $state<Slot[]>(loadLayout());
+  $effect(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)));
+  const cols = $derived({
+    left: layout.filter((x) => x.on && x.col === 'left').map((x) => x.id),
+    right: layout.filter((x) => x.on && x.col === 'right').map((x) => x.id),
+  });
+  const overviewOn = $derived(layout.some((x) => x.id === 'overzicht' && x.on));
+  let editingLayout = $state(false);
+  let designing = $state(false); // eigen stijl ontwerpen
+  const info_ = (id: WidgetId) => WIDGETS.find((w) => w.id === id)!;
+  /** Blok een plek omhoog/omlaag binnen zijn kolom. */
+  function moveSlot(id: WidgetId, d: -1 | 1) {
+    const i = layout.findIndex((x) => x.id === id);
+    const col = layout[i].col;
+    let j = i + d;
+    while (j >= 0 && j < layout.length && layout[j].col !== col) j += d;
+    if (j < 0 || j >= layout.length) return;
+    [layout[i], layout[j]] = [layout[j], layout[i]];
+  }
+  function setCol(id: WidgetId, col: Col) {
+    const i = layout.findIndex((x) => x.id === id);
+    const [slot] = layout.splice(i, 1);
+    layout.push({ ...slot, col }); // onderaan de andere kolom
+  }
   let pos = $state<PlayerPos | null>(null); // afspeelbalk: wat de tv speelt
   // Gele kaart geven: venster met reden
   let cardFor = $state<{ id: string; name: string; cards: number }>();
@@ -66,16 +122,27 @@
       <span class="badge live">Code {v.code}</span>
       {#if v.spotify}<span class="sp ok"><Icon name="check" size={16} /> Spotify</span>{:else}<a class="sp" href="{v.lanUrl?.startsWith('https') ? '' : `http://127.0.0.1:${location.port}`}/auth/login?key={key}">Spotify inloggen</a>{/if}
       {#if !store.connected}<span class="sp">Verbinding kwijt…</span>{/if}
-      <button class="ovbtn" type="button" onclick={() => (showOverview = true)}><Icon name="list-details" size={16} /> Overzicht</button>
+      {#if overviewOn}<button class="ovbtn" type="button" onclick={() => (showOverview = true)} aria-label="Overzicht" title="Overzicht"><Icon name="list-details" size={16} /><span class="lbl">Overzicht</span></button>{/if}
+      <button class="topbtn" type="button" onclick={() => ((designing = false), (editingLayout = true))} aria-label="Host-paneel indelen" title="Host-paneel indelen"><Icon name="layout-dashboard" size={16} /><span class="lbl">Indeling</span></button>
     {/if}
   </TopBar>
 {/if}
 
-<div class="layout">
-<main>
+<div class={['layout', { one: !cols.right.length }]}>
   {#if store.fatal}
     <p class="card wrong">{store.fatal}. Gebruik de host-link uit de terminal.</p>
   {:else if v}
+    <main class="col">{#each cols.left as id (id)}{@render widget(id)}{/each}</main>
+    {#if cols.right.length}<div class="col right">{#each cols.right as id (id)}{@render widget(id)}{/each}</div>{/if}
+  {:else}
+    <p>Verbinden…</p>
+  {/if}
+</div>
+
+<!-- Eén blok van het host-paneel (welke en waar: zie "Indeling") -->
+{#snippet widget(id: WidgetId)}
+  {#if v}
+  {#if id === 'bediening'}
     <section class="card controls">
       <div class="status">
         <span class="eyebrow">
@@ -107,7 +174,14 @@
           <button class="ghost" onclick={() => host('skip')}>Overslaan</button>
         {/if}
       </div>
-      {#if q && v.audio}<PlayBar {pos} audio={v.audio} onseek={(ms) => host('seek', { positionMs: ms })} onpause={() => host('pause')} />{/if}
+      {#if error}<p class="wrong">{error}</p>{/if}
+    </section>
+
+  {:else if id === 'afspeelbalk'}
+    {#if q && v.audio}<section class="card"><PlayBar {pos} audio={v.audio} onseek={(ms) => host('seek', { positionMs: ms })} onpause={() => host('pause')} /></section>{/if}
+  {:else if id === 'opties'}
+    <section class="card optcard">
+      <span class="eyebrow">Opties</span>
       <div class="opts">
         <label class="toggle">
           <input type="checkbox" checked={v.timerSettings?.on} onchange={(e) => host('timer', { timer: { on: e.currentTarget.checked } })} />
@@ -124,13 +198,16 @@
           </label>
         {/if}
         <label class="toggle">
+          <input type="checkbox" checked={v.showQr} onchange={(e) => host('showQr', { on: e.currentTarget.checked })} />
+          QR-code om mee te doen op de tv (lobby)
+        </label>
+        <label class="toggle">
           <input type="checkbox" checked={v.showAnswers} onchange={(e) => host('showAnswers', { on: e.currentTarget.checked })} />
           Antwoorden van spelers op de tv tonen bij het onthullen
         </label>
       </div>
-      {#if error}<p class="wrong">{error}</p>{/if}
     </section>
-
+  {:else if id === 'quiz'}
     {#if v.phase === 'lobby'}
       <section class="card setup">
         <label>
@@ -158,6 +235,30 @@
       </section>
     {/if}
 
+  {:else if id === 'stijl'}
+    <section class="card stylerow" aria-label="Stijl">
+      <span class="eyebrow">Stijl</span>
+      <div class="styles">
+        {#each STYLES as st (st.id)}
+          <button type="button" class={['stylebtn', { on: v.style === st.id }]} onclick={() => host('style', { style: st.id })} aria-pressed={v.style === st.id}>
+            <span class="sw">{#each st.swatch as c (c)}<span style="background:{c}"></span>{/each}</span>
+            {st.name}
+          </button>
+        {/each}
+        {#if v.customStyle}
+          <button type="button" class={['stylebtn', { on: v.style === 'custom' }]} onclick={() => host('style', { style: 'custom' })} aria-pressed={v.style === 'custom'}>
+            <span class="sw">{#each [v.customStyle.page, v.customStyle.accent, v.customStyle.app] as c, i (i)}<span style="background:{c}"></span>{/each}</span>
+            Eigen stijl
+          </button>
+        {/if}
+      </div>
+      <div class="row">
+        <button class="small ghost" type="button" onclick={() => ((editingLayout = false), (designing = true))}><Icon name="pencil" size={15} /> {v.customStyle ? 'Eigen stijl aanpassen' : 'Eigen stijl ontwerpen'}</button>
+        <small class="muted">Geldt meteen voor alle schermen: tv, telefoons en de editor.</small>
+      </div>
+    </section>
+
+  {:else if id === 'tv'}
     <section class="card tvrow">
       <span class="eyebrow">Tv-scherm</span>
       <select value={v.screen} onchange={(e) => host('screen', { screen: e.currentTarget.value })}>
@@ -180,6 +281,7 @@
       {/if}
     </section>
 
+  {:else if id === 'antwoord'}
     {#if q}
       <section class="card">
         <span class="eyebrow">Antwoord</span>
@@ -195,7 +297,8 @@
       </section>
     {/if}
 
-    <section class="card">
+  {:else if id === 'spelers'}
+    <section class="card players">
       <table>
         <thead><tr><th>Speler</th><th>Antwoord</th><th>Nakijken</th><th>Score</th><th></th></tr></thead>
         <tbody>
@@ -239,10 +342,33 @@
         </tbody>
       </table>
     </section>
-  {:else}
-    <p>Verbinden…</p>
+  {:else if id === 'kaarten'}
+    {#if v.cardLog?.length}
+      {const reds = $derived(v.cardLog.filter((c) => c.kind === 'red').length)}
+      <section class="card cardlog" aria-label="Gegeven kaarten">
+        <header>
+          <span class="eyebrow">Gegeven kaarten</span>
+          <span class="muted">{v.cardLog.length - reds} geel · {reds} rood{reds ? ` (−${reds * 3} punten)` : ''}</span>
+        </header>
+        <ol>
+          {#each v.cardLog as c, i (i)}
+            <li>
+              <time class="muted">{new Date(c.at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</time>
+              <span class={['mini', c.kind]} aria-label={c.kind === 'red' ? 'Rode kaart' : 'Gele kaart'}></span>
+              <b>{c.name}</b>
+              <span class={['why', { muted: !c.reason }]}>{c.reason ?? 'geen reden'}</span>
+              {#if c.kind === 'red'}<span class="pen">−3</span>{/if}
+            </li>
+          {/each}
+        </ol>
+      </section>
+    {/if}
+  {:else if id === 'overzicht'}
+    {#if v.overview}<section class="card ovw" aria-label="Overzicht van de quiz"><Overview {v} onplay={(qid, what) => host('play', { qid, what })} /></section>{/if}
   {/if}
-</main>
+  {/if}
+{/snippet}
+
 {#if timelineOf && tl && tlPlayer && v}
   <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && (timelineOf = undefined)}>
     <div class="card tlbox" role="dialog" aria-modal="true" aria-label="Tijdlijn van {tlPlayer.name}">
@@ -295,26 +421,90 @@
   </div>
 {/if}
 
-{#if v?.overview && !store.fatal}
-  <aside class={['card side', { open: showOverview }]} aria-label="Overzicht van de quiz">
+{#if designing && v}
+  <StyleDesigner
+    initial={v.customStyle}
+    onsave={(c) => ((designing = false), host('customStyle', { style: c }))}
+    oncancel={() => ((designing = false), applyStyle(v!.style, v!.customStyle))}
+  />
+{/if}
+
+{#if editingLayout}
+  <aside class="card layoutpanel" aria-label="Host-paneel indelen">
+    <header>
+      <h3>Host-paneel indelen</h3>
+      <button class="icon" type="button" onclick={() => (editingLayout = false)} aria-label="Sluiten"><Icon name="x" size={20} /></button>
+    </header>
+    <p class="muted hint">Zet blokken aan of uit, kies de kolom en de volgorde. Je ziet het meteen; het wordt op dit apparaat onthouden.</p>
+    {#each [['left', 'Links (breed)'], ['right', 'Rechts (smal)']] as [col, title] (col)}
+      <span class="eyebrow">{title}</span>
+      <ul>
+        {#each layout.filter((x) => x.col === col) as slot, i (slot.id)}
+          {const w = $derived(info_(slot.id))}
+          {const count = $derived(layout.filter((x) => x.col === col).length)}
+          <li class={{ off: !slot.on }}>
+            <label class="sw-on" title={w.fixed ? 'Altijd aan' : slot.on ? 'Verbergen' : 'Tonen'}>
+              <input type="checkbox" bind:checked={slot.on} disabled={w.fixed} aria-label="{w.name} tonen" />
+            </label>
+            <span class="wtxt"><b>{w.name}</b><small class="muted">{w.desc}</small></span>
+            <select value={slot.col} onchange={(e) => setCol(slot.id, e.currentTarget.value as Col)} aria-label="Kolom voor {w.name}">
+              <option value="left">Links</option>
+              <option value="right">Rechts</option>
+            </select>
+            <button class="icon small" type="button" disabled={i === 0} onclick={() => moveSlot(slot.id, -1)} aria-label="{w.name} omhoog"><Icon name="chevron-up" size={16} /></button>
+            <button class="icon small" type="button" disabled={i === count - 1} onclick={() => moveSlot(slot.id, 1)} aria-label="{w.name} omlaag"><Icon name="chevron-down" size={16} /></button>
+          </li>
+        {:else}
+          <li class="muted empty">Leeg: deze kolom verdwijnt.</li>
+        {/each}
+      </ul>
+    {/each}
+    <div class="row">
+      <button class="ghost" type="button" onclick={() => confirm('Terug naar de standaardindeling?') && (layout = defaultLayout())}><Icon name="refresh" size={16} /> Standaardindeling</button>
+      <button type="button" onclick={() => (editingLayout = false)}>Klaar</button>
+    </div>
+    <p class="muted hint">Op een smal scherm staan alle blokken onder elkaar (eerst links, dan rechts); het overzicht opent dan via de knop <i>Overzicht</i>.</p>
+  </aside>
+{/if}
+
+{#if v?.overview && !store.fatal && showOverview}
+  <aside class="card side open" aria-label="Overzicht van de quiz">
     <button class="icon close" type="button" onclick={() => (showOverview = false)} aria-label="Overzicht sluiten"><Icon name="x" size={20} /></button>
     <Overview {v} onplay={(qid, what) => host('play', { qid, what })} />
   </aside>
-  {#if showOverview}<div class="scrim" role="presentation" onclick={() => (showOverview = false)}></div>{/if}
+  <div class="scrim" role="presentation" onclick={() => (showOverview = false)}></div>
 {/if}
-</div>
 
 <style>
-  .layout { max-width: 1440px; margin: 0 auto; padding: 1.25rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.25rem; align-items: start; }
-  main { display: grid; gap: 1rem; min-width: 0; }
-  .side { position: sticky; top: calc(52px + 1.25rem); max-height: calc(100vh - 52px - 2.5rem); overflow: auto; padding: 0.8rem 0.6rem; }
-  .close, .ovbtn, .scrim { display: none; }
-  .ovbtn { background: rgba(255, 255, 255, 0.15); color: #fff; border: 0; padding: 0.3em 0.7em; font-size: 0.85rem; }
+  .layout { max-width: 1440px; margin: 0 auto; padding: 1.25rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.25rem; align-items: start; }
+  .layout.one { grid-template-columns: minmax(0, 1fr); max-width: 1100px; }
+  .col { display: grid; gap: 1rem; min-width: 0; }
+  .col.right { position: sticky; top: calc(52px + 1.25rem); max-height: calc(100vh - 52px - 2.5rem); overflow: auto; align-content: start; }
+  .ovw { padding: 0.8rem 0.6rem; }
+  .players { overflow-x: auto; } /* smalle kolom: tabel scrollt in plaats van eruit te lopen */
+  .optcard { display: grid; gap: 0.5rem; padding: 0.7rem 1rem; }
+  .topbtn, .ovbtn { background: rgba(255, 255, 255, 0.15); color: #fff; border: 0; padding: 0.3em 0.7em; font-size: 0.85rem; }
+  .topbtn:hover:not(:disabled), .ovbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.25); }
+  .ovbtn, .side, .scrim { display: none; }
+  .layoutpanel { position: fixed; top: 52px; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 35; border-radius: 0; overflow: auto; display: grid; align-content: start; gap: 0.6rem; box-shadow: -8px 0 30px rgba(0, 0, 0, 0.18); }
+  .layoutpanel header { display: flex; justify-content: space-between; align-items: center; }
+  .layoutpanel h3 { margin: 0; }
+  .layoutpanel .hint { margin: 0; font-size: 0.85rem; }
+  .layoutpanel ul { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; border: 1px solid var(--line); border-radius: var(--radius); }
+  .layoutpanel li { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.5rem; border-top: 1px solid var(--line-soft); }
+  .layoutpanel li:first-child { border-top: 0; }
+  .layoutpanel li.off .wtxt { opacity: 0.5; }
+  .layoutpanel li.empty { justify-content: center; font-size: 0.85rem; }
+  .layoutpanel .wtxt { flex: 1; min-width: 0; display: grid; }
+  .layoutpanel .wtxt small { font-size: 0.75rem; }
+  .layoutpanel select { width: auto; padding: 0.25em 0.4em; font-size: 0.85rem; }
+  .sw-on input { width: auto; accent-color: var(--accent); width: 1.1rem; height: 1.1rem; }
   @media (max-width: 1100px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
+    .col.right { position: static; max-height: none; overflow: visible; }
+    .ovw { display: none; }
     .ovbtn { display: inline-flex; }
-    .side { display: none; position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); max-height: none; z-index: 30; border-radius: 0; }
-    .side.open { display: block; padding-top: 3rem; }
+    .side { display: block; position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 30; border-radius: 0; overflow: auto; padding: 3rem 0.6rem 0.8rem; }
     .close { display: inline-flex; position: absolute; top: 0.5rem; right: 0.5rem; z-index: 1; }
     .scrim { display: block; position: fixed; inset: 0; background: rgba(34, 40, 46, 0.45); z-index: 29; }
   }
@@ -335,6 +525,14 @@
   .setup { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; align-items: end; }
   .setup label, .field { display: grid; gap: 0.35rem; }
   .loaded { grid-column: 1 / -1; margin: 0; }
+  .stylerow { display: grid; gap: 0.5rem; padding: 0.7rem 1rem; }
+  .styles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .stylebtn { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.7rem 0.35rem 0.4rem; border: 1px solid var(--line); border-radius: 999px; font-weight: 500; font-size: 0.9rem; color: var(--text); background: var(--bg); }
+  .stylebtn:hover { background: var(--hover); }
+  .stylebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .stylebtn.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); font-weight: 600; }
+  .sw { display: inline-flex; border-radius: 999px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); }
+  .sw span { width: 12px; height: 18px; }
   .tvrow { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; padding: 0.7rem 1rem; }
   .tvrow select { width: auto; }
   .sp { display: inline-flex; align-items: center; gap: 0.25rem; color: #fff; }
@@ -368,6 +566,17 @@
   .tc.placed.good .badge { background: #e7f6ec; color: var(--green); }
   .tc.placed.bad { border-color: var(--red); }
   .tc.placed.bad .badge { background: var(--accent-soft); color: var(--red); }
+  .cardlog { display: grid; gap: 0.5rem; }
+  .cardlog header { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+  .cardlog ol { list-style: none; margin: 0; padding: 0; display: grid; }
+  .cardlog li { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.2rem; border-top: 1px solid var(--line-soft); }
+  .cardlog li:first-child { border-top: 0; }
+  .cardlog time { font-size: 0.85rem; min-width: 3.2em; }
+  .cardlog .mini { flex: none; width: 12px; height: 16px; border-radius: 2px; transform: rotate(8deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+  .cardlog .mini.yellow { background: #f6c400; }
+  .cardlog .mini.red { background: #d2161b; }
+  .cardlog .why { flex: 1; }
+  .cardlog .pen { font-weight: 700; color: var(--red); }
   .cardbtn .mini { display: inline-block; width: 11px; height: 15px; border-radius: 2px; background: #f6c400; transform: rotate(8deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
   .backdrop { position: fixed; inset: 0; background: rgba(34, 40, 46, 0.5); display: grid; place-items: center; z-index: 40; padding: 1rem; }
   .cardform { width: min(480px, 100%); display: grid; gap: 0.8rem; }
@@ -385,4 +594,8 @@
   .dot.on { background: var(--green); }
   .yes:not(.ghost) { background: var(--green); color: #fff; }
   .no:not(.ghost) { background: var(--red); color: #fff; }
+  @media (max-width: 700px) {
+    .lbl, .sp { display: none; } /* bovenbalk past dan op een telefoon */
+    .topbtn, .ovbtn { padding: 0.35em 0.45em; }
+  }
 </style>

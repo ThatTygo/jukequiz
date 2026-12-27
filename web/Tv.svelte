@@ -10,6 +10,7 @@
   import Countdown from './Countdown.svelte';
   import Cards from './Cards.svelte';
   import CardShow from './CardShow.svelte';
+  import Qr from './Qr.svelte';
   import type { CardEvent } from '../shared/types.ts';
 
   const { socket, store } = connect({ role: 'tv', key: hostKey });
@@ -130,8 +131,18 @@
     {#if v.phase === 'lobby'}
       <div class="center">
         <h1 class="pop">{v.quizTitle || 'Muziekquiz'}</h1>
-        <p class="join">Ga naar <b>{host}</b> en kies <b>Spelen</b></p>
-        <p class="join">Code: <b class="code">{v.code}</b></p>
+        <div class="joinrow">
+          {#if v.showQr && v.lanUrl}
+            <div class="qrbox">
+              <Qr text="{v.lanUrl}/#/play?code={v.code}" label="QR-code om mee te doen met kamercode {v.code}" />
+              <span>Scan om mee te doen</span>
+            </div>
+          {/if}
+          <div class="jointxt">
+            <p class="join">{#if v.showQr}Of ga naar{:else}Ga naar{/if} <b>{host}</b> en kies <b>Spelen</b></p>
+            <p class="join">Code: <b class="code">{v.code}</b></p>
+          </div>
+        </div>
         <div class="chips big-chips">
           {#each v.players as p (p.id)}<span class={['chip pop', { off: !p.connected }]}>{p.name}<Cards count={p.cards} /></span>{/each}
         </div>
@@ -214,18 +225,22 @@
   .fit { width: 100%; display: grid; justify-items: center; transform-origin: top center; }
   .center { text-align: center; width: 100%; display: grid; gap: 1.5rem; justify-items: center; }
   h1 { font-size: 4.5rem; margin: 0; font-weight: 700; line-height: 1.05; }
-  a { color: #fff; }
+  a { color: var(--on-page); }
   .kicker { color: #fff; background: var(--ink); padding: 0.2em 0.8em; border-radius: var(--radius); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin: 0; }
   .info { font-size: 2rem; max-width: 50ch; }
   .join { font-size: 2.4rem; margin: 0; }
-  .code { color: var(--accent); background: #fff; padding: 0 0.3em; border-radius: var(--radius); letter-spacing: 0.2em; font-size: 1.4em; }
+  .code { color: var(--accent); background: #fff; padding: 0 0.3em; border-radius: var(--radius); letter-spacing: 0.2em; font-size: 1.4em; box-shadow: 0 0 0 1px var(--page-card-border); }
+  .joinrow { display: flex; align-items: center; justify-content: center; gap: 3rem; flex-wrap: wrap; }
+  .jointxt { display: grid; gap: 1.2rem; justify-items: center; }
+  .qrbox { display: grid; gap: 0.4rem; justify-items: center; width: 15rem; background: #fff; color: #111; padding: 0.8rem 0.8rem 0.5rem; border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--page-card-border), 0 8px 24px rgba(0, 0, 0, 0.18); }
+  .qrbox span { font-size: 1.1rem; font-weight: 600; }
   .big-chips { font-size: 1.8rem; justify-content: center; }
   .answered { justify-content: center; font-size: 1.3rem; }
   .reveal-puzzle :global(.rebus) { font-size: 3.5rem; }
   .reveal-puzzle :global(.rebus.missing) { font-size: 2.8rem; }
   .stage { min-height: 30vh; display: grid; place-items: center; width: 100%; }
   .huge { font-size: 2rem; padding: 1rem 2.5rem; background: #fff; color: var(--accent); }
-  .ended { margin: 0; font-size: 2rem; font-weight: 700; color: var(--accent); background: #fff; border-radius: var(--radius); padding: 0.3em 1.2em; }
+  .ended { margin: 0; font-size: 2rem; font-weight: 700; color: var(--accent); background: #fff; border-radius: var(--radius); padding: 0.3em 1.2em; box-shadow: 0 0 0 1px var(--page-card-border); }
   .toast { position: fixed; top: 1rem; right: 1rem; background: var(--accent-soft); color: var(--red); padding: 0.6rem 1rem; border-radius: var(--radius); font-size: 1rem; max-width: 40ch; cursor: pointer; }
   /* kolommen groeien mee met het aantal spelers (max ±4 rijen), zodat alles groot genoeg past */
   .their { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.6rem; width: min(1600px, 92vw); font-size: 1.25rem; }

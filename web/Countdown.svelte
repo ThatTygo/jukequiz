@@ -35,10 +35,10 @@
   .out-txt { color: var(--accent); text-align: left; }
   /* tv: groot, wit op rood */
   .big { font-size: 3.2rem; width: min(900px, 80vw); }
-  .big .bar { height: 14px; background: rgba(255, 255, 255, 0.3); }
-  .big .bar span { background: #fff; }
-  .big.low .num { color: #fff; }
-  .big.low .bar span { background: #fff; animation: blink 0.5s steps(2) infinite; }
+  .big .bar { height: 14px; background: color-mix(in srgb, var(--on-page) 30%, transparent); }
+  .big .bar span { background: var(--on-page); }
+  .big.low .num { color: var(--on-page); }
+  .big.low .bar span { background: var(--on-page); animation: blink 0.5s steps(2) infinite; }
   .big .out-txt { color: var(--accent); background: #fff; padding: 0 0.5em; border-radius: var(--radius); font-size: 0.7em; }
   @keyframes blink { 50% { opacity: 0.35; } }
 </style>

@@ -161,3 +161,47 @@ test('host sees every player timeline in a timeline round', () => {
   assert.equal(t.p.slot, undefined); // na onthullen geen 'gekozen plek' meer
   assert.equal(game.viewFor('tv').timelines, undefined); // alleen host
 });
+
+test('style is shared with every screen and validated', () => {
+  start(quiz([q('a', 1970)]));
+  game.state.style = undefined;
+  assert.equal(game.viewFor('player').style, 'top2000');
+  game.setStyle('kerst');
+  assert.deepEqual([game.viewFor('tv').style, game.viewFor('host').style, game.viewFor('player', 'p').style], ['kerst', 'kerst', 'kerst']);
+  assert.throws(() => game.setStyle('<script>'));
+  assert.equal(game.currentStyle(), 'kerst');
+});
+
+test('QR code in the lobby is on by default and can be switched off', () => {
+  start(quiz([q('a', 1970)]));
+  game.state.showQr = undefined;
+  assert.equal(game.viewFor('tv').showQr, true);
+  game.setShowQr(false);
+  assert.deepEqual([game.viewFor('tv').showQr, game.viewFor('host').showQr, game.viewFor('player').showQr], [false, false, undefined]);
+});
+
+test('card log lists every card with colour and reason, oldest first', () => {
+  start(quiz([q('a', 1970)]));
+  game.state.players.push({ id: 'p2', name: 'Bram', connected: true, adjust: 0 });
+  game.giveCard('p', 'Spieken');
+  game.state.players[0].cards![0].at -= 1000; // eerder gegeven
+  game.giveCard('p2');
+  game.state.players[1].cards![0].at -= 500;
+  game.giveCard('p', 'Te luid');
+  const log = game.viewFor('host').cardLog!;
+  assert.deepEqual(log.map((c) => [c.name, c.kind, c.reason]), [['P', 'yellow', 'Spieken'], ['Bram', 'yellow', undefined], ['P', 'red', 'Te luid']]);
+  assert.equal(game.viewFor('tv').cardLog, undefined);
+});
+
+test('custom style is stored, validated and sent to every screen', () => {
+  start(quiz([q('a', 1970)]));
+  game.state.customStyle = undefined;
+  assert.throws(() => game.setStyle('custom')); // nog niets ontworpen
+  const c = { page: '#123456', page2: '#0a0b0c', background: 'solid', accent: '#ff0000', brand: '#111111', ink: '#222222', app: '#fafafa', font: 'barlow', radius: 6, onPage: 'auto' };
+  game.setCustomStyle(c);
+  assert.deepEqual([game.viewFor('tv').style, game.viewFor('player').customStyle?.page], ['custom', '#123456']);
+  assert.throws(() => game.setCustomStyle({ ...c, accent: 'javascript:' }));
+  game.setStyle('kerst');
+  assert.equal(game.viewFor('tv').customStyle, undefined); // alleen meesturen als hij gebruikt wordt
+  assert.equal(game.viewFor('host').customStyle?.page, '#123456'); // host houdt hem om verder te ontwerpen
+});

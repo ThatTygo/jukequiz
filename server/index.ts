@@ -61,7 +61,7 @@ app.get('/api/spotify-token', async (req, res) => {
     res.status(401).json({ error: String(e) });
   }
 });
-app.get('/api/info', (_req, res) => res.json({ lanUrl }));
+app.get('/api/info', (_req, res) => res.json({ lanUrl, style: game.currentStyle(), customStyle: game.currentStyle() === 'custom' ? game.state.customStyle : undefined }));
 // Deezer-fragment via de server (zelfde origin, zodat de tv het kan mixen). Alleen voor het tv-scherm.
 app.get('/api/preview/:id', async (req, res) => {
   if (!trusted(req) || !/^\d+$/.test(req.params.id)) return res.status(403).end();
@@ -152,6 +152,9 @@ io.on('connection', (socket: Socket) => {
           // of anders het standaardfragment van de huidige vraag.
           case 'seek': io.to('tv').emit('seek', { positionMs: Math.max(0, Number(msg.positionMs) || 0), fallback: game.defaultAudio() }); break;
           case 'showAnswers': game.setShowAnswers(!!msg.on); break;
+          case 'style': game.setStyle(msg.style); break;
+          case 'customStyle': game.setCustomStyle(msg.style); break;
+          case 'showQr': game.setShowQr(!!msg.on); break;
           case 'timer': game.setTimer(msg.timer ?? {}); break;
           case 'addTime': game.addTime(15_000); break;
           case 'card': {

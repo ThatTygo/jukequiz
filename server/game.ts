@@ -4,6 +4,7 @@ import * as quizzes from './quizzes.ts';
 import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, PlayerTimeline, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
 import { newId, withIds } from '../shared/quiz.ts';
+import { DEFAULT_STYLE, isStyle, validCustom } from '../shared/styles.ts';
 
 const SAVE = 'data/game.json';
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
@@ -93,6 +94,13 @@ export function giveCard(playerId: string, reason?: string): CardEvent | undefin
 /** Laatste kaart intrekken (vergissing); strafpunten van een rode kaart vervallen dan ook. */
 export function removeCard(playerId: string) {
   state.players.find((x) => x.id === playerId)?.cards?.pop();
+}
+
+/** Alle gegeven kaarten (oudste eerst), met of het die geel of rood maakte. */
+export function cardLog(): NonNullable<View['cardLog']> {
+  return state.players
+    .flatMap((p) => (p.cards ?? []).map((c, i) => ({ playerId: p.id, name: p.name, kind: (i % 2 ? 'red' : 'yellow') as 'yellow' | 'red', reason: c.reason, at: c.at })))
+    .sort((a, b) => a.at - b.at);
 }
 
 export function score(playerId: string, hideCurrent = false): number {
@@ -277,6 +285,24 @@ export function kick(playerId: string) {
   state.players = state.players.filter((p) => p.id !== playerId);
 }
 
+export const currentStyle = () => (isStyle(state.style) && (state.style !== 'custom' || state.customStyle) ? state.style : DEFAULT_STYLE);
+
+export function setStyle(style: unknown) {
+  if (!isStyle(style)) throw new Error('Onbekende stijl');
+  if (style === 'custom' && !state.customStyle) throw new Error('Nog geen eigen stijl ontworpen');
+  state.style = style;
+}
+
+/** Eigen stijl opslaan (gecontroleerd) en meteen gebruiken. */
+export function setCustomStyle(c: unknown) {
+  state.customStyle = validCustom(c);
+  state.style = 'custom';
+}
+
+export function setShowQr(on: boolean) {
+  state.showQr = on;
+}
+
 export function setShowAnswers(on: boolean) {
   state.showAnswers = on;
 }
@@ -410,6 +436,8 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
   const results = Object.fromEntries(Object.entries(subs).flatMap(([id, s]) => (s.parts ? [[id, s.parts]] : [])));
   const v: View = {
     code: state.code,
+    style: currentStyle(),
+    customStyle: currentStyle() === 'custom' || role === 'host' ? state.customStyle : undefined,
     mode: state.mode,
     phase: state.phase,
     quizTitle: state.quiz.title,
@@ -421,6 +449,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     questionCount: r?.questions.length ?? 0,
     question: showQuestion ? publicQuestion(question(), reveal) : undefined,
     showAnswers: role !== 'player' ? !!state.showAnswers : undefined,
+    showQr: role !== 'player' ? state.showQr !== false : undefined,
     timer: state.phase === 'open' && state.deadline
       ? { leftMs: Math.max(0, state.deadline - Date.now()), totalMs: Math.max(timerSettings().seconds * 1000, state.deadline - Date.now()), autoClose: timerSettings().autoClose }
       : undefined,
@@ -435,6 +464,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     v.audio = defaultAudio();
     v.timerSettings = timerSettings();
     v.timelines = allTimelines();
+    v.cardLog = cardLog();
   }
   if (role === 'tv' && state.phase === 'reveal') {
     v.results = results;

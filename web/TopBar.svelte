@@ -7,7 +7,7 @@
 </script>
 
 <header class="topbar">
-  <a class="brand" href="#/"><Icon name="music" size={20} /> Muziekquiz</a>
+  <a class="brand" href="#/" aria-label="Muziekquiz (startpagina)"><Icon name="music" size={20} /><span class="bname">Muziekquiz</span></a>
   {#if hostKey}
     <nav>
       <a class={{ active: active === 'host' }} href="#/host{k}">Hosten</a>
@@ -25,10 +25,15 @@
   nav a { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.6rem; color: rgba(255, 255, 255, 0.8); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; }
   nav a:hover { color: #fff; }
   nav a.active { color: #fff; border-bottom-color: #fff; }
-  .right { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
+  .right { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; min-width: 0; }
   @media (max-width: 600px) {
     .topbar { gap: 0.6rem; padding: 0 0.6rem; }
     nav a { padding: 0 0.35rem; font-size: 0.9rem; }
     nav a:last-child { display: none; }
+    .right { gap: 0.4rem; }
+  }
+  @media (max-width: 480px) {
+    .bname { display: none; } /* alleen het nootje: ruimte voor knoppen */
+    .topbar { gap: 0.4rem; }
   }
 </style>

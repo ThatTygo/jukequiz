@@ -117,6 +117,9 @@ export interface GameState {
   q: number;
   showAnswers?: boolean; // na onthullen de antwoorden van spelers op de tv tonen
   timer?: TimerSettings;
+  style?: string; // gekozen stijl (zie shared/styles.ts)
+  customStyle?: import('./styles.ts').CustomStyle; // eigen stijl van de host
+  showQr?: boolean; // QR-code om mee te doen in de tv-lobby (standaard aan)
   deadline?: number; // epoch-ms: einde van de timer voor de open vraag
   players: Player[];
   answers: Record<string, Record<string, Submission>>; // "ronde.vraag" → speler-id → inzending
@@ -135,6 +138,8 @@ export interface PublicPlayer {
 
 export interface View {
   code: string;
+  style: string; // stijl voor alle schermen
+  customStyle?: import('./styles.ts').CustomStyle; // als style = 'custom' (host: altijd, om verder te ontwerpen)
   mode: 'solo' | 'teams';
   phase: Phase;
   quizTitle: string;
@@ -157,9 +162,11 @@ export interface View {
   overview?: Overview; // alleen host
   audio?: PlayCommand; // alleen host: standaardfragment bij de huidige vraag (afspeelbalk)
   showAnswers?: boolean; // host en tv: antwoorden van spelers tonen bij onthullen
+  showQr?: boolean; // host en tv: QR-code in de lobby
   timer?: { leftMs: number; totalMs: number; autoClose: boolean }; // lopende timer (open vraag)
   timerSettings?: TimerSettings; // alleen host
   timelines?: Record<string, PlayerTimeline>; // alleen host, in een tijdlijn-ronde
+  cardLog?: { playerId: string; name: string; kind: 'yellow' | 'red'; reason?: string; at: number }[]; // alleen host: alle kaarten, oudste eerst
   lanUrl?: string;
   spotify?: boolean;
   playing?: boolean; // tv speelt nu muziek

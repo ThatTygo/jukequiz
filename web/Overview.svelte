@@ -205,7 +205,7 @@
   .dots { display: flex; gap: 4px; flex-wrap: wrap; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
   .dot.done { background: var(--ink); }
-  .dot.current { background: var(--accent); box-shadow: 0 0 0 3px rgba(217, 21, 27, 0.25); }
+  .dot.current { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
   .dot.skipped { border: 1.5px dashed #b5afa8; }
   .dot.next { background: #d9d4ce; }
   .rstats { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; margin: 0 0.5rem 0.3rem 1.6rem; font-size: 0.8rem; color: var(--muted); }

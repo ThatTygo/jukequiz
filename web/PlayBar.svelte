@@ -99,7 +99,7 @@
   .track { position: relative; height: 14px; border-radius: 999px; background: #e9e5e0; cursor: pointer; margin: 0.6rem 0 0.2rem; }
   .track.off { cursor: default; opacity: 0.6; }
   .track:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .frag { position: absolute; top: 0; bottom: 0; background: rgba(217, 21, 27, 0.28); border-radius: 999px; }
+  .frag { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 999px; }
   .done { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(34, 40, 46, 0.18); border-radius: 999px; pointer-events: none; }
   .head { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #fff, 0 1px 3px rgba(0, 0, 0, 0.3); pointer-events: none; }
   .hover { position: absolute; bottom: 170%; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 0.75rem; padding: 0.1em 0.45em; border-radius: 4px; pointer-events: none; white-space: nowrap; }

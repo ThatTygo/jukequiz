@@ -39,7 +39,7 @@
 {/if}
 
 <style>
-  .rebus { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; align-items: center; font-size: 6rem; background: var(--bg); color: var(--text); border-radius: var(--radius); padding: 0.4em 0.8em; }
+  .rebus { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; align-items: center; font-size: 6rem; background: var(--bg); color: var(--text); border-radius: var(--radius); padding: 0.4em 0.8em; box-shadow: 0 0 0 1px var(--page-card-border); }
   .rebus.missing { font-size: 4.5rem; font-weight: 700; letter-spacing: 0.08em; }
   .pic { position: relative; }
   .pic small { position: absolute; right: -0.6em; top: -0.3em; font-size: 0.4em; color: var(--accent); font-weight: 700; }
