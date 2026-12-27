@@ -51,11 +51,11 @@ Dit kan in de editor (*Nieuwe quiz* op de startpagina, zie [Quiz-editor](#quiz-e
 
 ### Medley-mixen
 
-Medleys zijn echte mixen: 9 seconden per nummer met 2 seconden overlap, gemaakt van de fragmenten van 30 sec van Deezer. Met ffmpeg wordt dat bij het voorbereiden één mp3 in `media/`. Zonder ffmpeg mixt de tv de nummers live. Staat een nummer niet bij Deezer, dan speelt die medley de nummers na elkaar via Spotify. Het host-paneel laat zien welke van de drie het is.
+Medleys zijn echte mixen: 9 seconden per nummer met 2 seconden overlap, gemaakt van de fragmenten van 30 sec van Deezer. Met ffmpeg wordt dat bij het voorbereiden één mp3 in `media/`. Zonder ffmpeg rekent de tv de mix vlak voor het afspelen zelf uit (volume per nummer gelijkgetrokken, begrensd tegen kraken) en speelt hem dan als één bestand; een ffmpeg-mix klinkt nog net wat beter (luidheid per nummer echt genormaliseerd). Staat ffmpeg er later wel, dan maakt de editor bij opslaan van de quiz alsnog mix-bestanden van de live mixen. Staat een nummer niet bij Deezer, dan speelt die medley de nummers na elkaar via Spotify. Het host-paneel laat zien welke van de drie het is.
 
 Voor een bestaande quiz (bijvoorbeeld nadat je ffmpeg hebt geïnstalleerd):
 ```bash
-npm run remix -- quizzes/<naam>.json
+npm run remix -- <naam>
 ```
 
 ## Spelen
@@ -84,6 +84,7 @@ sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp
 3. Spelers doen mee met de kamercode. Klik daarna **Start quiz**.
 4. Bij een ronde klik je **Eerste vraag**, daarna per vraag **Sluit vraag**, **Onthul antwoord** en **Volgende**. Na de laatste vraag van een ronde zie je de tussenstand (**Volgende ronde**); aan het eind **Klaar: terug naar de lobby**. Er is geen timer; jij bepaalt het tempo. Met **Opnieuw beginnen** (rechts in de bediening, tijdens het spel) stop je het spel: terug naar de lobby, scores en kaarten gewist, spelers blijven verbonden met dezelfde kamercode; daarna kies je dezelfde of een andere quiz. Met **Terug** ga je een stap terug (een gesloten vraag gaat dan weer open en de punten daarvan vervallen tot je opnieuw sluit).
    Spelers die het niet weten tikken **Pas** (telt als geen antwoord, 0 punten; ze kunnen tot het sluiten alsnog antwoorden).
+   Vergeet een speler op **Insturen** te drukken, dan telt wat hij heeft ingevuld automatisch mee als de vraag sluit (in het host-paneel staat er *(automatisch)* achter). Heeft hij al iets ingestuurd, dan telt een latere wijziging pas na **Wijzig antwoord**; de telefoon waarschuwt als dat nog niet is gebeurd.
 5. Na het sluiten zie je per speler het antwoord met ✓/✗. Twijfelgevallen (label *twijfel*) tellen als fout tot jij ze goedkeurt. Met **+1/−1** geef je extra punten, met het gele kaartje een waarschuwing (zie *Gele kaarten*). De punten van een vraag verschijnen op de tv en de telefoons zodra je onthult; aanpassingen daarna zijn meteen zichtbaar.
 
 **QR-code:** in de tv-lobby staat een QR-code. Spelers scannen hem met hun camera en komen direct op het meedoen-scherm met de kamercode al ingevuld; ze typen alleen hun naam. Uitzetten kan met het vinkje *QR-code om mee te doen op de tv* in het host-paneel. (Thuis werkt dit voor telefoons op hetzelfde wifi; op een VPS overal.)
@@ -92,13 +93,20 @@ sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp
 
 **Tijdlijnen bekijken:** in een tijdlijn-ronde zijn de namen in de spelerslijst van het host-paneel klikbaar. Je ziet dan de tijdlijn van die speler (oud → nieuw, met de startkaart), en waar hij het huidige nummer heeft neergelegd (goed of fout). Bovenin wissel je snel naar een andere speler.
 
-**Gele kaarten:** in de spelerslijst van het host-paneel geef je met het gele kaartje een waarschuwing, met een korte reden (zelf typen of een snelkeuze zoals *Spieken*). De tweede gele kaart wordt automatisch rood: −3 punten (elke 2 volgende gele kaarten weer een rode). De kaart verschijnt groot op de tv en op de telefoon van die speler, en als kaartje achter de naam op alle schermen. Onder de spelerslijst staat *Gegeven kaarten*: alle kaarten op volgorde, met tijd, speler, geel/rood en de reden. Vergist? Met het pijltje naast het kaartje trek je de laatste kaart in (de strafpunten vervallen dan ook). Bij een nieuw spel (*Klaar: terug naar de lobby* of een andere quiz laden) beginnen alle spelers zonder kaarten.
+**Gele kaarten:** in de spelerslijst van het host-paneel geef je met het gele kaartje een waarschuwing, met een korte reden (zelf typen of een snelkeuze zoals *Spieken*). De tweede gele kaart wordt automatisch rood: −3 punten (aan te passen in *Instellingen*) (elke 2 volgende gele kaarten weer een rode). De kaart verschijnt groot op de tv en op de telefoon van die speler, en als kaartje achter de naam op alle schermen. Onder de spelerslijst staat *Gegeven kaarten*: alle kaarten op volgorde, met tijd, speler, geel/rood en de reden. Vergist? Met het pijltje naast het kaartje trek je de laatste kaart in (de strafpunten vervallen dan ook). Bij een nieuw spel (*Klaar: terug naar de lobby* of een andere quiz laden) beginnen alle spelers zonder kaarten.
 
 **Indeling van het host-paneel:** het host-paneel bestaat uit blokken (Bediening, Afspeelbalk, Opties, Quiz kiezen, Stijl, Tv-scherm, Antwoord, Spelers, Gegeven kaarten, Overzicht). Met *Indeling* in de bovenbalk zet je blokken aan of uit, kies je de kolom (links breed, rechts smal) en de volgorde. Je ziet het meteen; elk apparaat onthoudt zijn eigen indeling (*Standaardindeling* zet alles terug). Bediening staat altijd aan. Op een smal scherm staan de blokken onder elkaar (eerst links, dan rechts) en opent het overzicht via de knop in de bovenbalk.
 
-**Afspeelbalk:** onder de knoppen zie je wat de tv speelt (of zou spelen): titel, positie en het standaardfragment (rood gemarkeerd). Klik op de balk om vanaf dat punt te spelen; de muziek speelt dan door tot je pauzeert (▶/⏸ links, of spatie en pijltjes als de balk geselecteerd is). Zo laat je een nummer na het fragment doorlopen, stop je eerder of kies je zelf een ander stuk. Een live gemixte medley kan niet verschoven worden.
+**Afspeelbalk:** onder de knoppen zie je wat de tv speelt (of zou spelen): titel, positie en het standaardfragment (rood gemarkeerd). Klik op de balk om vanaf dat punt te spelen; de muziek speelt dan door tot je pauzeert (▶/⏸ links, of spatie en pijltjes als de balk geselecteerd is). Zo laat je een nummer na het fragment doorlopen, stop je eerder of kies je zelf een ander stuk.
 
 **Timer:** vink *Timer* aan in het host-paneel en kies het aantal seconden per vraag. De timer start zodra een vraag opengaat en telt af op de tv, de telefoons en in het host-paneel; met *+15 sec* geef je extra tijd. Met *daarna automatisch sluiten* sluit de vraag vanzelf als de tijd om is; zonder dat vinkje verschijnt "Tijd is om!" en sluit je zelf (tot dan kunnen spelers nog antwoorden).
+
+**Instellingen:** met *Instellingen* in de bovenbalk (of *Alle instellingen en opslaan* onder Opties) pas je alles van de geladen quiz aan en sla je het op:
+- *Quiz*: titel, en per ronde de titel, de volgorde en aan/uit (een uitgezette ronde wordt overgeslagen).
+- *Tijdens het spel*: timer (seconden, automatisch sluiten), QR-code, antwoorden op de tv, stijl, en een vaste fragmentlengte voor gewone vragen (niet bij intro, finish the lyrics en medley).
+- *Punten en kaarten*: per vraagtype normaal, geen punten of × 2 tot × 5, en hoeveel punten een rode kaart kost.
+
+*Opslaan voor deze quiz* bewaart ze in het quizbestand (met een versie in de geschiedenis); bij het laden van die quiz staan ze meteen goed. *Opslaan als standaard* geldt voor alle quizzes zonder eigen instellingen (bewaard in `data/settings.json`). *Standaard gebruiken* haalt de eigen instellingen van een quiz weer weg. De vinkjes onder *Opties* en de stijlknoppen wijzigen alleen het spel van nu.
 
 **Antwoorden tonen:** zet *Antwoorden van spelers op de tv tonen bij het onthullen* aan om bij het onthullen per speler het antwoord en de punten op de tv te laten zien (ook "Gepast"). De keuze blijft staan tot je hem uitzet.
 
@@ -117,6 +125,8 @@ De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel 
 | Tijdlijn | 1 per goede plek (en de kaart komt erbij) |
 | Finish the lyrics | 2 |
 | Medley | per nummer 1 titel + 1 artiest |
+
+Met *Instellingen* zet je per vraagtype de punten op × 2 tot × 5 of op 0.
 
 Nakijken is vergevingsgezind: tikfouten, hoofdletters, "The", leestekens en "(Remastered)" tellen niet mee.
 
@@ -270,8 +280,8 @@ npm run check   # typecheck
 | &nbsp;&nbsp;`--rounds title_artist,year_exact,…` | Welke rondes, in die volgorde |
 | &nbsp;&nbsp;`--per-round 5` | Aantal vragen per ronde |
 | &nbsp;&nbsp;`--no-claude` | Zonder Claude: vertaal- en parodie-rondes vallen af |
-| `npm run remix -- quizzes/<naam>.json` | Medley-mixen van een bestaande quiz opnieuw maken (bv. na het installeren van ffmpeg) |
-| `npm run remix -- quizzes/<naam>.json --parody` | Parodie-ronde van een bestaande quiz opnieuw laten maken door Claude |
+| `npm run remix -- <naam>` | Medley-mixen van een bestaande quiz opnieuw maken (bv. na het installeren van ffmpeg); zonder naam: lijst van quizzes |
+| `npm run remix -- <naam> --parody` | Parodie-ronde van een bestaande quiz opnieuw laten maken door Claude |
 | `muziekquiz upload <playlist-link> --name "Naam"` | Quiz hier maken (zelfde opties als `prep`) en naar de VPS sturen, mixen erbij; daar een nieuwe versie |
 | `muziekquiz send quizzes/<naam>.json` | Een quiz-bestand (en zijn mixen) naar de VPS sturen; daar een nieuwe versie |
 | `muziekquiz links` | De tv-, host-, speler- en loginlinks van de quiz op deze computer opnieuw tonen |

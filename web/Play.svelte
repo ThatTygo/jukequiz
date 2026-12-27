@@ -90,7 +90,7 @@
         {#if v.question.type === 'rebus'}<Puzzle q={v.question} small />{/if}
         {#if v.playing}<div class="playing"><span class="eq"><span></span><span></span><span></span><span></span><span></span></span> Muziek speelt</div>{/if}
         {#key qKey}
-          <Input q={v.question} timeline={me.timeline} sent={me.submission?.answer} onsubmit={answer} />
+          <Input q={v.question} timeline={me.timeline} sent={me.submission?.answer} onsubmit={answer} ondraft={(a) => socket.emit('draft', a)} />
         {/key}
       {:else if v.question && v.phase === 'closed'}
         <div class="state">

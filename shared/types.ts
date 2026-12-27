@@ -57,12 +57,14 @@ export interface Round {
   title: string;
   questions: Question[];
   startCards?: Song[]; // tijdlijn: startkaart per deelnemer
+  off?: boolean; // ronde uitgezet: wordt overgeslagen in het spel
 }
 
 export interface Quiz {
   title: string;
   rounds: Round[];
   playlist?: Song[]; // hele playlist, om in de editor nummers uit toe te voegen
+  settings?: Partial<import('./settings.ts').QuizSettings>; // eigen instellingen (anders de standaard van de host)
 }
 
 // Spel
@@ -90,6 +92,8 @@ export interface Part {
 
 export interface Submission {
   answer?: Answer;
+  draft?: Answer; // getypt maar niet ingestuurd: telt als antwoord als de vraag sluit zonder ingestuurd antwoord
+  auto?: boolean; // antwoord kwam uit het concept (automatisch ingestuurd)
   parts?: Part[]; // gevuld bij sluiten van de vraag
 }
 
@@ -166,6 +170,7 @@ export interface View {
   timer?: { leftMs: number; totalMs: number; autoClose: boolean }; // lopende timer (open vraag)
   timerSettings?: TimerSettings; // alleen host
   timelines?: Record<string, PlayerTimeline>; // alleen host, in een tijdlijn-ronde
+  settings?: import('./settings.ts').QuizSettings; // alleen host: instellingen die nu gelden
   cardLog?: { playerId: string; name: string; kind: 'yellow' | 'red'; reason?: string; at: number }[]; // alleen host: alle kaarten, oudste eerst
   lanUrl?: string;
   spotify?: boolean;
@@ -194,7 +199,7 @@ export interface PlayerPos {
   playing: boolean;
   fragStart: number; // standaardfragment
   fragEnd: number;
-  seekable: boolean; // live medley-mix kan niet verschoven worden
+  seekable: boolean;
 }
 
 /** Tijdlijn van één speler (host): kaarten oud → nieuw, en waar hij het huidige nummer neerlegde. */

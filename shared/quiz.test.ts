@@ -57,3 +57,30 @@ test('custom style: validated and turned into CSS variables', async () => {
   assert.equal(customVars({ ...c, page: '#f5f5f5' })['--on-page'], '#111111'); // lichte achtergrond → donkere tekst
   for (const bad of [{ ...ok, accent: 'red;}body{' }, { ...ok, font: 'comic' }, { ...ok, background: 'url(x)' }, null]) assert.throws(() => validCustom(bad));
 });
+
+test('translations: repetitive lines are flagged and avoided', async () => {
+  const { isRepetitive, translateChunk } = await import('./quiz.ts');
+  const { pickVariant } = await import('../prep/build.ts');
+  assert.ok(isRepetitive(['nee nee nee', 'nee nee nee', 'nee nee', 'nee']));
+  assert.ok(!isRepetitive(['ik loop door de stad', 'de regen valt op mij', 'niemand ziet me staan', 'maar ik voel me vrij']));
+  assert.match(checkQuestion({ type: 'translated', songs: [s('a')], lines: ['nee nee nee', 'nee nee nee'] }).join(), /herhalend/);
+  const lyr = ['oh oh oh', 'nee nee nee', 'nee nee nee', 'nee nee nee', 'nee nee nee', 'ik loop door de stad', 'de regen valt op mij', 'niemand ziet me staan', 'maar ik voel me vrij'].map((text, i) => ({ ms: i * 1000, text }));
+  const chunk = translateChunk(lyr, 1000);
+  assert.ok(!isRepetitive(chunk) && chunk.includes('ik loop door de stad'), chunk.join(' / '));
+  assert.deepEqual(translateChunk(lyr.slice(0, 2), 0), ['oh oh oh', 'nee nee nee']); // te kort: dan maar wat er is
+  assert.ok(!isRepetitive(['Ik ben zo opgewonden, en ik kan het niet verbergen', 'Ik ben zo opgewonden, en ik kan het niet verbergen', 'En ik weet, ik weet, ik weet, ik wil jou']));
+  assert.equal(pickVariant({ literal: ['nee', 'nee nee'], chain: ['ik loop door de stad', 'de regen valt op mij'] }, 0), 'chain');
+  assert.equal(pickVariant({ literal: ['ik loop door de stad', 'de regen valt op mij'], chain: ['ja ik loop door de stad', 'de regen valt op mij'] }, 1), 'chain');
+  assert.equal(pickVariant({}, 0), undefined);
+});
+
+test('mergeSettings: later layers win, bad values are clamped or ignored', async () => {
+  const { mergeSettings, DEFAULT_SETTINGS } = await import('./settings.ts');
+  assert.deepEqual(mergeSettings(), DEFAULT_SETTINGS);
+  const s = mergeSettings({ redPenalty: 4, style: 'disco' }, { redPenalty: 999, timer: { on: true, seconds: 1 }, style: 'nope', points: { year_exact: 3, hack: 5 }, clipSeconds: 'x' });
+  assert.equal(s.redPenalty, 50);
+  assert.deepEqual(s.timer, { on: true, seconds: 5, autoClose: true });
+  assert.equal(s.style, 'disco');
+  assert.deepEqual(s.points, { year_exact: 3 });
+  assert.equal(s.clipSeconds, 0);
+});

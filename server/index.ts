@@ -234,6 +234,10 @@ io.on('connection', (socket: Socket) => {
   socket.on('answer', (answer) => {
     if (socket.data.playerId) game.submit(socket.data.playerId, answer), broadcast();
   });
+  // Concept: niemand hoeft het te zien, dus geen broadcast.
+  socket.on('draft', (answer) => {
+    if (socket.data.playerId && typeof answer === 'object') game.draft(socket.data.playerId, answer ?? undefined);
+  });
 
   socket.on('disconnect', () => {
     if (role === 'tv') (playing = false), (lastPos = null), io.to('host').emit('pos', null);

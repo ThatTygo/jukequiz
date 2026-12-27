@@ -33,6 +33,13 @@ export async function handleEdit(msg: { action: string; [k: string]: any }, hook
     }
     case 'jobs':
       return jobs();
+    case 'defaults':
+      return game.defaultSettings();
+    case 'saveDefaults': {
+      const saved = game.saveDefaults(msg.settings);
+      if (!game.state.quiz.settings) game.applySettings(), hooks.gameChanged(false); // geladen quiz volgt de standaard
+      return saved;
+    }
     case 'claude': {
       // Voorbeeld maken; de editor past het pas toe na "Toepassen".
       const prompt = String(msg.prompt ?? '').slice(0, 2000);
@@ -137,11 +144,12 @@ const songsKey = (q: Question) => JSON.stringify(q.songs.map((s) => [s.uri, s.yo
 
 function remixChanged(file: string, before: Quiz | undefined, after: Quiz, hooks: EditHooks) {
   const old = new Map(before?.rounds.flatMap((r) => r.questions).map((q) => [q.id, songsKey(q)]) ?? []);
-  const todo = after.rounds.flatMap((r) => r.questions).filter((q) => q.type === 'medley' && q.songs.length >= 2 && (!q.mix || old.get(q.id) !== songsKey(q)));
+  // Ook live mixen opnieuw zodra ffmpeg er is (mix-bestand klinkt het best).
+  const ffmpeg = hasFfmpeg();
+  const todo = after.rounds.flatMap((r) => r.questions).filter((q) => q.type === 'medley' && q.songs.length >= 2 && (!q.mix || old.get(q.id) !== songsKey(q) || (ffmpeg && !q.mix.file)));
   if (!todo.length) return;
   const slug = file.replace(/\.json$/, '');
   return runJob('mix', `Medley-mix${todo.length > 1 ? 's' : ''} maken (${file})`, async (log) => {
-    const ffmpeg = hasFfmpeg();
     if (!ffmpeg) log('ffmpeg niet gevonden: de tv mixt live (voor een mix-bestand: sudo apt install ffmpeg)');
     const mixes = new Map<string, { key: string; mix: Question['mix'] }>();
     for (const q of todo) {

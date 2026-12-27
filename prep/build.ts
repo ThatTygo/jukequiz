@@ -1,5 +1,5 @@
 import type { Question, Song } from '../shared/types.ts';
-import { anagram, decadeOptions, introClip, isSung, MIN_INTRO, missingPuzzle, shuffle } from '../shared/quiz.ts';
+import { anagram, decadeOptions, introClip, isRepetitive, isSung, MIN_INTRO, missingPuzzle, shuffle } from '../shared/quiz.ts';
 export { anagram, decadeOptions, missingPuzzle, shuffle };
 import { chorusStart, type Track } from './sources.ts';
 
@@ -53,4 +53,12 @@ export function lyricsQuestion(t: Track, lineIdx: number): Question | undefined 
   if (!line || line.ms < 5000) return;
   const start = Math.max(0, line.ms - 15000);
   return { type: 'lyrics_finish', answer: line.text, songs: [song(t, start, line.ms - start - 300)] };
+}
+
+/** Welke vertaling (Claude levert er twee): om en om, maar de andere als de gekozen te herhalend is. */
+export function pickVariant(x: any, i: number): 'literal' | 'chain' | undefined {
+  const ok = (v: 'literal' | 'chain') => Array.isArray(x?.[v]) && x[v].length > 0;
+  const [first, second] = i % 2 ? (['chain', 'literal'] as const) : (['literal', 'chain'] as const);
+  if (ok(first) && (!isRepetitive(x[first]) || !ok(second) || isRepetitive(x[second]))) return first;
+  return ok(second) ? second : undefined;
 }

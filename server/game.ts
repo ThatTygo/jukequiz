@@ -3,8 +3,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as quizzes from './quizzes.ts';
 import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, PlayerTimeline, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
-import { newId, withIds } from '../shared/quiz.ts';
+import { newId, stableJson, withIds } from '../shared/quiz.ts';
 import { DEFAULT_STYLE, isStyle, validCustom } from '../shared/styles.ts';
+import { mergeSettings, type QuizSettings } from '../shared/settings.ts';
 
 const SAVE = 'data/game.json';
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
@@ -34,10 +35,32 @@ export function save() {
 
 export const listQuizzes = quizzes.listFiles;
 
+// ---------- instellingen ----------
+
+const SETTINGS = process.env.SETTINGS_FILE ?? 'data/settings.json';
+let defaults: unknown = existsSync(SETTINGS) ? JSON.parse(readFileSync(SETTINGS, 'utf8')) : undefined;
+/** Standaardinstellingen van de host (voor quizzes zonder eigen instellingen). */
+export const defaultSettings = () => mergeSettings(defaults);
+export function saveDefaults(x: unknown): QuizSettings {
+  defaults = mergeSettings(x);
+  mkdirSync('data', { recursive: true });
+  writeFileSync(SETTINGS, JSON.stringify(defaults, null, 2));
+  return defaults as QuizSettings;
+}
+/** Wat nu geldt: standaard, overschreven door die van de geladen quiz. */
+export const settings = () => mergeSettings(defaults, state.quiz.settings);
+
+/** Instellingen van de quiz in het spel zetten (bij laden of als ze zijn aangepast); de host kan ze daarna live wijzigen. */
+export function applySettings() {
+  const s = settings();
+  Object.assign(state, { timer: { ...s.timer }, showQr: s.showQr, showAnswers: s.showAnswers });
+  if (s.style !== 'custom' || state.customStyle) state.style = s.style;
+}
+
 // Antwoorden staan onder het vraag-ID (zonder ID: "ronde.vraag").
 const key = (r = state.round, q = state.q) => state.quiz.rounds[r]?.questions[q]?.id ?? `${r}.${q}`;
 /** Rondes zonder vragen slaat het spel over. */
-const playable = (quiz: Quiz): Quiz => ({ ...quiz, rounds: quiz.rounds.filter((r) => r.questions.length) });
+const playable = (quiz: Quiz): Quiz => ({ ...quiz, rounds: quiz.rounds.filter((r) => r.questions.length && !r.off) });
 const round = () => state.quiz.rounds[state.round];
 export const question = (): Question | undefined => round()?.questions[state.q];
 
@@ -63,6 +86,15 @@ export function submit(playerId: string, answer: Answer) {
   (state.answers[key()] ??= {})[playerId] = { answer };
 }
 
+/** Getypt maar nog niet ingestuurd: alleen bewaren zolang er niets is ingestuurd (wijzigen kan alleen met de knop). */
+export function draft(playerId: string, answer: Answer | undefined) {
+  if (state.phase !== 'open' || !state.players.some((p) => p.id === playerId)) return;
+  const subs = (state.answers[key()] ??= {});
+  if (subs[playerId]?.answer) return;
+  if (answer) subs[playerId] = { draft: answer };
+  else delete subs[playerId];
+}
+
 /** Tijdlijn van een speler in de huidige ronde: startkaart + goed geplaatste nummers vóór vraag `upTo`. */
 export function timelineOf(playerId: string, upTo = state.q): Song[] {
   const r = round();
@@ -70,7 +102,7 @@ export function timelineOf(playerId: string, upTo = state.q): Song[] {
   const idx = state.players.findIndex((p) => p.id === playerId);
   const cards = [r.startCards[idx % r.startCards.length]];
   for (let i = 0; i < upTo; i++) {
-    if ((state.answers[key(state.round, i)]?.[playerId]?.parts?.[0]?.points ?? 0) > 0) cards.push(r.questions[i].songs[0]);
+    if (state.answers[key(state.round, i)]?.[playerId]?.parts?.[0]?.verdict === 'ok') cards.push(r.questions[i].songs[0]);
   }
   return sortByYear(cards);
 }
@@ -78,7 +110,6 @@ export function timelineOf(playerId: string, upTo = state.q): Song[] {
 /** `hideCurrent`: punten van de net gesloten vraag nog niet meetellen (tv/telefoon vóór de onthulling). */
 // ---------- kaarten ----------
 
-export const RED_PENALTY = 3;
 /** Elke 2e gele kaart is rood. */
 export const reds = (yellows: number) => Math.floor(yellows / 2);
 
@@ -88,7 +119,7 @@ export function giveCard(playerId: string, reason?: string): CardEvent | undefin
   if (!p) return;
   (p.cards ??= []).push({ reason: reason?.trim().slice(0, 80) || undefined, at: Date.now() });
   const red = p.cards.length % 2 === 0;
-  return { playerId, name: p.name, kind: red ? 'red' : 'yellow', reason: reason?.trim().slice(0, 80) || undefined, penalty: red ? RED_PENALTY : 0 };
+  return { playerId, name: p.name, kind: red ? 'red' : 'yellow', reason: reason?.trim().slice(0, 80) || undefined, penalty: red ? settings().redPenalty : 0 };
 }
 
 /** Laatste kaart intrekken (vergissing); strafpunten van een rode kaart vervallen dan ook. */
@@ -105,7 +136,7 @@ export function cardLog(): NonNullable<View['cardLog']> {
 
 export function score(playerId: string, hideCurrent = false): number {
   const player = state.players.find((p) => p.id === playerId);
-  let total = (player?.adjust ?? 0) - reds(player?.cards?.length ?? 0) * RED_PENALTY;
+  let total = (player?.adjust ?? 0) - reds(player?.cards?.length ?? 0) * settings().redPenalty;
   for (const [k, subs] of Object.entries(state.answers)) {
     if (hideCurrent && k === key()) continue;
     for (const p of subs[playerId]?.parts ?? []) total += p.points;
@@ -119,6 +150,7 @@ export function loadQuiz(file: string) {
   const quiz = quizzes.read(file);
   state = { ...state, quizFile: file, quiz: playable(quiz), phase: 'lobby', round: 0, q: 0, answers: {}, deadline: undefined };
   state.players.forEach((p) => ((p.adjust = 0), (p.cards = []))); // nieuw spel: punten en kaarten weg
+  applySettings();
 }
 
 /**
@@ -133,7 +165,9 @@ export function applyQuiz(file: string, edited: Quiz): boolean {
   const current = question()?.id; // bij intro/stand: een vraag uit die ronde, zodat we de ronde volgen
   const ids = new Set(quiz.rounds.flatMap((r) => r.questions.map((q) => q.id)));
   for (const k of Object.keys(state.answers)) if (!ids.has(k)) delete state.answers[k];
+  const settingsChanged = stableJson(state.quiz.settings) !== stableJson(quiz.settings);
   state.quiz = quiz;
+  if (settingsChanged) applySettings();
   if (!quiz.rounds.length) return Object.assign(state, { phase: 'lobby', round: 0, q: 0 }), true;
   if (state.phase === 'lobby') return false;
   for (const [r, round] of quiz.rounds.entries()) {
@@ -183,9 +217,12 @@ function closeQuestion() {
   const q = question();
   if (!q) return;
   const subs = (state.answers[key()] ??= {});
+  const factor = settings().points[q.type] ?? 1;
   for (const p of state.players) {
     const s = (subs[p.id] ??= { answer: undefined });
-    s.parts = grade(q, s.answer, timelineOf(p.id));
+    if (!s.answer && s.draft) (s.answer = s.draft), (s.auto = true);
+    delete s.draft;
+    s.parts = grade(q, s.answer, timelineOf(p.id)).map((x) => ({ ...x, max: x.max * factor, points: x.points * factor }));
   }
 }
 
@@ -332,18 +369,24 @@ const after = (s: Song, ms = 20000): Song => ({ ...s, startMs: s.startMs + s.dur
 const letters = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
 
 export function questionAudio(q: Question): PlayCommand | undefined {
+  // Vaste fragmentlengte uit de instellingen; niet bij intro/finish the lyrics (die stoppen op een vast punt).
+  const ms = settings().clipSeconds * 1000;
+  const clip = (s: Song): Song => (ms ? { ...s, durationMs: ms } : s);
   switch (q.type) {
     case 'rebus':
     case 'translated':
       return;
     case 'year_order':
-      return { segments: q.songs, labels: letters(q.songs.length) };
+      return { segments: q.songs.map(clip), labels: letters(q.songs.length) };
     case 'medley':
       return { segments: q.mix ? [] : q.songs, mix: q.mix, labels: q.songs.map((_, i) => `${i + 1}`) };
     case 'parody':
-      return q.play ? { segments: [q.play] } : undefined;
-    default:
+      return q.play ? { segments: [clip(q.play)] } : undefined;
+    case 'intro':
+    case 'lyrics_finish':
       return { segments: [q.songs[0]] };
+    default:
+      return { segments: [clip(q.songs[0])] };
   }
 }
 
@@ -471,6 +514,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     v.timerSettings = timerSettings();
     v.timelines = allTimelines();
     v.cardLog = cardLog();
+    v.settings = settings();
   }
   if (role === 'tv' && state.phase === 'reveal') {
     v.results = results;

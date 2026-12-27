@@ -11,6 +11,7 @@
   import type { PlayerPos } from '../shared/types.ts';
   import { STYLES } from '../shared/styles.ts';
   import StyleDesigner from './StyleDesigner.svelte';
+  import Settings from './Settings.svelte';
   import { applyStyle } from './theme.ts';
 
   const key = new URLSearchParams(location.hash.split('?')[1] ?? '').get('key') ?? '';
@@ -61,6 +62,8 @@
   const overviewOn = $derived(layout.some((x) => x.id === 'overzicht' && x.on));
   let editingLayout = $state(false);
   let designing = $state(false); // eigen stijl ontwerpen
+  let settingsOpen = $state(false);
+  const openSettings = () => ((designing = editingLayout = false), (settingsOpen = true));
   const info_ = (id: WidgetId) => WIDGETS.find((w) => w.id === id)!;
   /** Blok een plek omhoog/omlaag binnen zijn kolom. */
   function moveSlot(id: WidgetId, d: -1 | 1) {
@@ -123,7 +126,8 @@
       {#if v.spotify}<span class="sp ok"><Icon name="check" size={16} /> Spotify</span>{:else}<a class="sp" href="{v.lanUrl?.startsWith('https') ? '' : `http://127.0.0.1:${location.port}`}/auth/login?key={key}">Spotify inloggen</a>{/if}
       {#if !store.connected}<span class="sp">Verbinding kwijt…</span>{/if}
       {#if overviewOn}<button class="ovbtn" type="button" onclick={() => (showOverview = true)} aria-label="Overzicht" title="Overzicht"><Icon name="list-details" size={16} /><span class="lbl">Overzicht</span></button>{/if}
-      <button class="topbtn" type="button" onclick={() => ((designing = false), (editingLayout = true))} aria-label="Host-paneel indelen" title="Host-paneel indelen"><Icon name="layout-dashboard" size={16} /><span class="lbl">Indeling</span></button>
+      <button class="topbtn" type="button" onclick={openSettings} aria-label="Instellingen" title="Instellingen van de quiz"><Icon name="settings" size={16} /><span class="lbl">Instellingen</span></button>
+      <button class="topbtn" type="button" onclick={() => ((designing = settingsOpen = false), (editingLayout = true))} aria-label="Host-paneel indelen" title="Host-paneel indelen"><Icon name="layout-dashboard" size={16} /><span class="lbl">Indeling</span></button>
     {/if}
   </TopBar>
 {/if}
@@ -209,6 +213,7 @@
           Antwoorden van spelers op de tv tonen bij het onthullen
         </label>
       </div>
+      <button class="small ghost" type="button" onclick={openSettings}><Icon name="settings" size={15} /> Alle instellingen en opslaan</button>
     </section>
   {:else if id === 'quiz'}
     {#if v.phase === 'lobby'}
@@ -256,7 +261,7 @@
         {/if}
       </div>
       <div class="row">
-        <button class="small ghost" type="button" onclick={() => ((editingLayout = false), (designing = true))}><Icon name="pencil" size={15} /> {v.customStyle ? 'Eigen stijl aanpassen' : 'Eigen stijl ontwerpen'}</button>
+        <button class="small ghost" type="button" onclick={() => ((editingLayout = settingsOpen = false), (designing = true))}><Icon name="pencil" size={15} /> {v.customStyle ? 'Eigen stijl aanpassen' : 'Eigen stijl ontwerpen'}</button>
         <small class="muted">Geldt meteen voor alle schermen: tv, telefoons en de editor.</small>
       </div>
     </section>
@@ -312,7 +317,7 @@
                 <span class={['dot', { on: p.connected }]} title={p.connected ? 'Verbonden' : 'Niet verbonden'}></span>
                 {#if v.timelines?.[p.id]}<button class="namebtn" type="button" onclick={() => (timelineOf = p.id)} title="Tijdlijn van {p.name} bekijken">{p.name} <small>({v.timelines[p.id].cards.length} kaarten)</small></button>{:else}{p.name}{/if}<Cards count={p.cards} />
               </td>
-              <td>{q ? answerText(sub?.answer, q) : ''}</td>
+              <td>{q ? answerText(sub?.answer, q) : ''}{#if sub?.auto} <small class="muted" title="Getypt maar niet ingestuurd; automatisch meegenomen toen de vraag sloot">(automatisch)</small>{/if}</td>
               <td class="parts">
                 {#each sub?.parts ?? [] as part, i (i)}
                   <span class="part {part.verdict}" title={part.label}>
@@ -360,7 +365,7 @@
               <span class={['mini', c.kind]} aria-label={c.kind === 'red' ? 'Rode kaart' : 'Gele kaart'}></span>
               <b>{c.name}</b>
               <span class={['why', { muted: !c.reason }]}>{c.reason ?? 'geen reden'}</span>
-              {#if c.kind === 'red'}<span class="pen">−3</span>{/if}
+              {#if c.kind === 'red'}<span class="pen">−{v.settings?.redPenalty ?? 3}</span>{/if}
             </li>
           {/each}
         </ol>
@@ -411,7 +416,7 @@
         <span class={['bigcard', cardFor.cards % 2 ? 'red' : 'yellow']}></span>
         <div>
           <h3>{cardFor.cards % 2 ? 'Tweede gele kaart: rood' : 'Gele kaart'} voor {cardFor.name}</h3>
-          <p class="muted">{cardFor.cards % 2 ? `Dit wordt een rode kaart: −3 punten.` : 'Een waarschuwing. De tweede gele kaart wordt rood (−3 punten).'}</p>
+          <p class="muted">{cardFor.cards % 2 ? `Dit wordt een rode kaart: −${v?.settings?.redPenalty ?? 3} punten.` : `Een waarschuwing. De tweede gele kaart wordt rood (−${v?.settings?.redPenalty ?? 3} punten).`}</p>
         </div>
       </div>
       <label><span class="eyebrow">Reden (optioneel)</span><input bind:value={cardReason} maxlength="80" placeholder="Bijvoorbeeld: spieken" /></label>
@@ -430,6 +435,10 @@
     onsave={(c) => ((designing = false), host('customStyle', { style: c }))}
     oncancel={() => ((designing = false), applyStyle(v!.style, v!.customStyle))}
   />
+{/if}
+
+{#if settingsOpen && v}
+  <Settings {socket} file={v.quizFile ?? ''} hasCustom={!!v.customStyle} onclose={() => (settingsOpen = false)} />
 {/if}
 
 {#if editingLayout}

@@ -96,6 +96,20 @@ export function introClip(lyrics: { ms: number; text: string }[] | undefined, so
   return { durationMs: Math.max(3000, Math.min(next - 300, 10_000)), early: true };
 }
 
+const distinctWords = (lines: string[]) => new Set(lines.join(' ').toLowerCase().match(/\p{L}+/gu)).size;
+
+/** Te herhalend om een nummer aan te herkennen (bv. "nee, nee, nee, nee"): te weinig verschillende woorden. */
+export const isRepetitive = (lines: string[]) => distinctWords(lines) < 8;
+
+/** 4 regels voor de vertaalde ronde: het eerste gevarieerde stuk vanaf het refrein, anders het meest gevarieerde. */
+export function translateChunk(lyrics: { ms: number; text: string }[] | undefined, startMs: number): string[] {
+  const sung = (lyrics ?? []).filter((l) => /\p{L}/u.test(l.text));
+  const from = Math.max(0, sung.findIndex((l) => l.ms >= startMs));
+  const windows = Array.from({ length: Math.max(1, sung.length - 3) }, (_, i) => sung.slice(i, i + 4).map((l) => l.text));
+  const order = [...windows.slice(from), ...windows.slice(0, from)];
+  return order.find((w) => distinctWords(w) >= 12) ?? order.reduce((a, b) => (distinctWords(b) > distinctWords(a) ? b : a), order[0]);
+}
+
 /** Problemen met een vraag (de editor toont ze als waarschuwing; opslaan blijft mogelijk). */
 export function checkQuestion(q: Question): string[] {
   const out: string[] = [];
@@ -124,6 +138,7 @@ export function checkQuestion(q: Question): string[] {
       break;
     case 'translated':
       if (!q.lines?.some((l) => l.trim())) out.push('Geen vertaalde regels');
+      else if (isRepetitive(q.lines)) out.push('Vertaling is erg herhalend (bijna steeds dezelfde woorden): kies een ander stuk tekst of laat Claude het aanpassen');
       break;
     case 'year_decade': {
       const d = Math.floor((q.songs[0]?.year ?? 0) / 10) * 10;
@@ -144,7 +159,8 @@ export function checkQuestion(q: Question): string[] {
 /** Problemen met een ronde (zonder die van de vragen zelf). */
 export function checkRound(r: Round): string[] {
   const out: string[] = [];
-  if (!r.questions.length) out.push('Ronde zonder vragen (wordt overgeslagen in het spel)');
+  if (r.off) out.push('Ronde staat uit in de instellingen (wordt overgeslagen in het spel)');
+  else if (!r.questions.length) out.push('Ronde zonder vragen (wordt overgeslagen in het spel)');
   if (r.type === 'timeline' && !r.startCards?.length) out.push('Tijdlijn zonder startkaarten');
   if (r.questions.some((q) => q.type !== r.type)) out.push('Vraag van een ander type dan de ronde');
   return out;

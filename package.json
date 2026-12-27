@@ -6,7 +6,7 @@
     "dev": "vite build --watch & tsx watch --env-file-if-exists=.env server/index.ts",
     "start": "vite build && tsx --env-file-if-exists=.env server/index.ts",
     "prep": "tsx --env-file-if-exists=.env prep/index.ts",
-    "test": "tsx --test server/*.test.ts prep/*.test.ts shared/*.test.ts",
+    "test": "tsx --test server/*.test.ts prep/*.test.ts shared/*.test.ts web/*.test.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "remix": "tsx prep/remix.ts"
   },

@@ -205,3 +205,48 @@ test('custom style is stored, validated and sent to every screen', () => {
   assert.equal(game.viewFor('tv').customStyle, undefined); // alleen meesturen als hij gebruikt wordt
   assert.equal(game.viewFor('host').customStyle?.page, '#123456'); // host houdt hem om verder te ontwerpen
 });
+
+test('typed but unsent answers count when the question closes; a submitted answer wins', () => {
+  start(quiz([q('a', 1970), q('b', 1980)]));
+  game.state.players.push({ id: 'p2', name: 'Q', connected: true, adjust: 0 });
+  game.next(); // intro
+  game.next(); // open a
+  game.draft('p', { year: 1970 }); // nooit ingestuurd
+  game.submit('p2', { year: 1960 });
+  game.draft('p2', { year: 1970 }); // wijziging zonder knop telt niet
+  assert.equal(game.viewFor('host').players.find((p) => p.id === 'p')?.answered, false);
+  game.next(); // sluiten
+  const subs = game.state.answers['a'];
+  assert.deepEqual([subs.p.answer, subs.p.auto, subs.p.draft], [{ year: 1970 }, true, undefined]);
+  assert.equal(game.score('p'), 3);
+  assert.deepEqual(subs.p2.answer, { year: 1960 });
+  game.draft('p', { year: 1 }); // na sluiten: genegeerd
+  assert.deepEqual(subs.p.answer, { year: 1970 });
+  game.next(); // reveal
+  game.next(); // open b
+  game.draft('p', { year: 1980 });
+  game.draft('p', undefined); // leeggemaakt
+  game.next();
+  assert.equal(game.state.answers['b'].p.answer, undefined);
+});
+
+test('quiz settings: points ×, red card penalty, fixed clip length, rounds off, timer applied', () => {
+  start(quiz([q('a', 1970)], [q('b', 1980)]));
+  const edited = quiz([q('a', 1970)], [q('b', 1980)]);
+  edited.rounds[1].off = true;
+  edited.settings = { points: { year_exact: 2 }, redPenalty: 5, clipSeconds: 10, timer: { on: true, seconds: 40, autoClose: false } };
+  game.applyQuiz('x.json', edited);
+  assert.equal(game.state.quiz.rounds.length, 1); // ronde uit = overgeslagen
+  assert.deepEqual(game.timerSettings(), { on: true, seconds: 40, autoClose: false });
+  assert.equal(game.questionAudio(q('c', 1990))?.segments[0].durationMs, 10_000);
+  assert.equal(game.questionAudio({ type: 'lyrics_finish', songs: [song('l', 1990)] })?.segments[0].durationMs, 1); // eigen eindpunt blijft
+  playUntil('a');
+  game.submit('p', { year: 1970 });
+  game.next();
+  assert.equal(game.score('p'), 6); // 3 × 2
+  game.giveCard('p');
+  game.giveCard('p');
+  assert.equal(game.score('p'), 1); // rood: −5
+  assert.equal(game.viewFor('host').settings?.redPenalty, 5);
+  game.state.players[0].cards = [];
+});

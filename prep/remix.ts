@@ -1,18 +1,22 @@
 // Bestaande quiz bijwerken:
 //   npm run remix -- quizzes/feest.json            medley-mixen (opnieuw) maken
 //   npm run remix -- quizzes/feest.json --parody   parodie-ronde opnieuw laten maken door Claude
-import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { Quiz, Song } from '../shared/types.ts';
+import * as quizzes from '../server/quizzes.ts';
 import { buildMix, hasFfmpeg } from './mix.ts';
 import { askParodies, parodyQuestions } from './parody.ts';
 
-const [file, flag] = process.argv.slice(2);
-if (!file) {
-  console.log('Gebruik: npm run remix -- quizzes/<naam>.json [--parody]');
+const [arg, flag] = process.argv.slice(2);
+// "feest", "feest.json" en "quizzes/feest.json" mogen alle drie.
+const file = arg && `${basename(arg, '.json')}.json`;
+if (!file || !quizzes.listFiles().includes(file)) {
+  if (arg) console.log(`Quiz "${arg}" niet gevonden.`);
+  console.log('Gebruik: npm run remix -- <naam> [--parody]\n\nQuizzes:');
+  for (const q of quizzes.list()) console.log(`  ${basename(q.file, '.json').padEnd(32)} ${q.title}`);
   process.exit(1);
 }
-const quiz: Quiz = JSON.parse(readFileSync(file, 'utf8'));
+const quiz: Quiz = quizzes.read(file);
 
 if (flag === '--parody') {
   const songs = new Map<string, Song>();
@@ -26,7 +30,7 @@ if (flag === '--parody') {
   round.questions = questions;
   for (const q of questions) console.log(`  ${q.play!.title} – ${q.play!.artists[0]} ${q.play!.youtubeId ? '(YouTube)' : '(Spotify)'}  →  ${q.songs[0].title} – ${q.songs[0].artists[0]}`);
 } else {
-  const slug = basename(file, '.json');
+  const slug = basename(file, '.json'); // mp3 heet zoals in de editor: medley-<vraag-id>.mp3
   const ffmpeg = hasFfmpeg();
   if (!ffmpeg) console.log('⚠ ffmpeg niet gevonden: alleen live-mixen op de tv. Voor kant-en-klare mixen: sudo apt install ffmpeg');
   let n = 0;
@@ -34,10 +38,10 @@ if (flag === '--parody') {
     for (const q of r.questions)
       if (q.type === 'medley') {
         n++;
-        q.mix = await buildMix(q.songs, `media/${slug}/medley-${n}.mp3`, ffmpeg, (m) => console.log(`  ⚠ ${m}`));
+        q.mix = await buildMix(q.songs, `media/${slug}/medley-${q.id ?? n}.mp3`, ffmpeg, (m) => console.log(`  ⚠ ${m}`));
         console.log(`Medley ${n}: ${q.mix?.file ? `mix-bestand ${q.mix.file}` : q.mix ? 'live mix op de tv' : 'geen mix (oude manier)'}`);
       }
   if (!n) console.log('Geen medley-vragen in deze quiz');
 }
-writeFileSync(file, JSON.stringify(quiz, null, 2));
-console.log(`✅ ${file} bijgewerkt`);
+quizzes.save(file, quiz, `${file}: ${flag === '--parody' ? 'parodie-ronde' : 'medley-mixen'} opnieuw gemaakt`);
+console.log(`✅ ${file} bijgewerkt (nieuwe versie in de geschiedenis). Speelt hij nu? Laad de quiz dan opnieuw in het host-paneel.`);

@@ -7,8 +7,8 @@ import * as P from './prompts.ts';
 import { chorusStart, deezerTrack, fetchPlaylist, lyrics, musicBrainzYear, playlistId, searchTrack, verified, type Track } from './sources.ts';
 import { askParodies, parodyQuestions } from './parody.ts';
 import { buildMix, hasFfmpeg } from './mix.ts';
-import { DEFAULT_ROUNDS } from '../shared/quiz.ts';
-import { clip, decadeOptions, hasIntro, introQuestion, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, shuffle, simple, song } from './build.ts';
+import { DEFAULT_ROUNDS, isRepetitive, translateChunk } from '../shared/quiz.ts';
+import { clip, decadeOptions, hasIntro, introQuestion, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, pickVariant, shuffle, simple, song } from './build.ts';
 
 const TITLES: Record<QuestionType, string> = {
   title_artist: 'Wie en wat?', year_exact: 'Welk jaar?', year_decade: 'Welk decennium?', year_order: 'Oud of nieuw?',
@@ -90,11 +90,7 @@ const alloc = plan.map(([type, n]) => {
 });
 const songsOf = (type: QuestionType) => alloc[plan.findIndex(([t]) => t === type)] ?? [];
 
-function chunkFrom(t: Track): string[] {
-  const start = chorusStart(t);
-  const i = Math.max(0, (t.lyrics ?? []).findIndex((l) => l.ms >= start));
-  return (t.lyrics ?? []).slice(i, i + 4).map((l) => l.text);
-}
+const chunkFrom = (t: Track) => translateChunk(t.lyrics, chorusStart(t));
 
 // ---------- 5. Claude: jaar-check, rebussen, lyrics-regel, vertalingen, parodieën ----------
 const parodyCount = plan.find(([t]) => t === 'parody')?.[1] ?? 0;
@@ -175,8 +171,9 @@ for (const [r, [type]] of plan.entries()) {
     case 'translated':
       questions = ts.flatMap((t, i) => {
         const x = trans?.find((y: any) => y?.i === i);
-        const variant = i % 2 ? 'chain' : 'literal';
-        return isArr(x?.[variant]) ? [{ type, variant, lines: x[variant], songs: [clip(t)] } as Question] : [];
+        const variant = pickVariant(x, i);
+        if (variant && isRepetitive(x[variant])) warnings.push(`Vertaald: "${t.title}" is erg herhalend; kies in de editor een ander stuk tekst`);
+        return variant ? [{ type, variant, lines: x[variant], songs: [clip(t)] } as Question] : [];
       });
       break;
     case 'parody':

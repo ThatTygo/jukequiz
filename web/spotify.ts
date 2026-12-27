@@ -1,6 +1,7 @@
 import type { Mix, PlayCommand, PlayerPos, Song } from '../shared/types.ts';
 import { ytPosition } from './youtube.ts';
 import { hostKey } from './key.ts';
+import { renderMix } from './mix.ts';
 
 const keyHeader = { 'x-host-key': hostKey };
 
@@ -30,8 +31,6 @@ const FREE = 6 * 60 * 60 * 1000; // "doorspelen": geen automatische stop
 type Now = { qid?: string; song?: Song; mix?: Mix; frag: { start: number; end: number } };
 let now: Now | undefined;
 let last: PlayerPos | null = null;
-let mixT0 = 0; // live mix: starttijd (performance.now)
-let mixRunning = false;
 const mixTotal = (mix: Mix) => (mix.starts.at(-1) ?? 0) + mix.segMs;
 let sim: { t0: number; start: number; end: number; running: boolean } | undefined; // zonder Spotify: gesimuleerde positie
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -116,71 +115,37 @@ async function playSpotify(s: Song, my: number, onAudible: () => void, log?: Log
   if (my === run) await player.pause(); // strakke knip voor het volgende fragment
 }
 
-// Medley-mix: kant-en-klaar mp3-bestand, of live gemixt uit Deezer-fragmenten met Web Audio.
-let ctx: AudioContext | undefined;
+// Medley-mix: kant-en-klaar mp3-bestand (ffmpeg op de server), of hier uitgerekend uit Deezer-fragmenten (web/mix.ts).
 let mixAudio: HTMLAudioElement | undefined;
-let mixSources: AudioBufferSourceNode[] = [];
 
 function stopMix() {
   mixAudio?.pause();
   mixAudio = undefined;
-  for (const src of mixSources) {
-    try { src.stop(); } catch {}
-  }
-  mixSources = [];
 }
+
+const preview = async (id: number) => {
+  const r = await fetch(`/api/preview/${id}`, { headers: keyHeader });
+  if (!r.ok) throw new Error(`Deezer-fragment ${id} niet beschikbaar (${r.status})`);
+  return r.arrayBuffer();
+};
 
 async function playMix(mix: Mix, my: number, onPart: (i: number) => void, log?: Log, fromMs = 0) {
   stopMix();
-  let t0: number;
-  if (mix.file) {
-    mixAudio = new Audio(`${mix.file}?key=${encodeURIComponent(hostKey)}`);
-    await mixAudio.play();
-    if (fromMs) mixAudio.currentTime = fromMs / 1000; // afspeelbalk: vanaf een punt
-    t0 = performance.now() - fromMs;
-  } else {
-    ctx ??= new AudioContext();
-    await ctx.resume();
-    const c = ctx;
-    const bufs = await Promise.all(
-      mix.deezerIds.map(async (id) => {
-        const r = await fetch(`/api/preview/${id}`, { headers: keyHeader });
-        if (!r.ok) throw new Error(`Deezer-fragment ${id} niet beschikbaar (${r.status})`);
-        return c.decodeAudioData(await r.arrayBuffer());
-      }),
-    );
-    if (my !== run) return;
-    const start = c.currentTime + 0.1, seg = mix.segMs / 1000, xf = mix.xfMs / 1000;
-    bufs.forEach((buf, i) => {
-      const src = c.createBufferSource();
-      const gain = c.createGain();
-      src.buffer = buf;
-      src.connect(gain).connect(c.destination);
-      const at = start + mix.starts[i] / 1000;
-      const fadeIn = i ? xf : 0.3, fadeOut = i < bufs.length - 1 ? xf : 0.8;
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(1, at + fadeIn);
-      gain.gain.setValueAtTime(1, at + seg - fadeOut);
-      gain.gain.linearRampToValueAtTime(0, at + seg);
-      src.start(at, mix.offsetMs / 1000, seg);
-      mixSources.push(src);
-    });
-    t0 = performance.now() + 100;
-  }
-  mixT0 = t0;
-  mixRunning = true;
+  const url = mix.file ? `${mix.file}?key=${encodeURIComponent(hostKey)}` : await renderMix(mix, preview);
+  if (my !== run) return;
+  const audio = (mixAudio = new Audio(url));
+  await audio.play();
+  if (fromMs) audio.currentTime = fromMs / 1000; // afspeelbalk: vanaf een punt
   log?.({ mix: mix.file ?? 'live', parts: mix.deezerIds.length });
   // Label wisselt halverwege de overgang naar het volgende nummer.
-  const total = mixTotal(mix);
   let shown = -1;
-  while (my === run && performance.now() - t0 < total && !(mixAudio?.ended ?? false)) {
-    const t = performance.now() - t0;
+  while (my === run && mixAudio === audio && !audio.ended) {
+    const t = audio.currentTime * 1000;
     let i = 0;
     while (i + 1 < mix.starts.length && t >= mix.starts[i + 1] + mix.xfMs / 2) i++;
     if (i !== shown) onPart((shown = i));
     await sleep(100);
   }
-  if (my === run) mixRunning = false; // niet die van een nieuwe mix uitzetten
 }
 
 /**
@@ -193,7 +158,7 @@ export async function play(cmd: PlayCommand, onSegment: (label?: string, youtube
     if (cmd.mix) {
       now = { qid: cmd.qid, mix: cmd.mix, frag: { start: 0, end: mixTotal(cmd.mix) } };
       await player?.pause();
-      await playMix(cmd.mix, my, (i) => onSegment(cmd.labels?.[i] ?? ''), log, cmd.mix.file ? fromMs : 0);
+      await playMix(cmd.mix, my, (i) => onSegment(cmd.labels?.[i] ?? ''), log, fromMs);
       return;
     }
     for (let i = 0; i < cmd.segments.length && my === run; i++) {
@@ -236,12 +201,11 @@ export async function position(): Promise<PlayerPos | null> {
     title: now.mix ? 'Medley-mix' : `${now.song!.title} – ${now.song!.artists[0] ?? ''}`,
     fragStart: now.frag.start,
     fragEnd: now.frag.end,
-    seekable: !now.mix || !!now.mix.file,
+    seekable: true,
   };
   let p: { positionMs: number; durationMs: number; playing: boolean } | undefined;
   if (now.mix) {
     if (mixAudio) p = { positionMs: mixAudio.currentTime * 1000, durationMs: (mixAudio.duration || 0) * 1000 || mixTotal(now.mix), playing: !mixAudio.paused };
-    else if (!now.mix.file && mixRunning) p = { positionMs: performance.now() - mixT0, durationMs: mixTotal(now.mix), playing: true };
   } else if (now.song!.youtubeId) {
     p = ytPosition();
   } else if (!player && sim) {

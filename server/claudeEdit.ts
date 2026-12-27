@@ -1,10 +1,10 @@
 // Claude in de editor: één vraag aanpassen, vragen bij een ronde maken, een ronde of quiz herzien.
 // Het resultaat gaat als voorbeeld naar de editor; pas na "Toepassen" komt het in de quiz.
 import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
-import { checkQuestion, decadeOptions, introClip, missingPuzzle, stableJson, TYPE_NAMES } from '../shared/quiz.ts';
+import { checkQuestion, decadeOptions, introClip, isRepetitive, missingPuzzle, stableJson, translateChunk, TYPE_NAMES } from '../shared/quiz.ts';
 import { askClaude } from '../prep/claude.ts';
 import * as P from '../prep/prompts.ts';
-import { clip, introQuestion, lyricsQuestion, medleyQuestion, orderQuestion, simple } from '../prep/build.ts';
+import { clip, introQuestion, lyricsQuestion, medleyQuestion, orderQuestion, pickVariant, simple } from '../prep/build.ts';
 import { chorusStart, lyrics, musicBrainzYear, searchTrack, trackByUri, verified, type Track } from '../prep/sources.ts';
 import { askParodies, parodyQuestions } from '../prep/parody.ts';
 import { similarity } from './grading.ts';
@@ -188,15 +188,13 @@ Formaat: [{"songs": [{"title": "...", "artist": "..."}]${type === 'rebus' ? ', "
       });
     } else {
       log('🤖 Claude vertaalt…');
-      const chunk = (t: Track) => {
-        const i = Math.max(0, (t.lyrics ?? []).findIndex((l) => l.ms >= chorusStart(t)));
-        return (t.lyrics ?? []).slice(i, i + 4).map((l) => l.text);
-      };
+      const chunk = (t: Track) => translateChunk(t.lyrics, chorusStart(t));
       const tr = await askClaude('vertalingen', P.translatePrompt(ts.map((t) => ({ title: t.title, artist: t.artists[0], lines: chunk(t) }))), (x): x is any[] => Array.isArray(x));
       ts.forEach((t, i) => {
         const x = tr?.find((y: any) => y?.i === i);
-        const variant = i % 2 ? 'chain' : 'literal';
-        if (Array.isArray(x?.[variant])) out.push({ type, variant, lines: x[variant], songs: [clip(t)] });
+        const variant = pickVariant(x, i);
+        if (variant && isRepetitive(x[variant])) log(`⚠ ${t.title}: vertaling is erg herhalend, kies een ander stuk tekst`);
+        if (variant) out.push({ type, variant, lines: x[variant], songs: [clip(t)] });
       });
     }
   } else {

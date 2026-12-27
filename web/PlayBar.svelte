@@ -11,7 +11,7 @@
   const info = $derived.by(() => {
     if (pos && audio && pos.qid === audio.qid) return pos;
     if (!audio) return null;
-    if (audio.mix) return { qid: audio.qid, title: 'Medley-mix', positionMs: 0, durationMs: mixTotal(audio), playing: false, fragStart: 0, fragEnd: mixTotal(audio), seekable: !!audio.mix.file } satisfies PlayerPos;
+    if (audio.mix) return { qid: audio.qid, title: 'Medley-mix', positionMs: 0, durationMs: mixTotal(audio), playing: false, fragStart: 0, fragEnd: mixTotal(audio), seekable: true } satisfies PlayerPos;
     const s = audio.segments[0];
     if (!s) return null;
     return { qid: audio.qid, title: `${s.title} – ${s.artists[0] ?? ''}`, positionMs: s.startMs, durationMs: s.trackMs ?? 0, playing: false, fragStart: s.startMs, fragEnd: s.startMs + s.durationMs, seekable: true } satisfies PlayerPos;
