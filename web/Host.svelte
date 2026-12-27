@@ -173,6 +173,9 @@
           <button class="ghost" onclick={() => host('play', { what: 'reveal' })}><Icon name="player-play" /> Onthulling</button>
           <button class="ghost" onclick={() => host('skip')}>Overslaan</button>
         {/if}
+        {#if v.phase !== 'lobby' && v.phase !== 'end'}
+          <button class="ghost restart" onclick={() => confirm('Spel stoppen en opnieuw beginnen?\n\nJe gaat terug naar de lobby. Scores en kaarten worden gewist; spelers blijven verbonden. Daarna kies je dezelfde of een andere quiz.') && host('restart')} title="Terug naar de lobby (scores en kaarten worden gewist)"><Icon name="refresh" size={17} /> Opnieuw beginnen</button>
+        {/if}
       </div>
       {#if error}<p class="wrong">{error}</p>{/if}
     </section>
@@ -521,6 +524,7 @@
   .timerrow button { flex: none; white-space: nowrap; }
   .toggle { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
   .toggle input { width: auto; accent-color: var(--accent); }
+  .restart { margin-left: auto; }
   .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 0.25rem; }
   .setup { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; align-items: end; }
   .setup label, .field { display: grid; gap: 0.35rem; }

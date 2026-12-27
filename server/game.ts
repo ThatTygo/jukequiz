@@ -316,6 +316,12 @@ export function finish() {
   if (state.phase === 'end') loadQuiz(state.quizFile);
 }
 
+/** Spel stoppen en opnieuw beginnen (op elk moment): terug naar de lobby met dezelfde quiz; scores en kaarten weg, spelers blijven. */
+export function restart() {
+  if (!state.quizFile) throw new Error('Er is nog geen quiz geladen');
+  loadQuiz(state.quizFile);
+}
+
 export function newRoom() {
   state = { ...state, code: newCode(), players: [], answers: {}, phase: 'lobby', round: 0, q: 0 };
 }

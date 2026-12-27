@@ -106,3 +106,18 @@ test('finish returns to lobby with scores cleared', async () => {
   assert.equal(game.score('p'), 0);
   assert.equal(game.state.players.length, 1); // spelers blijven
 });
+
+test('restart stops a running game: lobby, scores and cards cleared, players stay', async () => {
+  const game = await import('./game.ts');
+  game.loadQuiz('demo.json');
+  Object.assign(game.state, { players: [{ id: 'p', name: 'P', connected: true, adjust: 4, cards: [{ at: 1 }] }] });
+  game.next(); game.next(); // midden in het spel
+  assert.equal(game.state.phase, 'open');
+  game.restart();
+  assert.deepEqual([game.state.phase, game.state.round, game.state.q], ['lobby', 0, 0]);
+  assert.equal(game.score('p'), 0);
+  assert.deepEqual(game.state.players[0].cards, []);
+  assert.equal(game.state.players.length, 1); // spelers blijven
+  game.state.quizFile = '';
+  assert.throws(() => game.restart());
+});
