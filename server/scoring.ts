@@ -40,6 +40,7 @@ export function grade(q: Question, answer: Answer | undefined, timeline: Song[] 
     case 'translated':
     case 'parody':
     case 'intro':
+    case 'outro':
     case 'video_still':
       return titleArtist(song, a);
     case 'year_exact': {

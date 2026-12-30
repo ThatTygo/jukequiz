@@ -1,10 +1,10 @@
 // Claude in de editor: één vraag aanpassen, vragen bij een ronde maken, een ronde of quiz herzien.
 // Het resultaat gaat als voorbeeld naar de editor; pas na "Toepassen" komt het in de quiz.
 import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
-import { checkQuestion, decadeOptions, introClip, isRepetitive, MANUAL_TYPES, missingPuzzle, stableJson, translateChunk, TYPE_NAMES } from '../shared/quiz.ts';
+import { checkQuestion, decadeOptions, introClip, isRepetitive, MANUAL_TYPES, missingPuzzle, outroClip, stableJson, translateChunk, TYPE_NAMES } from '../shared/quiz.ts';
 import { askClaude } from '../prep/claude.ts';
 import * as P from '../prep/prompts.ts';
-import { clip, introQuestion, lyricsQuestion, medleyQuestion, orderQuestion, pickVariant, simple } from '../prep/build.ts';
+import { clip, introQuestion, lyricsQuestion, outroQuestion, medleyQuestion, orderQuestion, pickVariant, simple } from '../prep/build.ts';
 import { chorusStart, lyrics, musicBrainzYear, searchTrack, trackByUri, verified, type Track } from '../prep/sources.ts';
 import { askParodies, parodyQuestions } from '../prep/parody.ts';
 import { similarity } from './grading.ts';
@@ -101,6 +101,15 @@ async function alignIntro(q: Question, before: Question | undefined, log: Log) {
 
 const knownSongs = (qs: Question[]) => new Map(qs.flatMap((q) => [...q.songs, ...(q.play ? [q.play] : [])]).filter((s) => s.uri).map((s) => [s.uri!, s]));
 
+/** Outro: altijd de laatste 20 seconden (lengte van het nummer zo nodig opzoeken). */
+async function alignOutro(q: Question) {
+  const s = q.songs[0];
+  if (q.type !== 'outro' || !s) return;
+  if (!s.trackMs && s.uri) s.trackMs = (await trackByUri(s.uri).catch(() => undefined))?.durationMs;
+  const c = outroClip(s);
+  if (c) Object.assign(s, c);
+}
+
 async function fixQuestion(raw: Question, before: Question | undefined, known: Map<string, Song>, log: Log): Promise<Question> {
   const q: Question = { ...raw, songs: await resolveSongs(raw.songs, known, log) };
   if (raw.play) q.play = (await resolveSongs([raw.play], known, log))[0];
@@ -110,6 +119,7 @@ async function fixQuestion(raw: Question, before: Question | undefined, known: M
   else delete q.mix;
   if (q.type === 'lyrics_finish' && q.answer !== before?.answer) await alignLyrics(q, log);
   await alignIntro(q, before, log);
+  await alignOutro(q);
   for (const p of checkQuestion(q)) log(`⚠ ${p}`);
   return q;
 }
@@ -203,7 +213,8 @@ Formaat: [{"songs": [{"title": "...", "artist": "..."}]${type === 'rebus' ? ', "
         const q = introQuestion(tracks[0]);
         if (!q) log(`⚠ ${tracks[0].title}: geen lyrics, dus geen intro-eindpunt; overgeslagen`);
         else out.push(q.question), q.early && log(`⚠ ${tracks[0].title}: er wordt meteen gezongen, controleer het eindpunt`);
-      } else if (type === 'year_order') out.push(orderQuestion(tracks));
+      } else if (type === 'outro') out.push(outroQuestion(tracks[0]));
+      else if (type === 'year_order') out.push(orderQuestion(tracks));
       else if (type === 'medley') out.push(medleyQuestion(tracks));
       else if (type === 'rebus') {
         const ok = (pick.variant === 'emoji' || pick.variant === 'classic') && Array.isArray(pick.puzzle) && pick.puzzle.length;

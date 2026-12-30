@@ -1,5 +1,5 @@
 import type { Question, Song } from '../shared/types.ts';
-import { anagram, decadeOptions, introClip, isRepetitive, isSung, MIN_INTRO, missingPuzzle, shuffle } from '../shared/quiz.ts';
+import { anagram, decadeOptions, introClip, isRepetitive, isSung, MIN_INTRO, missingPuzzle, outroClip, shuffle } from '../shared/quiz.ts';
 export { anagram, decadeOptions, missingPuzzle, shuffle };
 import { chorusStart, type Track } from './sources.ts';
 
@@ -38,6 +38,12 @@ export function orderQuestion(ts: Track[]): Question {
 export function medleyQuestion(ts: Track[]): Question {
   return { type: 'medley', songs: ts.map((t) => clip(t, 8000)) };
 }
+
+/** Outro: de laatste 20 seconden. */
+export const outroQuestion = (t: Track): Question => {
+  const c = outroClip({ trackMs: t.durationMs })!;
+  return { type: 'outro', songs: [song(t, c.startMs, c.durationMs)] };
+};
 
 /** Echte intro: de eerste gezongen regel komt pas na 5 sec. */
 export const hasIntro = (t: Track) => (t.lyrics?.find((l) => isSung(l.text, t))?.ms ?? 0) >= MIN_INTRO;

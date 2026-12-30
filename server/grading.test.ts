@@ -154,3 +154,13 @@ test('self-made question types grade without AI', () => {
   assert.equal(grade(club, { text: 'club 27' })[0].verdict, 'ok');
   assert.equal(grade(club, { text: 'jong overleden' })[0].verdict, 'doubt'); // half: host beslist
 });
+
+test('outroClip takes the last 20 seconds', async () => {
+  const { outroClip, checkQuestion } = await import('../shared/quiz.ts');
+  assert.deepEqual(outroClip({ trackMs: 431_000 }), { startMs: 411_000, durationMs: 20_000 });
+  assert.deepEqual(outroClip({ trackMs: 12_000 }), { startMs: 0, durationMs: 12_000 });
+  assert.equal(outroClip({}), undefined);
+  const s = song('Hey Jude', ['The Beatles'], 1968);
+  assert.ok(checkQuestion({ type: 'outro', songs: [{ ...s, uri: 'x', durationMs: 20_000 }] }).some((p) => p.includes('Lengte')));
+  assert.equal(grade({ type: 'outro', songs: [s] }, { title: 'hey jude', artist: 'beatles' }).reduce((n, p) => n + p.points, 0), 2);
+});

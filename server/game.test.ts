@@ -347,3 +347,11 @@ test('self-made questions: answer, alternatives and reveal photo stay hidden unt
   assert.equal(game.score('p'), 1);
   assert.deepEqual(cleanAnswer({ choice: 2 }), { choice: 2 });
 });
+
+test('outro plays the last 20 seconds, also with a fixed clip length', () => {
+  const s: Song = { title: 'Hey Jude', artists: ['The Beatles'], year: 1968, startMs: 411_000, durationMs: 20_000, trackMs: 431_000 };
+  const qo: Question = { id: 'o', type: 'outro', songs: [s] };
+  start({ title: 't', rounds: [{ type: 'outro', title: 'r', questions: [qo] }], settings: { clipSeconds: 10 } });
+  assert.deepEqual(game.questionAudio(qo)?.segments.map((x) => [x.startMs, x.durationMs]), [[411_000, 20_000]]);
+  assert.deepEqual(game.revealAudio(qo)?.segments.map((x) => x.startMs), [411_000]);
+});

@@ -116,7 +116,7 @@
         <option value={0}>Zoals in de quiz</option>
         {#each [10, 15, 20, 30, 45, 60] as n (n)}<option value={n}>{n} seconden</option>{/each}
       </select>
-      <small class="muted">Niet bij intro, finish the lyrics en medley: die stoppen op een vast punt.</small>
+      <small class="muted">Niet bij intro, outro, finish the lyrics en medley: die spelen een vast stuk.</small>
     </label>
   </fieldset>
 

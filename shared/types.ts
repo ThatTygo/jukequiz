@@ -26,6 +26,7 @@ export type QuestionType =
   | 'medley'
   | 'parody'
   | 'intro' // raad het nummer aan de intro (tot de zang begint)
+  | 'outro' // raad het nummer aan de laatste 20 seconden
   // Zelf te maken (zonder AI): foto's, eigen vragen en antwoorden
   | 'artist_photo' // wie is dit? (jeugdfoto, bandlid weggelakt)
   | 'video_still' // stilstaand beeld uit een videoclip: titel en artiest

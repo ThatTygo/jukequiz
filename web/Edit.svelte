@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
-  import { checkQuestion, checkRound, decadeOptions, introClip, MANUAL_TYPES, missingPuzzle, newId, SONG_OPTIONAL, TYPE_NAMES } from '../shared/quiz.ts';
+  import { checkQuestion, checkRound, decadeOptions, introClip, MANUAL_TYPES, outroClip, missingPuzzle, newId, SONG_OPTIONAL, TYPE_NAMES } from '../shared/quiz.ts';
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
   import SongPicker from './edit/SongPicker.svelte';
@@ -221,7 +221,7 @@
 
   /** Nieuwe vraag van het type van de ronde met dit nummer, zoals bij het maken van een quiz. */
   function questionFor(type: QuestionType, s: Song, lyrics?: Lyrics): Question {
-    const q: Question = { type, songs: [type === 'intro' ? introSong(s, lyrics) : s] };
+    const q: Question = { type, songs: [type === 'intro' ? introSong(s, lyrics) : type === 'outro' ? outroSong(s) : s] };
     if (type === 'year_decade') q.options = decadeOptions(s.year);
     if (type === 'rebus') Object.assign(q, { variant: 'missing', puzzle: missingPuzzle(s.title, false) });
     if (type === 'translated') Object.assign(q, { variant: 'literal', lines: [] });
@@ -242,6 +242,9 @@
   /** Soundtrack: naam van de film/serie uit de titel halen als die erin staat ("… (From \"Titanic\")"), anders leeg. */
   const soundtrackName = (s: Song) => s.title.match(/[([]\s*from\s+(?:the\s+)?(?:motion picture|movie|film|series|tv series|game)?\s*[“"']?([^”"')\]]+)/i)?.[1]?.trim() ?? '';
 
+  /** Outro: de laatste 20 seconden (lengte onbekend, bv. YouTube: zelf instellen). */
+  const outroSong = (s: Song): Song => ({ ...s, ...outroClip(s) });
+
   /** Intro: van 0:00 tot de zang begint (uit de lyrics); zonder lyrics 15 sec om zelf bij te stellen. */
   const introSong = (s: Song, lyrics?: Lyrics): Song => ({ ...s, startMs: 0, durationMs: introClip(lyrics, s)?.durationMs ?? 15_000 });
 
@@ -259,7 +262,7 @@
     const q = round.questions[t.i];
     if (t.play) q.play = s;
     else if (t.s === undefined) q.songs.push(s);
-    else q.songs[t.s] = q.type === 'intro' && t.s === 0 ? introSong(s, lyrics) : s;
+    else q.songs[t.s] = q.type === 'intro' && t.s === 0 ? introSong(s, lyrics) : q.type === 'outro' && t.s === 0 ? outroSong(s) : s;
     if (q.type === 'rebus' && q.variant === 'missing' && t.s === 0) q.puzzle = missingPuzzle(s.title, false);
     if (q.type === 'year_decade' && t.s === 0) q.options = decadeOptions(s.year);
   }

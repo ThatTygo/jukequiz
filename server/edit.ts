@@ -115,6 +115,7 @@ async function enrich(s: Song, withLyrics: boolean): Promise<{ song: Song; lyric
   t.lyrics = await lyrics(t);
   Object.assign(out, { title: s.title || t.title, artists: s.artists.length ? s.artists : t.artists, year: t.year, cover: s.cover ?? t.cover });
   if (s.uri) out.startMs = chorusStart(t);
+  out.trackMs ??= t.durationMs;
   if (!out.durationMs) out.durationMs = 20000;
   return { song: out, lyrics: withLyrics ? t.lyrics : undefined };
 }

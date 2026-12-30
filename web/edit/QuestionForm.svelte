@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Question, RebusPart, Song } from '../../shared/types.ts';
-  import { decadeOptions, introClip, missingPuzzle, SONG_OPTIONAL } from '../../shared/quiz.ts';
+  import { decadeOptions, introClip, missingPuzzle, outroClip, SONG_OPTIONAL } from '../../shared/quiz.ts';
   import SongFields from './SongFields.svelte';
   import ImageField from './ImageField.svelte';
   import { emptySong, splitList } from './api.ts';
@@ -163,6 +163,11 @@
   {#if q.type === 'intro' && q.songs[0]}
     <p class="muted note">Het fragment loopt vanaf 0:00 tot de zang begint. Pas zo nodig de lengte aan (luister met ▶).</p>
     {#if getLyrics}<div class="row"><button class="small ghost" type="button" onclick={introFromLyrics}>Eindpunt uit lyrics</button>{#if lyricsMsg}<span class="muted note">{lyricsMsg}</span>{/if}</div>{/if}
+  {/if}
+
+  {#if q.type === 'outro' && q.songs[0]}
+    <p class="muted note">Het fragment zijn de laatste 20 seconden van het nummer{q.songs[0].trackMs ? ` (lengte ${mmss(q.songs[0].trackMs)})` : ''}. Hoor je aan het eind stilte, zet het startmoment dan iets eerder.</p>
+    {#if q.songs[0].trackMs}<div class="row"><button class="small ghost" type="button" onclick={() => Object.assign(q.songs[0], outroClip(q.songs[0]))}>Laatste 20 sec</button></div>{/if}
   {/if}
 
   {#if q.type === 'translated'}

@@ -8,12 +8,12 @@ import { chorusStart, deezerTrack, fetchPlaylist, lyrics, musicBrainzYear, playl
 import { askParodies, parodyQuestions } from './parody.ts';
 import { buildMix, hasFfmpeg } from './mix.ts';
 import { DEFAULT_ROUNDS, isRepetitive, MANUAL_TYPES, translateChunk } from '../shared/quiz.ts';
-import { clip, decadeOptions, hasIntro, introQuestion, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, pickVariant, shuffle, simple, song } from './build.ts';
+import { clip, decadeOptions, hasIntro, introQuestion, outroQuestion, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, pickVariant, shuffle, simple, song } from './build.ts';
 
 const TITLES: Record<QuestionType, string> = {
   title_artist: 'Wie en wat?', year_exact: 'Welk jaar?', year_decade: 'Welk decennium?', year_order: 'Oud of nieuw?',
   timeline: 'De tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Lost in translation',
-  medley: 'Medley', parody: 'Parodie!', intro: 'Raad de intro',
+  medley: 'Medley', parody: 'Parodie!', intro: 'Raad de intro', outro: 'Raad de outro',
   // zelf in te vullen in de editor: alleen klaargezet (nummers uit de playlist of lege vragen)
   artist_photo: 'Wie is dit?', video_still: 'Welke videoclip?', connection: 'De rode draad', trivia: 'Muziekkennis', soundtrack: 'Film, serie of game',
 };
@@ -190,6 +190,9 @@ for (const [r, [type, n]] of plan.entries()) {
         if (q?.early) warnings.push(`Intro: in "${t.title} – ${t.artists[0]}" wordt meteen gezongen; controleer het eindpunt in de editor`);
         return q ? [q.question] : [];
       });
+      break;
+    case 'outro':
+      questions = ts.filter((t) => t.durationMs > 0).map(outroQuestion);
       break;
     case 'artist_photo': // antwoord = de artiest, het nummer klinkt bij de onthulling; foto voeg je zelf toe
       questions = ts.map((t) => ({ type, songs: [clip(t)], answer: t.artists[0] }));

@@ -44,7 +44,7 @@ Dit kan in de editor (*Nieuwe quiz* op de startpagina, zie [Quiz-editor](#quiz-e
    - `--per-round 5`: aantal vragen per ronde
    - `--no-claude`: zonder Claude (rondes met vertalingen en parodieën vallen dan af)
 
-   Vraagtypes: `title_artist`, `year_exact`, `year_decade`, `year_order`, `timeline`, `lyrics_finish`, `rebus`, `translated`, `medley`, `intro`, `parody`.
+   Vraagtypes: `title_artist`, `year_exact`, `year_decade`, `year_order`, `timeline`, `lyrics_finish`, `rebus`, `translated`, `medley`, `intro`, `outro` (de laatste 20 seconden), `parody`.
    Zelf in te vullen (geen AI nodig): `artist_photo` (artiest herkennen aan een foto; je kunt een bandlid zwart afdekken), `video_still` (screenshot uit een videoclip), `connection` (de rode draad tussen 3–6 nummers), `trivia` (eigen kennisvraag, open of meerkeuze) en `soundtrack` (film, serie of game). Vink ze aan bij **Nieuwe quiz van playlist** (foto- en clipvragen krijgen dan nummers uit de playlist, de rest lege vragen) of kies het type in de editor bij **Ronde toevoegen**; foto's upload of plak je in de vraag.
    Standaard: 9 rondes, ongeveer een uur (met een intro-ronde; de parodie-ronde kies je er zelf bij met `--rounds` of in het formulier).
 

@@ -29,6 +29,7 @@ export const BASE_POINTS: Record<QuestionType, string> = {
   translated: 'titel 1 + artiest 1',
   parody: 'titel 1 + artiest 1',
   intro: 'titel 1 + artiest 1',
+  outro: 'titel 1 + artiest 1',
   medley: 'per nummer titel 1 + artiest 1',
   year_exact: 'precies 3, 1 jaar ernaast 2, tot 3 jaar 1',
   year_decade: '1',

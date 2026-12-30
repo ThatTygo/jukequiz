@@ -205,7 +205,7 @@
         <article class="type">
           <div class="tvis" aria-hidden="true">
             {#if SAMPLES[t]}<div class={['zoom', { wide: t === 'year_decade' }]}><Puzzle q={SAMPLES[t]!} label="" /></div>
-            {:else if t === 'title_artist' || t === 'intro'}<span class="eq big"><i></i><i></i><i></i><i></i><i></i></span>{#if t === 'intro'}<small class="stop">stopt voor de zang</small>{/if}
+            {:else if t === 'title_artist' || t === 'intro' || t === 'outro'}<span class="eq big"><i></i><i></i><i></i><i></i><i></i></span>{#if t === 'intro'}<small class="stop">stopt voor de zang</small>{:else if t === 'outro'}<small class="stop">laatste 20 sec</small>{/if}
             {:else if t === 'year_exact'}<b class="huge">19??</b>
             {:else if t === 'timeline'}<span class="tl"><span>1979</span><span class="q">?</span><span>1995</span><span>2008</span></span>
             {:else if t === 'lyrics_finish'}<span class="lyr">♪ …en dan zing ik <u>&nbsp;?&nbsp;?&nbsp;?&nbsp;</u></span>

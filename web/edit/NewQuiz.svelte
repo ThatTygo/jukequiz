@@ -27,6 +27,28 @@
     if (j >= 0 && j < rounds.length) [rounds[i], rounds[j]] = [rounds[j], rounds[i]];
   };
 
+  // Slepen (muis en touch) aan het grijpertje: de ronde schuift mee naar de rij onder de vinger.
+  let dragging = $state<number>();
+  let list = $state<HTMLElement>();
+  function grab(e: PointerEvent, i: number) {
+    e.preventDefault();
+    dragging = i;
+    const stop = () => (drop(), removeEventListener('pointermove', drag), removeEventListener('pointerup', stop), removeEventListener('pointercancel', stop));
+    addEventListener('pointermove', drag);
+    addEventListener('pointerup', stop);
+    addEventListener('pointercancel', stop);
+  }
+  function drag(e: PointerEvent) {
+    if (dragging === undefined || !list) return;
+    const rows = [...list.querySelectorAll<HTMLElement>('.round')];
+    const j = rows.findIndex((r) => { const b = r.getBoundingClientRect(); return e.clientY >= b.top && e.clientY < b.bottom; });
+    if (j < 0 || j === dragging) return;
+    const [r] = rounds.splice(dragging, 1);
+    rounds.splice(j, 0, r);
+    dragging = j;
+  }
+  const drop = () => (dragging = undefined);
+
   function submit(e: Event) {
     e.preventDefault();
     onstart({ link: link.trim(), name: name.trim(), rounds: rounds.filter((r) => r.on && (claude || !NEEDS_CLAUDE.includes(r.type))).map((r) => r.type), perRound: Number(perRound) || undefined, claude });
@@ -46,10 +68,11 @@
       <label>Vragen per ronde <input bind:value={perRound} inputmode="numeric" placeholder="standaard" class="num" /></label>
       <label class="check"><input type="checkbox" bind:checked={claude} /> Met Claude (rebussen, vertalingen, parodieën, jaartal-check)</label>
     </div>
-    <fieldset>
-      <legend>Rondes (in deze volgorde)</legend>
+    <fieldset bind:this={list}>
+      <legend>Rondes (in deze volgorde, sleep om te verplaatsen)</legend>
       {#each rounds as r, i (r.type)}
-        <div class="round">
+        <div class={['round', { dragging: dragging === i }]}>
+          <span class="grip" role="button" tabindex="-1" aria-label="Sleep om te verplaatsen" title="Sleep om te verplaatsen" onpointerdown={(e) => grab(e, i)}><Icon name="grip-vertical" size={16} /></span>
           <label class="check"><input type="checkbox" bind:checked={r.on} disabled={!claude && NEEDS_CLAUDE.includes(r.type)} /> {TYPE_NAMES[r.type]}{!claude && NEEDS_CLAUDE.includes(r.type) ? ' (alleen met Claude)' : ''}{#if MANUAL_TYPES.includes(r.type)}<small class="muted">{MANUAL_HINT[r.type]}</small>{/if}</label>
           <span>
             <button class="small icon" type="button" disabled={i === 0} onclick={() => move(i, -1)} aria-label="Omhoog"><Icon name="chevron-up" size={16} /></button>
@@ -79,6 +102,10 @@
   .num { width: 7em; }
   .row { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; }
   fieldset { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.2rem; color: var(--text); }
-  .round { display: flex; justify-content: space-between; align-items: center; }
+  .round { display: flex; gap: 0.3rem; align-items: center; border-radius: var(--radius); user-select: none; }
+  .round > label { flex: 1; }
+  .round.dragging { background: var(--accent-soft); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+  .grip { display: inline-flex; color: var(--muted); cursor: grab; touch-action: none; padding: 0.2rem 0; }
+  .round.dragging .grip { cursor: grabbing; color: var(--accent); }
   .note { font-size: 0.8rem; margin: 0; }
 </style>

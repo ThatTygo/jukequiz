@@ -44,7 +44,7 @@
     return () => clearTimeout(t);
   });
 
-  const TITLE_ARTIST = ['title_artist', 'rebus', 'translated', 'parody', 'intro', 'video_still'];
+  const TITLE_ARTIST = ['title_artist', 'rebus', 'translated', 'parody', 'intro', 'outro', 'video_still'];
   const TEXT: Record<string, string> = { artist_photo: 'Naam van de artiest', connection: 'Het verband', trivia: 'Antwoord', soundtrack: 'Film, serie of game' };
   // Meerkeuze (kennisvraag): index in q.choices, zodat lege opties niet meetellen.
   const choices = $derived((q.choices ?? []).map((c, i) => ({ c, i })).filter((x) => x.c.trim()));

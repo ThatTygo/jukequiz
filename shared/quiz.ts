@@ -69,7 +69,7 @@ export const DEFAULT_ROUNDS: [QuestionType, number][] = [
 export const TYPE_NAMES: Record<QuestionType, string> = {
   title_artist: 'Titel en artiest', year_exact: 'Jaartal', year_decade: 'Decennium', year_order: 'Oud of nieuw',
   timeline: 'Tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Vertaalde lyrics',
-  medley: 'Medley', parody: 'Parodie', intro: 'Intro',
+  medley: 'Medley', parody: 'Parodie', intro: 'Intro', outro: 'Outro',
   artist_photo: 'Artiest herkennen', video_still: 'Videoclip', connection: 'De rode draad', trivia: 'Muziekkennis', soundtrack: 'Film, serie of game',
 };
 
@@ -102,6 +102,15 @@ export function introClip(lyrics: { ms: number; text: string }[] | undefined, so
   return { durationMs: Math.max(3000, Math.min(next - 300, 10_000)), early: true };
 }
 
+export const OUTRO_MS = 20_000;
+
+/** Outro: de laatste 20 seconden van het nummer (lengte onbekend = undefined). */
+export function outroClip(s: { trackMs?: number }): { startMs: number; durationMs: number } | undefined {
+  if (!s.trackMs || s.trackMs <= 0) return;
+  const durationMs = Math.min(OUTRO_MS, s.trackMs);
+  return { startMs: s.trackMs - durationMs, durationMs };
+}
+
 const distinctWords = (lines: string[]) => new Set(lines.join(' ').toLowerCase().match(/\p{L}+/gu)).size;
 
 /** Te herhalend om een nummer aan te herkennen (bv. "nee, nee, nee, nee"): te weinig verschillende woorden. */
@@ -127,7 +136,7 @@ export function checkQuestion(q: Question): string[] {
     if (!s.artists.length) out.push(`${name}: geen artiest`);
     if (!s.year || s.year < 1900) out.push(`${name}: geen jaar`);
     if (!s.uri && !s.youtubeId && !(q.type === 'medley' && q.mix)) out.push(`${name}: geen Spotify- of YouTube-bron`);
-    if (s.durationMs <= 0 && ['title_artist', 'year_exact', 'year_decade', 'year_order', 'timeline', 'lyrics_finish', 'medley', 'intro', 'connection', 'soundtrack'].includes(q.type)) out.push(`${name}: fragment zonder lengte`);
+    if (s.durationMs <= 0 && ['title_artist', 'year_exact', 'year_decade', 'year_order', 'timeline', 'lyrics_finish', 'medley', 'intro', 'outro', 'connection', 'soundtrack'].includes(q.type)) out.push(`${name}: fragment zonder lengte`);
   }
   switch (q.type) {
     case 'year_order':
@@ -158,6 +167,12 @@ export function checkQuestion(q: Question): string[] {
       if (q.songs[0]?.startMs) out.push('Een intro begint normaal op 0:00');
       if (q.songs[0] && q.songs[0].durationMs < MIN_INTRO) out.push('Korte intro: er wordt (bijna) meteen gezongen, controleer het eindpunt');
       break;
+    case 'outro': {
+      const s = q.songs[0];
+      if (s && !s.trackMs) out.push('Lengte van het nummer onbekend: zet het startmoment zelf op ±20 sec voor het eind');
+      else if (s?.trackMs && s.startMs + s.durationMs < s.trackMs - 1500) out.push('Een outro loopt normaal tot het eind van het nummer');
+      break;
+    }
     case 'artist_photo':
       if (!q.image) out.push('Geen foto');
       if (!q.answer?.trim()) out.push('Geen antwoord (wie is het?)');

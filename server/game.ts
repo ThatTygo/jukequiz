@@ -454,7 +454,7 @@ export function createGame(file: string, opts: { source?: QuizSource; code?: str
   // ---------- audio ----------
 
   function questionAudio(q: Question): PlayCommand | undefined {
-    // Vaste fragmentlengte uit de instellingen; niet bij intro/finish the lyrics (die stoppen op een vast punt).
+    // Vaste fragmentlengte uit de instellingen; niet bij intro/outro/finish the lyrics (die stoppen op een vast punt).
     const ms = settings().clipSeconds * 1000;
     const clip = (s: Song): Song => (ms ? { ...s, durationMs: ms } : s);
     switch (q.type) {
@@ -473,6 +473,7 @@ export function createGame(file: string, opts: { source?: QuizSource; code?: str
       case 'parody':
         return q.play ? { segments: [clip(q.play)] } : undefined;
       case 'intro':
+      case 'outro':
       case 'lyrics_finish':
         return { segments: [q.songs[0]] };
       default:
@@ -494,6 +495,7 @@ export function createGame(file: string, opts: { source?: QuizSource; code?: str
       case 'translated':
       case 'parody':
       case 'video_still':
+      case 'outro': // na het eind is er niets meer: de outro nog een keer
         return { segments: [q.songs[0]] };
       default:
         return { segments: [after(q.songs[0])] };
