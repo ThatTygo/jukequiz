@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { lowPriority } from './lowprio.ts';
 
 function run(prompt: string, webSearch: boolean): Promise<string> {
   return new Promise((resolve, reject) => {
     const args = ['-p', '--output-format', 'json'];
     if (webSearch) args.push('--allowedTools', 'WebSearch');
     // In een lege map draaien zodat Claude geen projectbestanden meeleest.
-    const child = spawn('claude', args, { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(...lowPriority('claude', args), { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '';
     child.stdout.on('data', (d) => (out += d));
     child.stderr.on('data', (d) => (err += d));
@@ -16,6 +17,7 @@ function run(prompt: string, webSearch: boolean): Promise<string> {
       try {
         j = JSON.parse(out);
       } catch {
+        if (code === 127) return reject(new Error("Kan 'claude' niet starten (is Claude Code geïnstalleerd?)"));
         return reject(new Error(`claude stopte met code ${code}: ${(err || out).slice(0, 300)}`));
       }
       if (j.is_error) return reject(new Error(`claude: ${j.result}${/log/i.test(j.result) ? " (start 'claude' in een terminal en log in met /login)" : ''}`));

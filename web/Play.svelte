@@ -51,13 +51,13 @@
 
   const v = $derived(store.view);
   const me = $derived(v?.me);
-  const rank = $derived(v && me ? [...v.players].sort((a, b) => b.score - a.score).findIndex((p) => p.id === me.id) + 1 : 0);
+  const rank = $derived(me?.rank ?? 0);
   const answer = (a: Answer) => socket.emit('answer', a);
   const qKey = $derived(v ? `${v.round}.${v.q}` : '');
 </script>
 
 <TopBar active="play">
-  {#if joined && me}<span class="me"><b>{me.name}<Cards count={v?.players.find((p) => p.id === me.id)?.cards ?? 0} /></b><span class="pts">{me.score} pt</span></span>{/if}
+  {#if joined && me}<span class="me"><b>{me.name}<Cards count={me.cards} /></b><span class="pts">{me.score} pt</span></span>{/if}
 </TopBar>
 
 <main>
@@ -69,6 +69,7 @@
       <label><span class="eyebrow">{v?.mode === 'teams' ? 'Teamnaam' : 'Naam'}</span><input bind:value={name} maxlength="24" /></label>
       <button disabled={!store.connected}>Meedoen</button>
       {#if error}<p class="wrong">{error}</p>{/if}
+      <a class="help" href="#/uitleg?deel=spelers"><Icon name="help-circle" size={16} /> Eerste keer? Zo werkt het</a>
     </form>
   {:else}
     <section class="card">
@@ -147,6 +148,7 @@
   .state p { margin: 0; }
   .big-ic { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 0.3rem; }
   .muted-ic { background: var(--app); color: var(--muted); }
+  .help { display: inline-flex; align-items: center; gap: 0.3rem; justify-self: center; font-size: 0.9rem; color: var(--muted); }
   .rank { font-size: 3rem; font-weight: 700; line-height: 1; }
   .mine { margin: 0; color: var(--muted); }
   .mine b { color: var(--text); }

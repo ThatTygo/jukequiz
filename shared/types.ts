@@ -156,7 +156,7 @@ export interface View {
   question?: Question; // zonder antwoorden behalve bij reveal (zie viewFor)
   players: PublicPlayer[];
   // alleen speler
-  me?: { id: string; name: string; score: number; submission?: Submission; timeline?: Song[] };
+  me?: { id: string; name: string; score: number; rank: number; cards: number; submission?: Submission; timeline?: Song[] };
   // tv bij reveal / host altijd
   results?: Record<string, Part[]>;
   // alleen host

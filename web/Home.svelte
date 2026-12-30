@@ -56,6 +56,11 @@
       <span class="txt"><b>Tv-scherm</b><small>{key ? 'Dit apparaat aan de tv' : 'Met koppelcode (Tv-scherm op Extern)'}</small></span>
       <Icon name="chevron-right" />
     </a>
+    <a class="item" href="#/uitleg">
+      <span class="ic"><Icon name="help-circle" size={24} /></span>
+      <span class="txt"><b>Uitleg</b><small>Hoe werkt het? Voor spelers, hosts en quizmakers</small></span>
+      <Icon name="chevron-right" />
+    </a>
   </nav>
 
   {#if asking}

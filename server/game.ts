@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import * as quizzes from './quizzes.ts';
 import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, PlayerTimeline, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
@@ -30,7 +30,9 @@ function migrateIds() {
 
 export function save() {
   mkdirSync('data', { recursive: true });
-  writeFileSync(SAVE, JSON.stringify(state));
+  // Eerst naar een tijdelijk bestand, dan hernoemen: een crash halverwege laat nooit een half bestand achter.
+  writeFileSync(`${SAVE}.tmp`, JSON.stringify(state));
+  renameSync(`${SAVE}.tmp`, SAVE);
 }
 
 export const listQuizzes = quizzes.listFiles;
@@ -66,6 +68,8 @@ export const question = (): Question | undefined => round()?.questions[state.q];
 
 // ---------- spelers ----------
 
+export const MAX_PLAYERS = 200; // getest met 150 tegelijk
+
 export function join(code: string, name: string, id?: string): { id?: string; error?: string } {
   if (code.trim().toUpperCase() !== state.code) return { error: 'Onbekende kamercode' };
   const existing = state.players.find((p) => p.id === id);
@@ -76,6 +80,7 @@ export function join(code: string, name: string, id?: string): { id?: string; er
   name = name.trim().slice(0, 24);
   if (!name) return { error: 'Vul een naam in' };
   if (state.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return { error: 'Die naam is al bezet' };
+  if (state.players.length >= MAX_PLAYERS) return { error: `Vol: er doen al ${MAX_PLAYERS} spelers mee` };
   const p = { id: randomBytes(8).toString('hex'), name, connected: true, adjust: 0 };
   state.players.push(p);
   return { id: p.id };
@@ -502,7 +507,8 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
     timer: state.phase === 'open' && state.deadline
       ? { leftMs: Math.max(0, state.deadline - Date.now()), totalMs: Math.max(timerSettings().seconds * 1000, state.deadline - Date.now()), autoClose: timerSettings().autoClose }
       : undefined,
-    players: state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id, hideCurrent), answered: !!subs[p.id]?.answer, cards: p.cards?.length ?? 0 })),
+    // Telefoons krijgen de spelerslijst niet (alleen hun eigen rang): scheelt bij 30+ spelers veel verkeer.
+    players: role === 'player' ? [] : state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id, hideCurrent), answered: !!subs[p.id]?.answer, cards: p.cards?.length ?? 0 })),
   };
   if (role === 'host') {
     v.answers = subs;
@@ -522,16 +528,31 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
   }
   if (role === 'player' && playerId) {
     const p = state.players.find((x) => x.id === playerId);
-    if (p) {
-      const sub = subs[playerId];
-      v.me = {
-        id: p.id,
-        name: p.name,
-        score: score(p.id, hideCurrent),
-        submission: sub && (state.phase === 'reveal' ? sub : { answer: sub.answer }),
-        timeline: timelineOf(p.id, state.phase === "reveal" ? state.q + 1 : state.q),
-      };
-    }
+    if (p) v.me = meFor(p, scoresNow());
   }
   return v;
+}
+
+/** Vóór de onthulling tellen de punten van de net gesloten vraag nog niet mee (tv/telefoon). */
+const scoresNow = () => new Map(state.players.map((p) => [p.id, score(p.id, state.phase === 'closed')]));
+
+function meFor(p: GameState['players'][number], scores: Map<string, number>): NonNullable<View['me']> {
+  const sub = state.answers[key()]?.[p.id];
+  const mine = scores.get(p.id) ?? 0;
+  return {
+    id: p.id,
+    name: p.name,
+    score: mine,
+    rank: 1 + [...scores.values()].filter((s) => s > mine).length, // gelijke stand = gedeelde plek
+    cards: p.cards?.length ?? 0,
+    submission: sub && (state.phase === 'reveal' ? sub : { answer: sub.answer }),
+    timeline: timelineOf(p.id, state.phase === 'reveal' ? state.q + 1 : state.q),
+  };
+}
+
+/** Alle telefoon-standen in één keer: gedeeld deel en scores maar één keer uitrekenen. */
+export function playerViews(): [string, View][] {
+  const base = viewFor('player');
+  const scores = scoresNow();
+  return state.players.map((p) => [p.id, { ...base, me: meFor(p, scores) }]);
 }

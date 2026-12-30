@@ -250,3 +250,16 @@ test('quiz settings: points ×, red card penalty, fixed clip length, rounds off,
   assert.equal(game.viewFor('host').settings?.redPenalty, 5);
   game.state.players[0].cards = [];
 });
+
+test('phones get only their own rank (ties share a place), not the player list; room is capped', () => {
+  start(quiz([q('a', 1970)]));
+  game.state.players.push({ id: 'p2', name: 'Q', connected: true, adjust: 3 }, { id: 'p3', name: 'R', connected: true, adjust: 0 });
+  game.state.players[0].adjust = 3;
+  const views = Object.fromEntries(game.playerViews());
+  assert.deepEqual([views.p.me?.rank, views.p2.me?.rank, views.p3.me?.rank], [1, 1, 3]);
+  assert.deepEqual(views.p.players, []);
+  assert.equal(game.viewFor('tv').players.length, 3);
+  game.state.players = Array.from({ length: game.MAX_PLAYERS }, (_, i) => ({ id: `x${i}`, name: `x${i}`, connected: true, adjust: 0 }));
+  assert.match(game.join(game.state.code, 'Nog een').error ?? '', /Vol/);
+  game.state.players = [];
+});

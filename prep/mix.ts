@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Mix, Song } from '../shared/types.ts';
 import { deezerPreviewUrl, deezerTrack } from './sources.ts';
+import { lowPriority } from './lowprio.ts';
 
 export const MIX = { segMs: 9000, offsetMs: 6000, xfMs: 2000 };
 
@@ -51,7 +52,7 @@ export function ffmpegArgs(files: string[], out: string, gainsDb: number[] = [])
 /** Draait een commando; geeft stderr terug (ffmpeg meldt daar ook zijn metingen). */
 const run = (cmd: string, args: string[]) =>
   new Promise<string>((resolve, reject) => {
-    const p = spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const p = spawn(...lowPriority(cmd, args), { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     p.stderr.on('data', (d) => (err += d));
     p.on('error', reject);

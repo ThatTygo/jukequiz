@@ -97,12 +97,18 @@ function scheduleAutoClose() {
   }, Math.max(0, deadline - Date.now()));
 }
 
+let soon: ReturnType<typeof setTimeout> | undefined;
+/** Drukte van spelers (antwoorden, aanmelden, wifi die wegvalt): gebundeld, hooguit 4× per seconde een nieuwe stand. */
+const broadcastSoon = () => void (soon ??= setTimeout(broadcast, 250));
+
 function broadcast() {
+  clearTimeout(soon);
+  soon = undefined;
   scheduleAutoClose();
   game.save();
   io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(), playing, screen });
   io.to('tv').emit('state', { ...game.viewFor('tv'), lanUrl });
-  for (const p of game.state.players) io.to(`p:${p.id}`).emit('state', { ...game.viewFor('player', p.id), playing });
+  for (const [id, v] of game.playerViews()) io.to(`p:${id}`).emit('state', { ...v, playing });
 }
 
 let playing = false; // gemeld door de tv
@@ -228,25 +234,30 @@ io.on('connection', (socket: Socket) => {
     const r = game.join(String(msg.code ?? ''), String(msg.name ?? ''), msg.id);
     if (r.id) socket.join(`p:${r.id}`), (socket.data.playerId = r.id);
     ack(r);
-    broadcast();
+    broadcastSoon();
   });
 
+  // Antwoorden komen van telefoons: alleen kleine objecten (een kwaadwillende speler kan geen megabytes opslaan).
+  const small = (a: unknown) => !!a && typeof a === 'object' && JSON.stringify(a).length <= 2000;
   socket.on('answer', (answer) => {
-    if (socket.data.playerId) game.submit(socket.data.playerId, answer), broadcast();
+    if (socket.data.playerId && small(answer)) game.submit(socket.data.playerId, answer), broadcastSoon();
   });
   // Concept: niemand hoeft het te zien, dus geen broadcast.
   socket.on('draft', (answer) => {
-    if (socket.data.playerId && typeof answer === 'object') game.draft(socket.data.playerId, answer ?? undefined);
+    if (socket.data.playerId && (answer === null || small(answer))) game.draft(socket.data.playerId, answer ?? undefined);
   });
 
   socket.on('disconnect', () => {
     if (role === 'tv') (playing = false), (lastPos = null), io.to('host').emit('pos', null);
     syncConnected();
-    broadcast();
+    broadcastSoon();
   });
 
-  broadcast();
+  broadcastSoon();
 });
+
+// Een fout in een losse taak (bv. een netwerkverzoek) mag het spel niet stoppen.
+process.on('unhandledRejection', (e) => console.error('Onverwachte fout (genegeerd):', e));
 
 http.on('error', (e: NodeJS.ErrnoException) => {
   if (e.code !== 'EADDRINUSE') throw e;

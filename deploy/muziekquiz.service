@@ -10,9 +10,18 @@ StartLimitIntervalSec=0
 [Service]
 User=JOUW-GEBRUIKER
 WorkingDirectory=/opt/muziekquiz
-ExecStart=/usr/bin/npx tsx --env-file=.env server/index.ts
+# node --import tsx: één proces (npx tsx start er drie: ~160 MB meer)
+ExecStart=/usr/bin/node --import tsx --env-file=.env server/index.ts
 Restart=always
 RestartSec=5
+# Grenzen, zodat de quiz (met ffmpeg, quiz maken en Claude) nooit de hele VPS kan opeten of laten vastlopen.
+# Boven MemoryHigh wordt de quiz afgeremd; bij MemoryMax stopt alleen het zwaarste proces (een taak, niet de server).
+MemoryHigh=500M
+MemoryMax=650M
+MemorySwapMax=300M
+TasksMax=256
+# Een afgeschoten taak (bv. ffmpeg) mag de server niet meenemen.
+OOMPolicy=continue
 Environment=NODE_ENV=production
 # claude (Claude Code) staat meestal in ~/.local/bin
 Environment=PATH=JOUW-HOME/.local/bin:/usr/local/bin:/usr/bin:/bin

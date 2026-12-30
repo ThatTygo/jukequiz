@@ -3,6 +3,8 @@
 Muziekquiz op basis van je eigen Spotify-playlist, voor een avond samen in één ruimte.
 De server draait op de laptop van de host of op een VPS (zie [Op een VPS zetten](#op-een-vps-zetten)). Een laptop of computer met Chrome is het tv-scherm; spelers (of teams) antwoorden op hun telefoon. Quizzes maak en bewerk je in de browser (de editor) of met `npm run prep`.
 
+Nieuw? Op de startpagina staat **Uitleg** (`/#/uitleg`): met voorbeelden hoe meedoen, hosten, de vraagsoorten en een quiz maken werken. Spelers vinden hem ook via *Eerste keer? Zo werkt het* op het meedoen-scherm.
+
 Alle commando's op een rij: zie [Alle commando's](#alle-commandos) onderaan.
 
 ## Eenmalig instellen
@@ -167,6 +169,11 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
    sudo systemctl daemon-reload && sudo systemctl enable --now muziekquiz
    ```
    `enable` zorgt dat de quiz na een herstart van de VPS vanzelf weer start. Controleer met `systemctl is-enabled muziekquiz` (moet `enabled` zijn).
+
+   De service heeft geheugengrenzen (`MemoryHigh=500M`, `MemoryMax=650M`, `MemorySwapMax=300M`): de quiz, inclusief ffmpeg, quiz maken en Claude, kan de VPS dus nooit laten vastlopen. Wordt het krap, dan stopt alleen de zware taak (die draait met lagere prioriteit en gaat als eerste), niet het spel. Heb je de service al eerder geïnstalleerd, installeer hem dan opnieuw met dezelfde twee regels hierboven en daarna `sudo systemctl restart muziekquiz`. Op een VPS met 1 GB is een swapbestand van 1 GB aan te raden:
+   ```bash
+   sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
 8. **Welke webserver draait er al?**
    ```bash
    sudo ss -ltnp | grep -E ':(80|443) '
@@ -253,6 +260,8 @@ muziekquiz send quizzes/kerstquiz.json                                       # e
 Op de VPS wordt het een nieuwe versie (bestaat de quiz al, dan blijft de oude in de geschiedenis).
 
 Nieuwe code? Push vanaf je laptop en draai op de VPS `git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz`. De spelstatus, Spotify-login, sleutel (`data/`) en quizzes blijven op de VPS staan.
+
+**Hoeveel spelers?** Getest met een stresstest van 30, 100 en 150 spelers tegelijk (aanmelden, typen, antwoorden, wifi die even wegvalt): ook bij 150 spelers ~7% CPU, ~140 MB geheugen en vertraging onder 0,1 sec. Het maximum per kamer is 200. Bij veel antwoorden tegelijk stuurt de server hooguit 4 keer per seconde een nieuwe stand, en telefoons krijgen alleen hun eigen stand.
 
 ## Ontwikkelen
 

@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { Question, Quiz, Song } from '../shared/types.ts';
 import { buildMix, hasFfmpeg } from '../prep/mix.ts';
+import { lowPriority } from '../prep/lowprio.ts';
 import { playlistId } from '../prep/sources.ts';
 import { jobs, runJob } from './jobs.ts';
 import { addQuestions, editQuestion, reviewQuiz, reviewRound } from './claudeEdit.ts';
@@ -114,7 +115,7 @@ function runPrep(msg: { link: string; name?: string; rounds?: string[]; perRound
   if (msg.claude === false) args.push('--no-claude');
   return new Promise((resolve, reject) => {
     // Zelfde node + tsx-loader als de server zelf.
-    const child = spawn(process.execPath, [...process.execArgv, PREP, ...args], { cwd: process.cwd(), env: process.env });
+    const child = spawn(...lowPriority(process.execPath, [...process.execArgv, PREP, ...args]), { cwd: process.cwd(), env: process.env });
     let file = '';
     let buf = '';
     const onData = (d: Buffer) => {
