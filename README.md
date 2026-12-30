@@ -259,8 +259,6 @@ muziekquiz send quizzes/kerstquiz.json                                       # e
 ```
 Op de VPS wordt het een nieuwe versie (bestaat de quiz al, dan blijft de oude in de geschiedenis).
 
-**Publieke testversie met meerdere kamers** (bijvoorbeeld op een subdomein, naast je eigen quiz): zie [deploy/testversie.md](deploy/testversie.md).
-
 Nieuwe code? Push vanaf je laptop en draai op de VPS `git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz`. De spelstatus, Spotify-login, sleutel (`data/`) en quizzes blijven op de VPS staan.
 
 **Hoeveel spelers?** Getest met een stresstest van 30, 100 en 150 spelers tegelijk (aanmelden, typen, antwoorden, wifi die even wegvalt): ook bij 150 spelers ~7% CPU, ~140 MB geheugen en vertraging onder 0,1 sec. Het maximum per kamer is 200. Bij veel antwoorden tegelijk stuurt de server hooguit 4 keer per seconde een nieuwe stand, en telefoons krijgen alleen hun eigen stand.
