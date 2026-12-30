@@ -238,7 +238,7 @@
       </li>
       <li>
         <div class="vis"><div class="form-mock"><span class="qrow">📷 Wie is dit? <small>foto</small></span><span class="qrow">❓ Kennisvraag <small>A B C D</small></span><span class="qrow">🎬 Film, serie of game</span></div></div>
-        <div class="txt"><b>Zelf vragen maken, zonder AI</b><p>Kies onderaan <b>Ronde toevoegen</b> een van deze types en vul de vragen zelf in: <b>Artiest herkennen</b> (upload een jeugdfoto, of dek een bandlid af met een zwart vlak), <b>Videoclip</b> (plak een screenshot), <b>De rode draad</b> (kies 3–6 nummers en typ het verband), <b>Muziekkennis</b> (eigen vraag, open of meerkeuze) en <b>Film, serie of game</b> (kies de tune en typ waar hij bij hoort).</p></div>
+        <div class="txt"><b>Zelf vragen maken, zonder AI</b><p>Vink ze aan bij <b>Nieuwe quiz van playlist</b> (de quiz zet ze klaar), of kies in de editor onderaan <b>Ronde toevoegen</b>. Daarna vul je de vragen zelf in: <b>Artiest herkennen</b> (upload een jeugdfoto, of dek een bandlid af met een zwart vlak), <b>Videoclip</b> (plak een screenshot), <b>De rode draad</b> (kies 3–6 nummers en typ het verband), <b>Muziekkennis</b> (eigen vraag, open of meerkeuze) en <b>Film, serie of game</b> (kies de tune en typ waar hij bij hoort).</p></div>
       </li>
       <li>
         <div class="vis"><div class="form-mock"><span class="qrow">Timer <small>30 sec</small></span><span class="qrow">Medley <small>× 2</small></span><span class="qrow">Rode kaart <small>−3</small></span></div></div>

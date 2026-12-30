@@ -10,9 +10,17 @@
   let claude = $state(true);
   let perRound = $state('');
   // Volgorde: standaardrondes eerst (aangevinkt), daarna de rest.
-  const all = [...DEFAULT_ROUNDS.map(([t]) => t), ...(Object.keys(TYPE_NAMES) as QuestionType[]).filter((t) => !DEFAULT_ROUNDS.some(([d]) => d === t) && !MANUAL_TYPES.includes(t))]; // zelfgemaakte types voeg je daarna toe in de editor
+  const all = [...DEFAULT_ROUNDS.map(([t]) => t), ...(Object.keys(TYPE_NAMES) as QuestionType[]).filter((t) => !DEFAULT_ROUNDS.some(([d]) => d === t) && !MANUAL_TYPES.includes(t)), ...MANUAL_TYPES]; // zelf in te vullen types onderaan
   let rounds = $state(all.map((t) => ({ type: t, on: DEFAULT_ROUNDS.some(([d]) => d === t) })));
   const NEEDS_CLAUDE: QuestionType[] = ['translated', 'parody'];
+  // Zelf in te vullen: de quiz zet ze klaar, jij vult aan in de editor (geen AI nodig).
+  const MANUAL_HINT: Partial<Record<QuestionType, string>> = {
+    artist_photo: '· nummers uit de playlist, jij voegt foto’s toe',
+    video_still: '· nummers uit de playlist, jij voegt screenshots toe',
+    connection: '· lege vragen: jij kiest nummers en verband',
+    trivia: '· lege vragen: jij typt vraag en antwoord',
+    soundtrack: '· lege vragen: jij kiest de tune en film',
+  };
 
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -42,7 +50,7 @@
       <legend>Rondes (in deze volgorde)</legend>
       {#each rounds as r, i (r.type)}
         <div class="round">
-          <label class="check"><input type="checkbox" bind:checked={r.on} disabled={!claude && NEEDS_CLAUDE.includes(r.type)} /> {TYPE_NAMES[r.type]}{!claude && NEEDS_CLAUDE.includes(r.type) ? ' (alleen met Claude)' : ''}</label>
+          <label class="check"><input type="checkbox" bind:checked={r.on} disabled={!claude && NEEDS_CLAUDE.includes(r.type)} /> {TYPE_NAMES[r.type]}{!claude && NEEDS_CLAUDE.includes(r.type) ? ' (alleen met Claude)' : ''}{#if MANUAL_TYPES.includes(r.type)}<small class="muted">{MANUAL_HINT[r.type]}</small>{/if}</label>
           <span>
             <button class="small icon" type="button" disabled={i === 0} onclick={() => move(i, -1)} aria-label="Omhoog"><Icon name="chevron-up" size={16} /></button>
             <button class="small icon" type="button" disabled={i === rounds.length - 1} onclick={() => move(i, 1)} aria-label="Omlaag"><Icon name="chevron-down" size={16} /></button>
@@ -67,6 +75,7 @@
   label input { color: var(--text); }
   .check { display: flex; gap: 0.4rem; align-items: center; color: var(--text); font-size: 0.95rem; }
   .check input { width: auto; }
+  .check small { font-size: 0.8rem; }
   .num { width: 7em; }
   .row { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; }
   fieldset { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.2rem; color: var(--text); }

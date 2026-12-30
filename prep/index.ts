@@ -10,11 +10,14 @@ import { buildMix, hasFfmpeg } from './mix.ts';
 import { DEFAULT_ROUNDS, isRepetitive, MANUAL_TYPES, translateChunk } from '../shared/quiz.ts';
 import { clip, decadeOptions, hasIntro, introQuestion, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, pickVariant, shuffle, simple, song } from './build.ts';
 
-const TITLES: Partial<Record<QuestionType, string>> = { // zelfgemaakte types (MANUAL_TYPES) maak je in de editor
+const TITLES: Record<QuestionType, string> = {
   title_artist: 'Wie en wat?', year_exact: 'Welk jaar?', year_decade: 'Welk decennium?', year_order: 'Oud of nieuw?',
   timeline: 'De tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Lost in translation',
   medley: 'Medley', parody: 'Parodie!', intro: 'Raad de intro',
+  // zelf in te vullen in de editor: alleen klaargezet (nummers uit de playlist of lege vragen)
+  artist_photo: 'Wie is dit?', video_still: 'Welke videoclip?', connection: 'De rode draad', trivia: 'Muziekkennis', soundtrack: 'Film, serie of game',
 };
+const BLANK: QuestionType[] = ['connection', 'trivia', 'soundtrack']; // lege vragen, nummers kies je zelf
 const SONGS_PER_Q: Partial<Record<QuestionType, number>> = { year_order: 3, medley: 4, parody: 0 };
 const NEEDS_LYRICS: QuestionType[] = ['lyrics_finish', 'translated', 'intro'];
 const NEEDS_CLAUDE: QuestionType[] = ['translated', 'parody'];
@@ -34,7 +37,7 @@ const perRound = values['per-round'] ? Number(values['per-round']) : undefined;
 let plan: [QuestionType, number][] = values.rounds
   ? values.rounds.split(',').map((r) => [r.trim() as QuestionType, perRound ?? DEFAULT_ROUNDS.find(([t]) => t === r.trim())?.[1] ?? 5])
   : DEFAULT_ROUNDS.map(([t, n]) => [t, perRound ?? n]);
-for (const [t] of plan) if (!(t in TITLES)) throw new Error(MANUAL_TYPES.includes(t) ? `${t} maak je zelf in de editor (niet van een playlist)` : `Onbekend vraagtype: ${t}`);
+for (const [t] of plan) if (!(t in TITLES)) throw new Error(`Onbekend vraagtype: ${t}`);
 if (!useClaude) plan = plan.filter(([t]) => !NEEDS_CLAUDE.includes(t));
 
 const warnings: string[] = [];
@@ -80,7 +83,7 @@ const pick = picker(pool);
 const hasLyrics = (t: Track) => (t.lyrics?.length ?? 0) >= 8;
 const spare = (type: QuestionType) => (type === 'medley' ? 4 : 0); // reserve voor nummers die Deezer niet heeft
 const alloc = plan.map(([type, n]) => {
-  if (type === 'parody') return [];
+  if (type === 'parody' || BLANK.includes(type)) return [];
   if (type === 'intro') {
     // Liefst nummers met een echte intro; anders aanvullen met nummers waarin meteen gezongen wordt.
     const ts = pick(n, (t) => hasLyrics(t) && hasIntro(t));
@@ -132,10 +135,10 @@ const ffmpeg = hasFfmpeg();
 if (!ffmpeg && plan.some(([t]) => t === 'medley')) warnings.push('ffmpeg niet gevonden: medleys worden live gemixt op de tv. Voor kant-en-klare mixen: sudo apt install ffmpeg');
 
 const rounds: Round[] = [];
-for (const [r, [type]] of plan.entries()) {
+for (const [r, [type, n]] of plan.entries()) {
   const ts = alloc[r];
   let questions: Question[] = [];
-  const round: Round = { type, title: TITLES[type]!, questions };
+  const round: Round = { type, title: TITLES[type], questions };
   switch (type) {
     case 'title_artist':
     case 'year_exact':
@@ -188,11 +191,23 @@ for (const [r, [type]] of plan.entries()) {
         return q ? [q.question] : [];
       });
       break;
+    case 'artist_photo': // antwoord = de artiest, het nummer klinkt bij de onthulling; foto voeg je zelf toe
+      questions = ts.map((t) => ({ type, songs: [clip(t)], answer: t.artists[0] }));
+      break;
+    case 'video_still': // screenshot uit de clip voeg je zelf toe
+      questions = ts.map((t) => simple(type, t));
+      break;
+    case 'connection':
+    case 'trivia':
+    case 'soundtrack':
+      questions = Array.from({ length: n }, () => ({ type, songs: [], answer: '', ...(type === 'trivia' && { ask: '' }) }));
+      break;
   }
+  if (MANUAL_TYPES.includes(type) && questions.length) warnings.push(`Ronde "${TITLES[type]}": vul de vragen zelf aan in de editor (${type === 'artist_photo' || type === 'video_still' ? 'foto per vraag' : BLANK.includes(type) && type !== 'trivia' ? 'nummers en antwoord' : 'vraag en antwoord'})`);
   if (type === 'timeline') round.startCards = shuffle(pool.filter((t) => !ts.includes(t))).slice(0, 10).map((t) => song(t, 0, 0));
   round.questions = questions;
   if (questions.length) rounds.push(round);
-  else warnings.push(`Ronde "${TITLES[type]!}" overgeslagen: geen geschikte nummers/antwoorden`);
+  else warnings.push(`Ronde "${TITLES[type]}" overgeslagen: geen geschikte nummers/antwoorden`);
 }
 rounds.forEach((r, i) => (r.title = `Ronde ${i + 1}: ${r.title}`));
 
