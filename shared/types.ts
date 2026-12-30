@@ -94,7 +94,9 @@ export interface Submission {
   answer?: Answer;
   draft?: Answer; // getypt maar niet ingestuurd: telt als antwoord als de vraag sluit zonder ingestuurd antwoord
   auto?: boolean; // antwoord kwam uit het concept (automatisch ingestuurd)
-  parts?: Part[]; // gevuld bij sluiten van de vraag
+  parts?: Part[]; // gevuld bij insturen (en bij sluiten voor wie niets instuurde)
+  checked?: boolean; // host heeft punten aangepast: blijft staan bij sluiten
+  changed?: boolean; // ander antwoord ingestuurd nadat de host het had nagekeken
 }
 
 export interface Player {

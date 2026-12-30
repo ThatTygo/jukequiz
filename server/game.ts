@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import * as quizzes from './quizzes.ts';
-import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, PlayerTimeline, Question, Quiz, Song, TimerSettings, View } from '../shared/types.ts';
+import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, PlayerTimeline, Question, Quiz, Song, Submission, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
 import { newId, stableJson, withIds } from '../shared/quiz.ts';
 import { DEFAULT_STYLE, isStyle, validCustom } from '../shared/styles.ts';
@@ -86,9 +86,24 @@ export function join(code: string, name: string, id?: string): { id?: string; er
   return { id: p.id };
 }
 
+/** Insturen: meteen automatisch nakijken, zodat de host al tijdens de vraag kan nakijken. */
 export function submit(playerId: string, answer: Answer) {
   if (state.phase !== 'open' || !state.players.some((p) => p.id === playerId)) return;
-  (state.answers[key()] ??= {})[playerId] = { answer };
+  const subs = (state.answers[key()] ??= {});
+  const old = subs[playerId];
+  if (old?.answer !== undefined && JSON.stringify(old.answer) === JSON.stringify(answer)) return; // niets veranderd: nakijken blijft staan
+  // Al door de host nagekeken en nu een ander antwoord: opnieuw nakijken.
+  const sub: Submission = { answer, ...(old?.checked && { changed: true }) };
+  subs[playerId] = sub;
+  autoGrade(sub, playerId);
+}
+
+/** Automatisch nakijken (met puntenfactor uit de instellingen). */
+function autoGrade(sub: Submission, playerId: string) {
+  const q = question();
+  if (!q) return;
+  const factor = settings().points[q.type] ?? 1;
+  sub.parts = grade(q, sub.answer, timelineOf(playerId)).map((x) => ({ ...x, max: x.max * factor, points: x.points * factor }));
 }
 
 /** Getypt maar nog niet ingestuurd: alleen bewaren zolang er niets is ingestuurd (wijzigen kan alleen met de knop). */
@@ -219,15 +234,13 @@ export function addTime(ms: number) {
 }
 
 function closeQuestion() {
-  const q = question();
-  if (!q) return;
+  if (!question()) return;
   const subs = (state.answers[key()] ??= {});
-  const factor = settings().points[q.type] ?? 1;
   for (const p of state.players) {
     const s = (subs[p.id] ??= { answer: undefined });
     if (!s.answer && s.draft) (s.answer = s.draft), (s.auto = true);
     delete s.draft;
-    s.parts = grade(q, s.answer, timelineOf(p.id)).map((x) => ({ ...x, max: x.max * factor, points: x.points * factor }));
+    if (!s.checked) autoGrade(s, p.id); // wat de host al nakeek blijft staan
   }
 }
 
@@ -284,12 +297,13 @@ function stepBack() {
       else state.phase = 'lobby';
       return;
     case 'open':
+      // Vraag weer "nog niet gesteld": nakijken van die vraag vervalt.
+      for (const sub of Object.values(state.answers[key()] ?? {})) delete sub.parts, delete sub.checked, delete sub.changed;
       if (state.q > 0) Object.assign(state, { q: state.q - 1, phase: 'reveal' });
       else state.phase = 'intro';
       return;
     case 'closed':
-      for (const sub of Object.values(state.answers[key()] ?? {})) delete sub.parts;
-      state.phase = 'open';
+      state.phase = 'open'; // punten blijven, maar tellen pas weer mee na sluiten
       return;
     case 'reveal':
       state.phase = 'closed';
@@ -316,6 +330,9 @@ export function override(qKey: string, playerId: string, partIdx: number, points
   if (!p) return;
   p.points = Math.max(0, Math.min(p.max, points));
   p.verdict = p.points === p.max ? 'ok' : p.points ? 'partial' : 'wrong';
+  const sub = state.answers[qKey][playerId];
+  sub.checked = true;
+  delete sub.changed;
 }
 
 export function adjust(playerId: string, delta: number) {
@@ -486,7 +503,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
   const subs = state.answers[qKey] ?? {};
   const reveal = state.phase === 'reveal' || role === 'host';
   const showQuestion = ['open', 'closed', 'reveal'].includes(state.phase);
-  const hideCurrent = role !== 'host' && state.phase === 'closed';
+  const hideCurrent = role !== 'host' && currentHidden();
   const results = Object.fromEntries(Object.entries(subs).flatMap(([id, s]) => (s.parts ? [[id, s.parts]] : [])));
   const v: View = {
     code: state.code,
@@ -533,8 +550,9 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
   return v;
 }
 
-/** Vóór de onthulling tellen de punten van de net gesloten vraag nog niet mee (tv/telefoon). */
-const scoresNow = () => new Map(state.players.map((p) => [p.id, score(p.id, state.phase === 'closed')]));
+/** Vóór de onthulling tellen de punten van de huidige vraag nog niet mee (tv/telefoon). */
+const currentHidden = () => state.phase === 'open' || state.phase === 'closed';
+const scoresNow = () => new Map(state.players.map((p) => [p.id, score(p.id, currentHidden())]));
 
 function meFor(p: GameState['players'][number], scores: Map<string, number>): NonNullable<View['me']> {
   const sub = state.answers[key()]?.[p.id];

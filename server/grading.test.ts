@@ -94,7 +94,7 @@ test('back is the reverse of next', async () => {
     game.back();
     assert.equal(at(), trail[i]);
   }
-  assert.equal(game.score('p'), 0); // terug door 'closed' wist de punten
+  assert.equal(game.score('p'), 0); // terug vóór een open vraag wist de punten
 });
 
 test('finish returns to lobby with scores cleared', async () => {

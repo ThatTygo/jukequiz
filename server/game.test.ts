@@ -263,3 +263,34 @@ test('phones get only their own rank (ties share a place), not the player list; 
   assert.match(game.join(game.state.code, 'Nog een').error ?? '', /Vol/);
   game.state.players = [];
 });
+
+test('host can grade while the question is open; a different answer afterwards needs grading again', () => {
+  start(quiz([q('a', 1970)]));
+  game.state.players.push({ id: 'p2', name: 'Q', connected: true, adjust: 0 });
+  game.next(); // intro
+  game.next(); // open
+  game.submit('p', { year: 1975 });
+  game.submit('p2', { year: 1970 });
+  const subs = game.state.answers['a'];
+  assert.ok(subs.p.parts?.length, 'meteen automatisch nagekeken');
+  assert.equal(game.viewFor('host').players.find((p) => p.id === 'p2')?.score, 3); // host ziet het al
+  assert.equal(game.viewFor('tv').players.find((p) => p.id === 'p2')?.score, 0); // tv en telefoons nog niet
+  assert.equal(game.playerViews().find(([id]) => id === 'p2')![1].me!.score, 0);
+
+  game.override('a', 'p', 0, 3); // host keurt 1975 goed
+  game.submit('p', { year: 1975 }); // zelfde antwoord opnieuw: blijft nagekeken
+  assert.equal(subs.p.parts![0].points, 3);
+  assert.equal(subs.p.changed, undefined);
+
+  game.submit('p', { year: 1990 }); // ander antwoord: opnieuw nakijken
+  assert.equal(subs.p.changed, true);
+  assert.equal(subs.p.parts![0].points, 0);
+  game.override('a', 'p', 0, 1);
+  assert.equal(subs.p.changed, undefined);
+
+  game.next(); // sluiten: wat de host nakeek blijft staan
+  assert.equal(game.score('p'), 1);
+  game.back(); // terug naar open: punten blijven, tellen voor tv pas na sluiten
+  assert.equal(game.score('p'), 1);
+  assert.equal(game.viewFor('tv').players.find((p) => p.id === 'p')?.score, 0);
+});

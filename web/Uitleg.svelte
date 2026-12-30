@@ -8,6 +8,7 @@
   import Input from './questions/Input.svelte';
   import Puzzle from './questions/Puzzle.svelte';
   import Cards from './Cards.svelte';
+  import { grade } from '../server/scoring.ts';
 
   /** Uitleg met voorbeelden: voor spelers, hosts en quizmakers. Gebruikt waar het kan de echte onderdelen van de quiz. */
   const PARTS = [
@@ -23,10 +24,14 @@
   const deel = new URLSearchParams(location.hash.split('?')[1] ?? '').get('deel');
   $effect(() => void (deel && setTimeout(() => go(deel, 'instant'), 50)));
 
-  // Probeer-het-zelf op de "telefoon"
-  const demoQ: Question = { type: 'title_artist', songs: [{ title: '?', artists: [], year: 0, startMs: 0, durationMs: 0 }] };
+  // Probeer-het-zelf op de "telefoon": meedoen → antwoorden → uitslag, nagekeken zoals in het echte spel.
+  const demoQ: Question = { type: 'title_artist', songs: [{ title: 'Dancing Queen', artists: ['ABBA'], year: 1976, startMs: 0, durationMs: 0 }] };
+  let demoStep = $state<'join' | 'vraag' | 'uitslag'>('join');
+  let demoName = $state('');
   let demoSent = $state<Answer>();
-  let demoKey = $state(0);
+  const demoParts = $derived(demoStep === 'uitslag' ? grade(demoQ, demoSent) : []);
+  const demoPoints = $derived(demoParts.reduce((n, p) => n + p.points, 0));
+  const demoReset = () => ((demoStep = 'join'), (demoSent = undefined));
 
   const s = (title: string) => ({ title, artists: ['?'], year: 0, startMs: 0, durationMs: 0 });
   const SAMPLES: Partial<Record<QuestionType, Question>> = {
@@ -99,21 +104,38 @@
       </li>
       <li>
         <div class="vis">
-          <div class="phone tall">
-            <span class="pbar">Muziekquiz</span>
+          <div class="phone tall demo">
+            <span class="pbar">Muziekquiz {#if demoStep === 'uitslag'}<span class="pts">{demoPoints} pt</span>{:else}<span class="pts">probeer!</span>{/if}</span>
             <div class="pbody">
-              <small class="lbl">Vraag 1 van 5</small>
-              <b class="ask">Wat is de titel en wie is de artiest?</b>
-              {#key demoKey}<Input q={demoQ} sent={demoSent} onsubmit={(a) => (demoSent = a)} ondraft={() => {}} />{/key}
+              {#if demoStep === 'join'}
+                <form onsubmit={(e) => (e.preventDefault(), demoName.trim() && (demoStep = 'vraag'))}>
+                  <small class="lbl">Kamercode</small>
+                  <span class="input">ABCD</span>
+                  <small class="lbl">Naam</small>
+                  <input placeholder="Jouw naam" bind:value={demoName} maxlength="24" autocomplete="off" />
+                  <button disabled={!demoName.trim()}>Meedoen</button>
+                </form>
+              {:else if demoStep === 'vraag'}
+                <small class="lbl">Vraag 1 van 5 · {demoName}</small>
+                <b class="ask">Wat is de titel en wie is de artiest?</b>
+                <small class="muted hear"><Icon name="ear" size={14} /><span>Stel je voor: je hoort <i>Dancing Queen</i> van ABBA. Probeer ook eens een tikfout.</span></small>
+                <Input q={demoQ} sent={demoSent} onsubmit={(a) => (demoSent = a)} />
+                {#if demoSent}<button class="ghost" type="button" onclick={() => (demoStep = 'uitslag')}>Host onthult <Icon name="arrow-right" size={14} /></button>{/if}
+              {:else}
+                <b class={demoPoints ? 'plus' : 'no'}>{demoPoints ? `+${demoPoints} punt${demoPoints > 1 ? 'en' : ''}` : 'Geen punten'}</b>
+                <small class="muted">Dancing Queen – ABBA</small>
+                <ul class="parts">{#each demoParts as p (p.label)}<li><span>{p.label}</span><b class={p.points ? 'ok' : 'no'}>{p.points ? '✓' : '✗'} {p.points}</b></li>{/each}</ul>
+                <small class="lbl">Je staat op plek</small><b class="rank">#1</b>
+              {/if}
             </div>
           </div>
-          <button class="small ghost reset" type="button" onclick={() => ((demoSent = undefined), demoKey++)}><Icon name="refresh" size={14} /> Opnieuw proberen</button>
+          {#if demoStep !== 'join'}<button class="small ghost reset" type="button" onclick={demoReset}><Icon name="refresh" size={14} /> Opnieuw proberen</button>{/if}
         </div>
         <div class="txt">
           <b>3. Luister en antwoord</b>
           <p>Typ je antwoord en tik op <b>Insturen</b>. Tot de host de vraag sluit kun je het nog wijzigen met <b>Wijzig antwoord</b>.</p>
           <p><b>Vergeten in te sturen?</b> Wat je hebt ingevuld telt automatisch mee als de vraag sluit. Weet je het niet, tik dan op <b>Pas</b>.</p>
-          <p class="try"><Icon name="arrow-right" size={16} /> Probeer het hier op de nep-telefoon.</p>
+          <p class="try"><Icon name="arrow-right" size={16} /><span>Probeer het op de telefoon: doe mee, stuur een antwoord in en zie hoe het wordt nagekeken.</span></p>
         </div>
       </li>
       <li>
@@ -160,7 +182,7 @@
       <span class="adj">+1 −1</span>
       <span class="yc"></span>
     </div>
-    <p>Na <b>Sluit vraag</b> kijkt de quiz automatisch na. Jij hebt het laatste woord: tik op ✓ of ✗ om een onderdeel goed of fout te rekenen. Met <b>+1/−1</b> geef je extra punten, met het gele kaartje een waarschuwing.</p>
+    <p>Elk ingestuurd antwoord wordt meteen automatisch nagekeken, dus je kunt al nakijken terwijl de vraag nog open staat. Stuurt iemand daarna een ander antwoord in, dan zie je <b>gewijzigd: opnieuw nakijken</b>. Jij hebt het laatste woord: tik op ✓ of ✗ om een onderdeel goed of fout te rekenen. Met <b>+1/−1</b> geef je extra punten, met het gele kaartje een waarschuwing.</p>
 
     <h3>Handig om te weten</h3>
     <div class="grid2">
@@ -278,7 +300,7 @@
   .pts { background: rgba(255, 255, 255, 0.2); padding: 0 0.4em; border-radius: 99px; }
   .pbody { display: grid; gap: 0.35rem; padding: 0.6rem; font-size: 0.85rem; }
   .pbody :global(form) { gap: 0.45rem; }
-  .pbody :global(input) { padding: 0.45em 0.6em; font-size: 0.85rem; }
+  .pbody :global(input) { padding: 0.4em 0.6em; font-size: 16px; } /* kleiner dan 16px: iPhone zoomt in bij tikken */
   .pbody :global(button) { font-size: 0.85rem; padding: 0.45em 0.7em; }
   .pbody :global(p) { font-size: 0.75rem; }
   .lbl { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
@@ -305,6 +327,9 @@
   .txt > b { font-size: 1.1rem; }
   .try { color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 0.3rem; font-size: 0.9rem; }
   .reset { font-size: 0.8rem; }
+  .demo { box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 24px rgba(0, 0, 0, 0.15); }
+  .demo form { display: grid; gap: 0.35rem; }
+  .hear { display: flex; gap: 0.3rem; align-items: flex-start; font-size: 0.75rem; }
   .plain { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.45rem; }
 
   /* spelverloop */

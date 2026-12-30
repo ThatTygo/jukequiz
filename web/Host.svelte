@@ -317,7 +317,7 @@
                 <span class={['dot', { on: p.connected }]} title={p.connected ? 'Verbonden' : 'Niet verbonden'}></span>
                 {#if v.timelines?.[p.id]}<button class="namebtn" type="button" onclick={() => (timelineOf = p.id)} title="Tijdlijn van {p.name} bekijken">{p.name} <small>({v.timelines[p.id].cards.length} kaarten)</small></button>{:else}{p.name}{/if}<Cards count={p.cards} />
               </td>
-              <td>{q ? answerText(sub?.answer, q) : ''}{#if sub?.auto} <small class="muted" title="Getypt maar niet ingestuurd; automatisch meegenomen toen de vraag sloot">(automatisch)</small>{/if}</td>
+              <td>{q ? answerText(sub?.answer, q) : ''}{#if sub?.auto} <small class="muted" title="Getypt maar niet ingestuurd; automatisch meegenomen toen de vraag sloot">(automatisch)</small>{/if}{#if sub?.changed} <span class="badge warn" title="Ander antwoord ingestuurd nadat je het had nagekeken">gewijzigd: opnieuw nakijken</span>{/if}</td>
               <td class="parts">
                 {#each sub?.parts ?? [] as part, i (i)}
                   <span class="part {part.verdict}" title={part.label}>

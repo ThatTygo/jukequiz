@@ -7,6 +7,12 @@ export const STYLES = [
   { id: 'nacht', name: 'Nacht', swatch: ['#141a33', '#7c5cff', '#eef0f6'] },
   { id: 'strak', name: 'Strak', swatch: ['#f4f4f2', '#111111', '#2456e8'] },
   { id: 'disco', name: 'Disco', swatch: ['#7c3aed', '#db2777', '#f6f1fb'] },
+  { id: 'jaren70', name: 'Jaren 70', swatch: ['#5c3a21', '#cc5500', '#e1ad01'] },
+  { id: 'jaren80', name: 'Jaren 80', swatch: ['#2a1650', '#ff3e96', '#00d8e0'] },
+  { id: 'jaren90', name: 'Jaren 90', swatch: ['#f7f3ea', '#ff2d78', '#00a0e8'] },
+  { id: 'oudnieuw', name: 'Oud & Nieuw', swatch: ['#121212', '#d4af37', '#f6f3ea'] },
+  { id: 'songfestival', name: 'Songfestival', swatch: ['#1a1464', '#e6007e', '#2bd9fe'] },
+  { id: 'contrast', name: 'Hoog contrast', swatch: ['#000000', '#ffffff', '#0036c8'] },
 ] as const;
 
 export type StyleId = (typeof STYLES)[number]['id'] | 'custom';

@@ -130,7 +130,7 @@ De spelstatus staat in `data/game.json`. Na een crash of herstart gaat het spel 
 
 Met *Instellingen* zet je per vraagtype de punten op × 2 tot × 5 of op 0.
 
-Nakijken is vergevingsgezind: tikfouten, hoofdletters, "The", leestekens en "(Remastered)" tellen niet mee.
+Nakijken is vergevingsgezind: tikfouten, hoofdletters, "The", leestekens en "(Remastered)" tellen niet mee. Een antwoord wordt meteen bij insturen nagekeken, dus de host kan al nakijken terwijl de vraag open staat (de punten tellen pas na sluiten mee op tv en telefoons). Stuurt een speler daarna een ander antwoord in, dan meldt het host-paneel *gewijzigd: opnieuw nakijken*.
 
 ## Op een VPS zetten
 

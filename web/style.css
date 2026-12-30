@@ -208,3 +208,132 @@ html[data-style='disco'] {
   --radius-card: 14px;
   --page-bg: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #db2777 100%) fixed;
 }
+
+/* Jaren 70: aardetinten (bruin, gebrande oranje, mosterd), ronde letters en dikke banen. */
+html[data-style='jaren70'] {
+  --page: #5c3a21;
+  --page-dark: #4a2e1a;
+  --brand: #5c3a21;
+  --ink: #3b2a1e;
+  --app: #f3e9dc;
+  --accent: #b84d00;
+  --accent-soft: #f8e3d3;
+  --line: #e6d9c6;
+  --line-soft: #efe5d6;
+  --hover: #f8f1e7;
+  --muted: #7a6656;
+  --radius: 12px;
+  --radius-card: 20px;
+  --font: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Varela Round', system-ui, sans-serif;
+  --page-bg: linear-gradient(180deg, transparent 0 62%, #e1ad01 62% 68%, #cc5500 68% 74%, #a0522d 74% 80%, transparent 80%) fixed,
+    linear-gradient(180deg, #6f4e37, #3b2a1e) fixed;
+}
+
+/* Jaren 80: synthwave-zonsondergang met neon-raster (paars, roze, cyaan). */
+html[data-style='jaren80'] {
+  --page: #2a1650;
+  --page-dark: #1b1035;
+  --brand: #1b1035;
+  --ink: #1b1035;
+  --app: #f3f0fa;
+  --accent: #d6246e;
+  --accent-soft: #fde4f0;
+  --line: #e2dcf0;
+  --line-soft: #ece8f6;
+  --hover: #f7f5fc;
+  /* raster op de onderste 30% (positie 100% = onderaan), zon half achter de horizon op 70% */
+  --page-bg: repeating-linear-gradient(90deg, rgba(0, 216, 224, 0.25) 0 2px, transparent 2px 90px) 0 100% / 100% 30% no-repeat fixed,
+    repeating-linear-gradient(180deg, rgba(0, 216, 224, 0.25) 0 2px, transparent 2px 36px) 0 100% / 100% 30% no-repeat fixed,
+    linear-gradient(180deg, transparent 70%, #1b1035 70%, #120a26 100%) fixed,
+    radial-gradient(circle 260px at 50% 70%, #ffd166 0, #ff8a3d 45%, #ff3e96 99%, transparent 100%) fixed,
+    linear-gradient(180deg, #1b1035 0%, #461e52 50%, #7a2563 70%) fixed;
+}
+
+/* Jaren 90: Memphis-stijl, lichte achtergrond met vrolijke vormpjes (roze, blauw, geel, groenblauw). */
+html[data-style='jaren90'] {
+  --page: #f7f3ea;
+  --page-dark: #efe9dc;
+  --brand: #1d1d3b;
+  --ink: #1d1d3b;
+  --app: #fbf9f4;
+  --accent: #e0185f;
+  --accent-soft: #ffe3ee;
+  --line: #e8e2d6;
+  --hover: #f6f2ea;
+  --radius: 0px;
+  --radius-card: 0px;
+  --on-page: #1d1d3b;
+  --page-card-border: #1d1d3b;
+  --shadow: 5px 5px 0 #1d1d3b;
+  --page-bg: radial-gradient(circle, #ff2d78 0 7px, transparent 8px) 0 0 / 160px 160px,
+    radial-gradient(circle, #00a0e8 0 5px, transparent 6px) 80px 60px / 170px 150px,
+    linear-gradient(135deg, #ffd700 0 16px, transparent 16px) 40px 100px / 150px 140px,
+    radial-gradient(circle, transparent 9px, #00bb77 10px 13px, transparent 14px) 120px 20px / 210px 190px,
+    #f7f3ea;
+}
+
+/* Oud & Nieuw: zwart en goud met confetti, voor de laatste quiz van het jaar. */
+html[data-style='oudnieuw'] {
+  --page: #121212;
+  --page-dark: #1c1912;
+  --brand: #111111;
+  --ink: #111111;
+  --app: #f6f3ea;
+  --accent: #8c6a12;
+  --accent-soft: #f4ecd6;
+  --line: #e5dfcf;
+  --line-soft: #eee9dc;
+  --hover: #f9f6ee;
+  --font: 'Barlow', system-ui, sans-serif;
+  --page-bg: radial-gradient(circle, rgba(212, 175, 55, 0.8) 0 2px, transparent 3px) 0 0 / 70px 70px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 1.5px, transparent 2.5px) 35px 20px / 90px 90px,
+    radial-gradient(circle, rgba(212, 175, 55, 0.45) 0 3px, transparent 4px) 15px 50px / 130px 110px,
+    radial-gradient(ellipse at 50% 0%, #3a3018 0%, transparent 65%),
+    linear-gradient(180deg, #1a1813, #0b0b0b) fixed;
+}
+
+/* Songfestival: diep blauw naar magenta met glitters. */
+html[data-style='songfestival'] {
+  --page: #1a1464;
+  --page-dark: #120e4a;
+  --brand: #1a1464;
+  --ink: #120e4a;
+  --app: #f1f1fb;
+  --accent: #c8006e;
+  --accent-soft: #fde2f1;
+  --line: #dedff0;
+  --line-soft: #eaeaf7;
+  --hover: #f6f6fd;
+  --radius: 10px;
+  --radius-card: 16px;
+  --page-bg: radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 1px, transparent 2px) 0 0 / 40px 40px,
+    radial-gradient(circle, rgba(43, 217, 254, 0.6) 0 1.5px, transparent 2.5px) 20px 25px / 75px 75px,
+    radial-gradient(ellipse at 80% 100%, rgba(230, 0, 126, 0.65) 0%, transparent 55%),
+    radial-gradient(ellipse at 10% 0%, rgba(43, 217, 254, 0.35) 0%, transparent 50%),
+    linear-gradient(160deg, #1a1464, #120e4a) fixed;
+}
+
+/* Hoog contrast: zwart, wit en blauw. Goed leesbaar op een tv in een lichte kamer en voor slechtzienden. */
+html[data-style='contrast'] {
+  --page: #000000;
+  --page-dark: #000000;
+  --brand: #000000;
+  --ink: #000000;
+  --app: #ffffff;
+  --bg: #ffffff;
+  --card: #ffffff;
+  --text: #000000;
+  --muted: #333333;
+  --accent: #0036c8;
+  --accent-soft: #dfe6ff;
+  --line: #767676;
+  --line-soft: #a9a9a9;
+  --hover: #f0f0f0;
+  --green: #006b2e;
+  --red: #b00020;
+  --on-page: #ffffff;
+  --page-card-border: #ffffff;
+  --page-bg: #000000;
+  --shadow: none;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
