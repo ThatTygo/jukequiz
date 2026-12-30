@@ -71,7 +71,7 @@ met `get(code)` (laadt de kamer van schijf als die niet in het geheugen staat), 
 
 **Client (`web/`):**
 
-- `web/key.ts`: sleutels per kamer: `localStorage['muziekquiz-host:<CODE>']`. De oude sleutels blijven werken voor de standaardkamer (§6).
+- `web/key.ts`: sleutels per kamer: `localStorage['jukequiz-host:<CODE>']`. De oude sleutels blijven werken voor de standaardkamer (§6).
 - `web/socket.svelte.ts`: `connect()` stuurt `room` mee in `auth`, en ook als query (`io({ query: { room } })`) voor de verdeling over processen (§3).
 - `web/Home.svelte`: knop *Nieuwe kamer* → `POST /api/rooms` → naar `#/host?room=…&key=…`.
 - `web/Tv.svelte`: standaard koppelen met een code (de bestaande `extern`-route). Daar is geen link met sleutel voor nodig.
@@ -153,7 +153,7 @@ quiz.example.nl {
 - Alle verkeer van een kamer (socket.io incl. polling, `/api/*?room=`, `/media`) komt zo bij hetzelfde proces. Sticky sessions zijn daarmee vanzelf geregeld, en de `@socket.io/redis-adapter` is pas nodig voor iets dat over kamers heen gaat (bijvoorbeeld een wereldwijde ranglijst). Dat is er niet.
 - Opslag als bestand per kamer werkt met meerdere processen op één machine (elke kamer heeft één schrijver). Met meerdere machines moet de opslag gedeeld zijn (SQLite volstaat dan niet → Postgres), of de proxy stuurt naar een machine in plaats van een proces.
 - Valt een proces uit (herstart), dan laadt het zijn kamers weer van schijf. De clients maken vanzelf opnieuw verbinding.
-- **Wanneer:** zodra de meting op één proces in de buurt van de grens komt. Waarschijnlijk meteen bij de lancering: neem een VPS met 4 vCPU en 8 GB (±€20–40 per maand) en draai 3–4 processen (`muziekquiz@.service` als systemd-template met `PORT=300%i`).
+- **Wanneer:** zodra de meting op één proces in de buurt van de grens komt. Waarschijnlijk meteen bij de lancering: neem een VPS met 4 vCPU en 8 GB (±€20–40 per maand) en draai 3–4 processen (`jukequiz@.service` als systemd-template met `PORT=300%i`).
 - Een nieuwe kamer wordt aangemaakt door het proces dat `POST /api/rooms` krijgt. Dat request heeft nog geen `room`, dus komt het op een willekeurig proces terecht, en daarna stuurt de hash de kamer naar een ander proces. Oplossing: de client kiest zelf een code (`POST /api/rooms?room=<willekeurig>`), en de server weigert als die al bestaat. Of: de server laadt een kamer altijd van schijf als hij hem niet kent (zie `rooms.get`).
 
 ## 4. Spotify, en wat in plaats daarvan
@@ -223,7 +223,7 @@ Elke fase is een eigen commit of PR; `npm test` blijft groen en jouw huidige fee
 **Fase 1: kamers in de code, gedrag gelijk (±1 dag)**
 
 - `server/game.ts` → `createGame()`; tests aanpassen.
-- `server/rooms.ts` met één **standaardkamer**: die laadt `data/game.json` en gebruikt `data/host-key.txt`. Een handshake zonder `room` = de standaardkamer. Bestaande links (`#/host?key=…`, `#/tv?key=…`), `muziekquiz links` en de README blijven kloppen.
+- `server/rooms.ts` met één **standaardkamer**: die laadt `data/game.json` en gebruikt `data/host-key.txt`. Een handshake zonder `room` = de standaardkamer. Bestaande links (`#/host?key=…`, `#/tv?key=…`), `jukequiz links` en de README blijven kloppen.
 - `server/index.ts`: alles per kamer (§1), maar `POST /api/rooms` bestaat nog niet.
 - `server/spotify.ts`: token per kamer; de standaardkamer gebruikt het bestaande `data/spotify-token.json`. Plus de OAuth-`state` (lost ook de verifier-race op).
 

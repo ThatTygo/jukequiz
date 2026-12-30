@@ -1,6 +1,6 @@
-# 🎵 Muziekquiz
+# 🎵 JukeQuiz
 
-Muziekquiz op basis van je eigen Spotify-playlist, voor een avond samen in één ruimte.
+JukeQuiz: een muziekquiz op basis van je eigen Spotify-playlist, voor een avond samen in één ruimte.
 De server draait op de laptop van de host of op een VPS (zie [Op een VPS zetten](#op-een-vps-zetten)). Een laptop of computer met Chrome is het tv-scherm; spelers (of teams) antwoorden op hun telefoon. Quizzes maak en bewerk je in de browser (de editor) of met `npm run prep`.
 
 Nieuw? Op de startpagina staat **Uitleg** (`/#/uitleg`): met voorbeelden hoe meedoen, hosten, de vraagsoorten en een quiz maken werken. Spelers vinden hem ook via *Eerste keer? Zo werkt het* op het meedoen-scherm.
@@ -74,7 +74,7 @@ De terminal toont de links. Het adres zelf (`http://<laptop-ip>:3000`, of je dom
 | Host-paneel | Laptop of telefoon | Geheime link uit de terminal (`…/#/host?key=…`), of *Hosten* op de startpagina |
 | Spelers | Telefoon, zelfde wifi | `http://<laptop-ip>:3000`, kies *Spelen* en typ de kamercode |
 
-**Host-sleutel:** *Hosten*, *Nieuwe quiz*, *Bewerken* en het tv-scherm hebben de geheime sleutel nodig (anders kan elke speler quizzes aanpassen). Op de startpagina vul je hem op elk apparaat één keer in (de sleutel zelf of de hele host-link plakken); daarna onthoudt dat apparaat hem. Opnieuw opvragen: `muziekquiz links` (of `muziekquiz links --vps`).
+**Host-sleutel:** *Hosten*, *Nieuwe quiz*, *Bewerken* en het tv-scherm hebben de geheime sleutel nodig (anders kan elke speler quizzes aanpassen). Op de startpagina vul je hem op elk apparaat één keer in (de sleutel zelf of de hele host-link plakken); daarna onthoudt dat apparaat hem. Opnieuw opvragen: `jukequiz links` (of `jukequiz links --vps`).
 
 Kunnen telefoons de pagina niet openen? Dan blokkeert de firewall poort 3000. Op Ubuntu zet je hem zo open voor je thuisnetwerk:
 ```bash
@@ -134,7 +134,7 @@ Nakijken is vergevingsgezind: tikfouten, hoofdletters, "The", leestekens en "(Re
 
 ## Op een VPS zetten
 
-Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen kan allemaal in de browser. Spelers kunnen dan ook van buiten je wifi meedoen. De muziek klinkt alleen op het tv-scherm. De stappen gaan uit van de map `~/muziekquiz` en `quiz.mijndomein.nl` als adres.
+Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen kan allemaal in de browser. Spelers kunnen dan ook van buiten je wifi meedoen. De muziek klinkt alleen op het tv-scherm. De stappen gaan uit van de map `~/jukequiz` en `quiz.mijndomein.nl` als adres.
 
 1. **DNS:** maak bij je domein een record `quiz` dat naar je VPS wijst: een `CNAME` naar `@` als je hoofddomein al naar de VPS wijst, anders een `A`-record met het IP van de VPS. Controleer met `dig +short quiz.mijndomein.nl`.
 2. **Spotify:** voeg in je app op developer.spotify.com een tweede redirect URI toe: `https://quiz.mijndomein.nl/auth/callback`. Laat de 127.0.0.1-URI staan voor thuis.
@@ -148,10 +148,10 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
    ```
    Plak die regel in de repo bij **Settings → Deploy keys → Add deploy key** (zonder schrijfrechten). Daarna (bij de vraag over github.com: `yes`):
    ```bash
-   git clone git@github.com:ThatTygo/muziekquiz.git ~/muziekquiz && cd ~/muziekquiz && npm ci && npx vite build && npx tsx server/quizzes-cli.ts init
+   git clone git@github.com:ThatTygo/jukequiz.git ~/jukequiz && cd ~/jukequiz && npm ci && npx vite build && npx tsx server/quizzes-cli.ts init
    ```
    Het laatste commando start het versiebeheer van `quizzes/` (zie [Quiz-editor](#quiz-editor)).
-5. **`.env`** (`nano ~/muziekquiz/.env`):
+5. **`.env`** (`nano ~/jukequiz/.env`):
    ```
    SPOTIFY_CLIENT_ID=<zelfde als thuis>
    PORT=3000
@@ -165,12 +165,12 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
    Start daarna `claude`, typ `/login` en log in met je Pro-account (open de link die verschijnt; plak de code terug). Sluit af met `/exit`.
 7. **Service installeren** (vult map, gebruiker en home-map zelf in):
    ```bash
-   cd ~/muziekquiz && sed -e "s#/opt/muziekquiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/muziekquiz.service | sudo tee /etc/systemd/system/muziekquiz.service
-   sudo systemctl daemon-reload && sudo systemctl enable --now muziekquiz
+   cd ~/jukequiz && sed -e "s#/opt/jukequiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/jukequiz.service | sudo tee /etc/systemd/system/jukequiz.service
+   sudo systemctl daemon-reload && sudo systemctl enable --now jukequiz
    ```
-   `enable` zorgt dat de quiz na een herstart van de VPS vanzelf weer start. Controleer met `systemctl is-enabled muziekquiz` (moet `enabled` zijn).
+   `enable` zorgt dat de quiz na een herstart van de VPS vanzelf weer start. Controleer met `systemctl is-enabled jukequiz` (moet `enabled` zijn).
 
-   De service heeft geheugengrenzen (`MemoryHigh=500M`, `MemoryMax=650M`, `MemorySwapMax=300M`): de quiz, inclusief ffmpeg, quiz maken en Claude, kan de VPS dus nooit laten vastlopen. Wordt het krap, dan stopt alleen de zware taak (die draait met lagere prioriteit en gaat als eerste), niet het spel. Heb je de service al eerder geïnstalleerd, installeer hem dan opnieuw met dezelfde twee regels hierboven en daarna `sudo systemctl restart muziekquiz`. Op een VPS met 1 GB is een swapbestand van 1 GB aan te raden:
+   De service heeft geheugengrenzen (`MemoryHigh=500M`, `MemoryMax=650M`, `MemorySwapMax=300M`): de quiz, inclusief ffmpeg, quiz maken en Claude, kan de VPS dus nooit laten vastlopen. Wordt het krap, dan stopt alleen de zware taak (die draait met lagere prioriteit en gaat als eerste), niet het spel. Heb je de service al eerder geïnstalleerd, installeer hem dan opnieuw met dezelfde twee regels hierboven en daarna `sudo systemctl restart jukequiz`. Op een VPS met 1 GB is een swapbestand van 1 GB aan te raden:
    ```bash
    sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
    ```
@@ -178,9 +178,9 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
    ```bash
    sudo ss -ltnp | grep -E ':(80|443) '
    ```
-   - **nginx:** kopieer `deploy/nginx.conf` naar `/etc/nginx/sites-available/muziekquiz` en vul je domein in. Daarna:
+   - **nginx:** kopieer `deploy/nginx.conf` naar `/etc/nginx/sites-available/jukequiz` en vul je domein in. Daarna:
      ```bash
-     sudo ln -s /etc/nginx/sites-available/muziekquiz /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
+     sudo ln -s /etc/nginx/sites-available/jukequiz /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
      sudo certbot --nginx -d quiz.mijndomein.nl
      ```
    - **Caddy:** zet het blok uit `deploy/Caddyfile` in `/etc/caddy/Caddyfile` en draai `sudo systemctl reload caddy`.
@@ -194,9 +194,9 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
      Staat `ufw` aan (`sudo ufw status`), sta dan verkeer van containers naar de quiz toe: `sudo ufw allow from 172.16.0.0/12 to 172.17.0.1 port 3000 proto tcp`.
 9. **Links ophalen:**
    ```bash
-   cd ~/muziekquiz && bin/muziekquiz links
+   cd ~/jukequiz && bin/jukequiz links
    ```
-   (Of `sudo journalctl -u muziekquiz -n 20 --no-pager`.) Je ziet de tv-link, de host-link en de Spotify-login, allemaal met `?key=…`. Open de login één keer en log in bij Spotify. Test met `curl -sI https://quiz.mijndomein.nl | head -1` (moet `200` geven).
+   (Of `sudo journalctl -u jukequiz -n 20 --no-pager`.) Je ziet de tv-link, de host-link en de Spotify-login, allemaal met `?key=…`. Open de login één keer en log in bij Spotify. Test met `curl -sI https://quiz.mijndomein.nl | head -1` (moet `200` geven).
 10. **Spelen:** open de tv-link in Chrome op de laptop aan de tv (of `https://quiz.mijndomein.nl` → *Tv-scherm*). Spelers gaan naar `https://quiz.mijndomein.nl` en kiezen *Spelen*.
 
    **Extern tv-scherm** (geen lange link intypen): zet in het host-paneel *Tv-scherm* op **Extern**. Open op het scherm `https://quiz.mijndomein.nl/#/tv`; dat toont een koppelcode van 6 cijfers. Typ die in het host-paneel en klik **Koppel**. Het scherm onthoudt de koppeling. Met **Intern** werkt alleen de tv-link met sleutel (zoals hiervoor). Spotify speelt alleen in een browser die het ondersteunt (Chrome, Edge, Firefox op een computer); de browser van een smart-tv kan dat meestal niet.
@@ -216,7 +216,7 @@ Quizzes staan in `quizzes/`, een eigen git-repo (los van de code) met een versie
 
 ### Back-up van de quizzes naar GitHub (aanrader)
 
-- Maak op GitHub een lege **privé** repo, bv. `muziekquiz-quizzes` (zonder README).
+- Maak op GitHub een lege **privé** repo, bv. `jukequiz-quizzes` (zonder README).
 - Maak op de VPS een aparte sleutel en toon hem:
   ```bash
   ssh-keygen -t ed25519 -N "" -f ~/.ssh/quizzes_backup -C quizzes-backup && cat ~/.ssh/quizzes_backup.pub
@@ -232,10 +232,52 @@ Quizzes staan in `quizzes/`, een eigen git-repo (los van de code) met een versie
   ```
 - Koppel en push één keer met de hand (vervang de repo-naam als die anders is):
   ```bash
-  cd ~/muziekquiz/quizzes && git remote add origin git@github-quizzes:ThatTygo/muziekquiz-quizzes.git && git push -u origin main
+  cd ~/jukequiz/quizzes && git remote add origin git@github-quizzes:ThatTygo/jukequiz-quizzes.git && git push -u origin main
   ```
 
 Daarna pusht de quiz na elke opslag zelf. Onder de quizlijst in de editor staat *Back-up naar GitHub staat aan*; lukt een push niet, dan *Back-up loopt achter* met de foutmelding.
+
+### Van Muziekquiz naar JukeQuiz (eenmalig, bestaande installatie)
+
+De service, de map en het commando heten nu `jukequiz` in plaats van `muziekquiz`. Spelstand, host-sleutel, Spotify-login en quizzes gaan gewoon mee. Browsers zetten hun opgeslagen sleutels, stijlen en speler-ID's de eerste keer vanzelf om.
+
+1. **GitHub (optioneel):** hernoem de repo naar `jukequiz` via *Settings → General*. Oude links blijven doorverwijzen. Zet daarna op de laptop en de VPS het nieuwe adres:
+
+   ```bash
+   git remote set-url origin git@github.com:ThatTygo/jukequiz.git
+   ```
+
+2. **VPS, nieuwe code:** de quiz blijft gewoon draaien.
+
+   ```bash
+   cd ~/muziekquiz && git pull && npm ci && npx vite build
+   ```
+
+3. **VPS, oude service stoppen en de map hernoemen.** Vanaf hier is de quiz ±1 minuut offline:
+
+   ```bash
+   sudo systemctl disable --now muziekquiz && mv ~/muziekquiz ~/jukequiz
+   ```
+
+4. **VPS, nieuwe service installeren:**
+
+   ```bash
+   cd ~/jukequiz && sed -e "s#/opt/jukequiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/jukequiz.service | sudo tee /etc/systemd/system/jukequiz.service
+   ```
+
+   ```bash
+   sudo rm /etc/systemd/system/muziekquiz.service && sudo systemctl daemon-reload && sudo systemctl enable --now jukequiz
+   ```
+
+   Controleer met `systemctl is-active jukequiz` (moet `active` zijn). De poort blijft hetzelfde, dus aan Caddy of nginx hoeft niets te veranderen.
+
+5. **Laptop:** koppel het commando opnieuw, vanuit de projectmap:
+
+   ```bash
+   rm -f ~/.local/bin/muziekquiz && ln -s "$PWD/bin/jukequiz" ~/.local/bin/
+   ```
+
+   Hernoem je de projectmap op de laptop, doe dat dan vóór deze stap. Heet de map op de VPS nog `muziekquiz`, zet dan `VPS_DIR=muziekquiz` in je laptop-`.env`.
 
 ### Al eerder geïnstalleerd (vóór de editor)? Eenmalig bijwerken
 
@@ -243,7 +285,7 @@ In oudere versies zaten de quizzes in de code-repo. Een gewone `git pull` haalt 
 
 1. **Code bijwerken en de quizzes bewaren:**
    ```bash
-   cd ~/muziekquiz && cp -a quizzes ~/quizzes-backup && git pull && mkdir -p quizzes && cp -a ~/quizzes-backup/. quizzes/ && npm ci && npx vite build
+   cd ~/jukequiz && cp -a quizzes ~/quizzes-backup && git pull && mkdir -p quizzes && cp -a ~/quizzes-backup/. quizzes/ && npm ci && npx vite build
    ```
 2. **Versies van de quizzes starten:** `npx tsx server/quizzes-cli.ts init`
 3. **ffmpeg en Claude Code:** `sudo apt install -y ffmpeg`, daarna stap 6 hierboven.
@@ -252,14 +294,14 @@ In oudere versies zaten de quizzes in de code-repo. Een gewone `git pull` haalt 
 
 ### Vanaf je laptop een quiz sturen
 
-Zet in je laptop-`.env` `VPS=<ssh-naam of gebruiker@server>` (en `VPS_DIR=` als de map niet `~/muziekquiz` is) en koppel het commando één keer: `ln -s "$PWD/bin/muziekquiz" ~/.local/bin/`. Daarna:
+Zet in je laptop-`.env` `VPS=<ssh-naam of gebruiker@server>` (en `VPS_DIR=` als de map niet `~/jukequiz` is) en koppel het commando één keer: `ln -s "$PWD/bin/jukequiz" ~/.local/bin/`. Daarna:
 ```bash
-muziekquiz upload "https://open.spotify.com/playlist/…" --name "Kerstquiz"   # hier maken en naar de VPS sturen
-muziekquiz send quizzes/kerstquiz.json                                       # een bestaand bestand sturen
+jukequiz upload "https://open.spotify.com/playlist/…" --name "Kerstquiz"   # hier maken en naar de VPS sturen
+jukequiz send quizzes/kerstquiz.json                                       # een bestaand bestand sturen
 ```
 Op de VPS wordt het een nieuwe versie (bestaat de quiz al, dan blijft de oude in de geschiedenis).
 
-Nieuwe code? Push vanaf je laptop en draai op de VPS `git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz`. De spelstatus, Spotify-login, sleutel (`data/`) en quizzes blijven op de VPS staan.
+Nieuwe code? Push vanaf je laptop en draai op de VPS `git pull && npm ci && npx vite build && sudo systemctl restart jukequiz`. De spelstatus, Spotify-login, sleutel (`data/`) en quizzes blijven op de VPS staan.
 
 **Hoeveel spelers?** Getest met een stresstest van 30, 100 en 150 spelers tegelijk (aanmelden, typen, antwoorden, wifi die even wegvalt): ook bij 150 spelers ~7% CPU, ~140 MB geheugen en vertraging onder 0,1 sec. Het maximum per kamer is 200. Bij veel antwoorden tegelijk stuurt de server hooguit 4 keer per seconde een nieuwe stand, en telefoons krijgen alleen hun eigen stand.
 
@@ -329,29 +371,29 @@ npm run check   # typecheck
 | &nbsp;&nbsp;`--no-claude` | Zonder Claude: vertaal- en parodie-rondes vallen af |
 | `npm run remix -- <naam>` | Medley-mixen van een bestaande quiz opnieuw maken (bv. na het installeren van ffmpeg); zonder naam: lijst van quizzes |
 | `npm run remix -- <naam> --parody` | Parodie-ronde van een bestaande quiz opnieuw laten maken door Claude |
-| `muziekquiz upload <playlist-link> --name "Naam"` | Quiz hier maken (zelfde opties als `prep`) en naar de VPS sturen, mixen erbij; daar een nieuwe versie |
-| `muziekquiz send quizzes/<naam>.json` | Een quiz-bestand (en zijn mixen) naar de VPS sturen; daar een nieuwe versie |
-| `muziekquiz links` | De tv-, host-, speler- en loginlinks van de quiz op deze computer opnieuw tonen |
-| `muziekquiz links --vps` | Dezelfde links van de quiz op de VPS (via ssh) |
+| `jukequiz upload <playlist-link> --name "Naam"` | Quiz hier maken (zelfde opties als `prep`) en naar de VPS sturen, mixen erbij; daar een nieuwe versie |
+| `jukequiz send quizzes/<naam>.json` | Een quiz-bestand (en zijn mixen) naar de VPS sturen; daar een nieuwe versie |
+| `jukequiz links` | De tv-, host-, speler- en loginlinks van de quiz op deze computer opnieuw tonen |
+| `jukequiz links --vps` | Dezelfde links van de quiz op de VPS (via ssh) |
 | `npm run dev` | Ontwikkelen: bouwt de frontend en herstart de server bij elke wijziging |
 | `npm test` | Tests voor nakijken, punten, prep, editor-opslag en live bijwerken |
 | `npm run check` | Typecheck van de code |
 
-`muziekquiz upload/send/links --vps` gebruiken `VPS=` (en eventueel `VPS_DIR=`) uit je `.env`. Koppel het commando één keer met `ln -s "$PWD/bin/muziekquiz" ~/.local/bin/`.
+`jukequiz upload/send/links --vps` gebruiken `VPS=` (en eventueel `VPS_DIR=`) uit je `.env`. Koppel het commando één keer met `ln -s "$PWD/bin/jukequiz" ~/.local/bin/`.
 
 ### Op de VPS
 
 | Commando | Wat het doet |
 |---|---|
-| `cd ~/muziekquiz && git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz` | Nieuwe code binnenhalen, bouwen en de quiz herstarten (eerst eenmalig bijwerken als je van vóór de editor komt) |
-| `sudo systemctl status muziekquiz` | Draait de quiz? |
-| `sudo systemctl restart muziekquiz` | Quiz herstarten (bv. na het aanpassen van `.env`) |
-| `bin/muziekquiz links` | De tv-, host-, speler- en loginlinks tonen (in `~/muziekquiz`) |
+| `cd ~/jukequiz && git pull && npm ci && npx vite build && sudo systemctl restart jukequiz` | Nieuwe code binnenhalen, bouwen en de quiz herstarten (eerst eenmalig bijwerken als je van vóór de editor komt) |
+| `sudo systemctl status jukequiz` | Draait de quiz? |
+| `sudo systemctl restart jukequiz` | Quiz herstarten (bv. na het aanpassen van `.env`) |
+| `bin/jukequiz links` | De tv-, host-, speler- en loginlinks tonen (in `~/jukequiz`) |
 | `npx tsx server/quizzes-cli.ts init` | Eenmalig: versiebeheer van `quizzes/` starten (met alle bestaande quizzes) |
 | `npx tsx server/quizzes-cli.ts adopt <naam>.json` | Een met de hand in `quizzes/` gezet bestand vastleggen als nieuwe versie |
 | `git -C quizzes log --oneline` | Versiegeschiedenis van de quizzes bekijken |
-| `sudo journalctl -u muziekquiz -n 20 --no-pager` | Laatste logregels |
-| `sudo journalctl -u muziekquiz -f` | Logs live volgen (stoppen met Ctrl+C) |
+| `sudo journalctl -u jukequiz -n 20 --no-pager` | Laatste logregels |
+| `sudo journalctl -u jukequiz -f` | Logs live volgen (stoppen met Ctrl+C) |
 
 Nieuwe quizzes hebben geen herstart nodig: ververs het host-paneel of de editor.
 

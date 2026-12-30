@@ -83,8 +83,8 @@
   let manual = $state<Record<number, boolean>>({});
   const isOpen = (r: number) => manual[r] ?? r === v.round;
   let selected = $state<string>();
-  let hideSpoilers = $state(localStorage.getItem('muziekquiz-spoilers') === 'hide');
-  $effect(() => localStorage.setItem('muziekquiz-spoilers', hideSpoilers ? 'hide' : 'show'));
+  let hideSpoilers = $state(localStorage.getItem('jukequiz-spoilers') === 'hide');
+  $effect(() => localStorage.setItem('jukequiz-spoilers', hideSpoilers ? 'hide' : 'show'));
   const hidden = (st: Status) => hideSpoilers && st === 'next';
 
   function play(q: Question, what: 'question' | 'reveal') {

@@ -89,7 +89,7 @@ export async function musicBrainzYear(isrc: string): Promise<number | undefined>
   lastMb = Date.now();
   try {
     const get = () => fetch(`https://musicbrainz.org/ws/2/recording?query=isrc:${isrc}&fmt=json`, {
-      headers: { 'User-Agent': 'muziekquiz/0.1 (prive muziekquiz)' },
+      headers: { 'User-Agent': 'jukequiz/0.1 (prive jukequiz)' },
     });
     let r = await get();
     if (r.status === 503) await sleep(2000), (r = await get()); // "server busy": één keer opnieuw

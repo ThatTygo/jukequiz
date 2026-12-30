@@ -266,7 +266,7 @@
     try {
       if (!s.youtubeId && !playerStarted) {
         if (!sdkReady) throw new Error('Spotify is nog aan het laden, probeer het zo nog eens');
-        const start = spotify.startPlayer('Muziekquiz editor');
+        const start = spotify.startPlayer('JukeQuiz editor');
         playerStarted = true;
         await start.catch((e) => ((playerStarted = false), Promise.reject(e)));
       }

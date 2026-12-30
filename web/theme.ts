@@ -1,8 +1,8 @@
 // Stijl van de hele site: komt van de server (host kiest), en wordt onthouden tegen een flits bij het laden.
 import { customVars, type CustomStyle } from '../shared/styles.ts';
 
-const KEY = 'muziekquiz-style';
-const KEY_CUSTOM = 'muziekquiz-style-custom';
+const KEY = 'jukequiz-style';
+const KEY_CUSTOM = 'jukequiz-style-custom';
 const VAR_NAMES = Object.keys(
   customVars({ page: '#000000', page2: '#000000', background: 'solid', accent: '#000000', brand: '#000000', ink: '#000000', app: '#000000', font: 'barlow', radius: 0, onPage: 'auto' }),
 );

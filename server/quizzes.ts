@@ -6,7 +6,7 @@ import type { Quiz } from '../shared/types.ts';
 import { withIds } from '../shared/quiz.ts';
 
 const DIR = process.env.QUIZ_DIR ?? 'quizzes';
-const AUTHOR = ['-c', 'user.name=Muziekquiz', '-c', 'user.email=muziekquiz@localhost'];
+const AUTHOR = ['-c', 'user.name=JukeQuiz', '-c', 'user.email=jukequiz@localhost'];
 
 const git = (...args: string[]) => execFileSync('git', ['-C', DIR, ...AUTHOR, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 

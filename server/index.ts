@@ -376,7 +376,7 @@ http.on('error', (e: NodeJS.ErrnoException) => {
 // Op een server alleen bereikbaar via de proxy; thuis ook via de wifi.
 // HOST: bv. 172.17.0.1 als de proxy in Docker draait (zie README)
 http.listen(PORT, process.env.HOST ?? (PUBLIC_URL ? '127.0.0.1' : '0.0.0.0'), () => {
-  console.log(`\n🎵 Muziekquiz draait${MULTI ? ' (meerdere kamers)' : ''}\n`);
+  console.log(`\n🎵 JukeQuiz draait${MULTI ? ' (meerdere kamers)' : ''}\n`);
   console.log(`  Tv-scherm:                  ${localUrl}/#/tv?key=${HOST_KEY}`);
   console.log(`  Host-paneel:                ${localUrl}/#/host?key=${HOST_KEY}`);
   if (!PUBLIC_URL) console.log(`  Host-paneel op telefoon:    ${lanUrl}/#/host?key=${HOST_KEY}`);

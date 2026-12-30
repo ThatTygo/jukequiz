@@ -46,7 +46,7 @@ export function loadSdk(): Promise<void> {
 }
 
 /** Moet synchroon vanuit een klik starten (browser-autoplay), na loadSdk(). */
-export function startPlayer(name = 'Muziekquiz'): Promise<void> {
+export function startPlayer(name = 'JukeQuiz'): Promise<void> {
   player = new window.Spotify.Player({ name, getOAuthToken: (cb: (t: string) => void) => token().then(cb, () => {}), volume: VOLUME });
   player.activateElement();
   return new Promise((resolve, reject) => {

@@ -17,10 +17,10 @@
   // Via de QR-code op de tv: kamercode staat in de link (…/#/play?code=ABCD)
   const linkCode = new URLSearchParams(location.hash.split('?')[1] ?? '').get('code')?.toUpperCase().slice(0, 6);
   // Kamercode ook mee: met meerdere kamers weet de server zo bij welke kamer deze telefoon hoort.
-  const { socket, store } = connect(() => ({ role: 'player', id: localStorage.getItem('mq-id') ?? '', code: linkCode || localStorage.getItem('mq-code') || '' }));
-  let code = $state(linkCode || localStorage.getItem('mq-code') || '');
-  let name = $state(localStorage.getItem('mq-name') ?? '');
-  let id = $state(localStorage.getItem('mq-id') ?? '');
+  const { socket, store } = connect(() => ({ role: 'player', id: localStorage.getItem('jq-id') ?? '', code: linkCode || localStorage.getItem('jq-code') || '' }));
+  let code = $state(linkCode || localStorage.getItem('jq-code') || '');
+  let name = $state(localStorage.getItem('jq-name') ?? '');
+  let id = $state(localStorage.getItem('jq-id') ?? '');
   let joined = $state(false);
   let error = $state('');
 
@@ -30,15 +30,15 @@
       if (r.error) {
         error = r.error;
         joined = false;
-        if (id) (id = ''), localStorage.removeItem('mq-id'); // oude sessie bestaat niet meer
+        if (id) (id = ''), localStorage.removeItem('jq-id'); // oude sessie bestaat niet meer
         return;
       }
       error = '';
       joined = true;
       id = r.id!;
-      localStorage.setItem('mq-id', id);
-      localStorage.setItem('mq-code', code.toUpperCase());
-      localStorage.setItem('mq-name', name);
+      localStorage.setItem('jq-id', id);
+      localStorage.setItem('jq-code', code.toUpperCase());
+      localStorage.setItem('jq-name', name);
     });
   }
 
@@ -49,7 +49,7 @@
   socket.on('kicked', () => {
     joined = false;
     id = '';
-    localStorage.removeItem('mq-id');
+    localStorage.removeItem('jq-id');
   });
 
   const v = $derived(store.view);

@@ -7,7 +7,7 @@
 </script>
 
 <header class="topbar">
-  <a class="brand" href="#/" aria-label="Muziekquiz (startpagina)"><Icon name="music" size={20} /><span class="bname">Muziekquiz</span></a>
+  <a class="brand" href="#/" aria-label="JukeQuiz (startpagina)"><Icon name="music" size={20} /><span class="bname">JukeQuiz</span></a>
   {#if hostKey}
     <nav>
       <a class={{ active: active === 'host' }} href="#/host{k}">Hosten</a>

@@ -73,7 +73,7 @@ export async function buildMix(songs: Song[], outPath: string, ffmpeg: boolean, 
   }
   const mix: Mix = { deezerIds, starts: mixStarts(songs.length), ...MIX };
   if (!ffmpeg) return mix;
-  const dir = mkdtempSync(join(tmpdir(), 'muziekquiz-'));
+  const dir = mkdtempSync(join(tmpdir(), 'jukequiz-'));
   try {
     const files: string[] = [];
     for (const [i, id] of deezerIds.entries()) {

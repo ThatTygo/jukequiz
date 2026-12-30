@@ -2,7 +2,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
-const dir = mkdtempSync(`${tmpdir()}/muziekquiz-test-`);
+const dir = mkdtempSync(`${tmpdir()}/jukequiz-test-`);
 process.env.GAME_FILE = `${dir}/game.json`;
 process.env.SETTINGS_FILE = `${dir}/settings.json`;
 process.env.QUIZ_DIR ??= `${dir}/quizzes`;

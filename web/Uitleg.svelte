@@ -56,7 +56,7 @@
 <main>
   <header class="hero">
     <span class="eyebrow">Uitleg</span>
-    <h1>Zo werkt de Muziekquiz</h1>
+    <h1>Zo werkt JukeQuiz</h1>
     <p class="muted">In een paar minuten klaar om mee te spelen, te hosten of zelf een quiz te maken.</p>
   </header>
 
@@ -98,14 +98,14 @@
       </li>
       <li>
         <div class="vis">
-          <div class="phone"><span class="pbar">Muziekquiz</span><div class="pbody"><small class="lbl">Kamercode</small><span class="input">ABCD</span><small class="lbl">Naam</small><span class="input">Anna</span><span class="pbtn">Meedoen</span></div></div>
+          <div class="phone"><span class="pbar">JukeQuiz</span><div class="pbody"><small class="lbl">Kamercode</small><span class="input">ABCD</span><small class="lbl">Naam</small><span class="input">Anna</span><span class="pbtn">Meedoen</span></div></div>
         </div>
         <div class="txt"><b>2. Vul je naam in</b><p>Tik op <b>Meedoen</b>. Je ziet je naam meteen op de tv verschijnen.</p></div>
       </li>
       <li>
         <div class="vis">
           <div class="phone tall demo">
-            <span class="pbar">Muziekquiz {#if demoStep === 'uitslag'}<span class="pts">{demoPoints} pt</span>{:else}<span class="pts">probeer!</span>{/if}</span>
+            <span class="pbar">JukeQuiz {#if demoStep === 'uitslag'}<span class="pts">{demoPoints} pt</span>{:else}<span class="pts">probeer!</span>{/if}</span>
             <div class="pbody">
               {#if demoStep === 'join'}
                 <form onsubmit={(e) => (e.preventDefault(), demoName.trim() && (demoStep = 'vraag'))}>
@@ -140,7 +140,7 @@
       </li>
       <li>
         <div class="vis">
-          <div class="phone"><span class="pbar">Muziekquiz <span class="pts">7 pt</span></span><div class="pbody"><b class="plus">+1 punt</b><ul class="parts"><li><span>Titel</span><b class="ok">✓ 1</b></li><li><span>Artiest</span><b class="no">✗ 0</b></li></ul><small class="lbl">Je staat op plek</small><b class="rank">#3</b></div></div>
+          <div class="phone"><span class="pbar">JukeQuiz <span class="pts">7 pt</span></span><div class="pbody"><b class="plus">+1 punt</b><ul class="parts"><li><span>Titel</span><b class="ok">✓ 1</b></li><li><span>Artiest</span><b class="no">✗ 0</b></li></ul><small class="lbl">Je staat op plek</small><b class="rank">#3</b></div></div>
         </div>
         <div class="txt"><b>4. Punten bij het onthullen</b><p>Na het onthullen zie je per onderdeel of het goed was, je punten en je plek. Kleine tikfouten, hoofdletters en "The" tellen niet mee.</p></div>
       </li>

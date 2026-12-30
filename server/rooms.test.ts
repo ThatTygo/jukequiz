@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, utimesSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { allow, clientIp, over } from './limits.ts';
 
 // Eigen lege map (rooms.ts schrijft data/host-key.txt in de huidige map); elk testbestand draait in een eigen proces.
-process.chdir(mkdtempSync(`${tmpdir()}/muziekquiz-kamers-`));
+process.chdir(mkdtempSync(`${tmpdir()}/jukequiz-kamers-`));
 Object.assign(process.env, { MULTI_ROOM: '1', MAX_ROOMS: '2', ROOMS_DIR: 'data/rooms' });
 delete process.env.GAME_FILE;
 const rooms = await import('./rooms.ts');
@@ -27,8 +27,10 @@ test('guest rooms: key leads to the room, wrong key does not, code finds it for 
 test('full server refuses new rooms; empty rooms leave memory and come back from disk; old rooms are deleted', () => {
   const { room, key } = rooms.create(); // 2e (MAX_ROOMS=2)
   assert.throws(() => rooms.create(), /te druk/);
+  rooms.saveSoon(room); // eerste stap: meteen op schijf
   room.game.join(room.game.state.code, 'Anna');
-  rooms.saveSoon(room);
+  rooms.saveSoon(room); // zelfde stap: gebundeld, nog niet op schijf
+  assert.equal(JSON.parse(readFileSync(`data/rooms/${room.id}.json`, 'utf8')).players.length, 0);
   rooms.sweep(Date.now() + 11 * 60_000); // 11 min niemand verbonden
   assert.equal([...rooms.loadedRooms()].length, 0);
   const back = rooms.byKey(key)!;

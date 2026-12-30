@@ -106,14 +106,14 @@
 <div class="fit" {@attach fit}>
   {#if pairCode && !store.fatal}
     <div class="center">
-      <h1>🎵 Muziekquiz</h1>
+      <h1>🎵 JukeQuiz</h1>
       <p class="join">Koppelcode</p>
       <p class="pair">{pairCode}</p>
       <p class="join">Typ deze code in het host-paneel bij <b>Tv-scherm</b>.</p>
     </div>
   {:else if !ready}
     <div class="center">
-      <h1>🎵 Muziekquiz</h1>
+      <h1>🎵 JukeQuiz</h1>
       {#if store.fatal}<p class="card wrong">{store.fatal}.</p>{/if}
       {#if location.hostname !== '127.0.0.1' && !hostKey}
         <p class="card wrong">Open dit tv-scherm op <b>http://127.0.0.1:{location.port}/#/tv</b> (nodig voor Spotify).</p>
@@ -130,7 +130,7 @@
 
     {#if v.phase === 'lobby'}
       <div class="center">
-        <h1 class="pop">{v.quizTitle || 'Muziekquiz'}</h1>
+        <h1 class="pop">{v.quizTitle || 'JukeQuiz'}</h1>
         <div class="joinrow">
           {#if v.showQr && v.lanUrl}
             <div class="qrbox">

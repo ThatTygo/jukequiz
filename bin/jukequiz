@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# muziekquiz upload <playlist-link> --name "Naam" [prep-opties]   quiz hier maken en naar de VPS sturen
-# muziekquiz send quizzes/<naam>.json                              een quiz-bestand naar de VPS sturen (nieuwe versie daar)
-# muziekquiz links [--vps]                                         tv-, host-, speler- en loginlinks (van deze computer of de VPS)
-# De VPS staat in .env: VPS=gebruiker@server (en VPS_DIR als de map niet ~/muziekquiz is).
+# jukequiz upload <playlist-link> --name "Naam" [prep-opties]   quiz hier maken en naar de VPS sturen
+# jukequiz send quizzes/<naam>.json                              een quiz-bestand naar de VPS sturen (nieuwe versie daar)
+# jukequiz links [--vps]                                         tv-, host-, speler- en loginlinks (van deze computer of de VPS)
+# De VPS staat in .env: VPS=gebruiker@server (en VPS_DIR als de map niet ~/jukequiz is).
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 
 env_var() { grep -oP "^$1=\K.*" .env 2>/dev/null || true; }
 VPS=$(env_var VPS)
-VPS_DIR=$(env_var VPS_DIR); VPS_DIR=${VPS_DIR:-muziekquiz}
+VPS_DIR=$(env_var VPS_DIR); VPS_DIR=${VPS_DIR:-jukequiz}
 
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
   links)  if [ "${1:-}" = --vps ]; then
             [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; }
-            exec ssh "$VPS" "cd $VPS_DIR && bin/muziekquiz links"
+            exec ssh "$VPS" "cd $VPS_DIR && bin/jukequiz links"
           fi
           [ -f data/host-key.txt ] || { echo "Nog geen sleutel: start de quiz eerst één keer."; exit 1; }
           key=$(cat data/host-key.txt)
@@ -30,7 +30,7 @@ case "$cmd" in
           echo "Spelers:            ${url:-$lan}"
           echo "Spotify-login:      $local/auth/login?key=$key"
           exit 0 ;;
-  upload) [ $# -gt 0 ] || { echo 'Gebruik: muziekquiz upload <playlist-link> --name "Naam"'; exit 1; }
+  upload) [ $# -gt 0 ] || { echo 'Gebruik: jukequiz upload <playlist-link> --name "Naam"'; exit 1; }
           [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; }
           out=$(mktemp)
           npx tsx --env-file-if-exists=.env prep/index.ts "$@" | tee "$out"
@@ -38,7 +38,7 @@ case "$cmd" in
           rm -f "$out"
           [ -n "$file" ] || { echo "Geen quiz gemaakt, niets verstuurd."; exit 1; } ;;
   send)   file=${1:-}
-          [ -f "$file" ] || { echo 'Gebruik: muziekquiz send quizzes/<naam>.json'; exit 1; }
+          [ -f "$file" ] || { echo 'Gebruik: jukequiz send quizzes/<naam>.json'; exit 1; }
           [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; } ;;
   *)      sed -n '2,4s/^# //p' "$0"; exit 1 ;;
 esac

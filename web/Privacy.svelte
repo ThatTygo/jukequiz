@@ -10,7 +10,7 @@
 
 <main class="card">
   <h1>Privacy</h1>
-  <p>Deze muziekquiz werkt zonder account. Dit is wat er van je wordt bewaard, en hoe lang.</p>
+  <p>JukeQuiz werkt zonder account. Dit is wat er van je wordt bewaard, en hoe lang.</p>
 
   <h2>Spelers</h2>
   <ul>

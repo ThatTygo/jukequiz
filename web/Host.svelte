@@ -41,7 +41,7 @@
     { id: 'overzicht', name: 'Overzicht', desc: 'Alle rondes en vragen, scores, tijdsschatting', col: 'right' },
   ];
   type Slot = { id: WidgetId; on: boolean; col: Col };
-  const LAYOUT_KEY = 'muziekquiz-host-layout';
+  const LAYOUT_KEY = 'jukequiz-host-layout';
   const defaultLayout = (): Slot[] => WIDGETS.map((w) => ({ id: w.id, on: true, col: w.col }));
   /** Opgeslagen indeling, aangevuld met blokken die later zijn bijgekomen; Bediening altijd aan. */
   function loadLayout(): Slot[] {

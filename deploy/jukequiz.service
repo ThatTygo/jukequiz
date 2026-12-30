@@ -1,7 +1,7 @@
 # systemd-service. Installeren vanuit de projectmap (vult map, gebruiker en home-map zelf in):
-#   sed -e "s#/opt/muziekquiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/muziekquiz.service | sudo tee /etc/systemd/system/muziekquiz.service
+#   sed -e "s#/opt/jukequiz#$PWD#" -e "s#JOUW-GEBRUIKER#$USER#" -e "s#JOUW-HOME#$HOME#" deploy/jukequiz.service | sudo tee /etc/systemd/system/jukequiz.service
 [Unit]
-Description=Muziekquiz
+Description=JukeQuiz
 After=network-online.target docker.service
 Wants=network-online.target
 # Blijven proberen (bv. als docker0/172.17.0.1 bij het opstarten nog niet klaar is)
@@ -9,7 +9,7 @@ StartLimitIntervalSec=0
 
 [Service]
 User=JOUW-GEBRUIKER
-WorkingDirectory=/opt/muziekquiz
+WorkingDirectory=/opt/jukequiz
 # node --import tsx: één proces (npx tsx start er drie: ~160 MB meer)
 ExecStart=/usr/bin/node --import tsx --env-file=.env server/index.ts
 Restart=always

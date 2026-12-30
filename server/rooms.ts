@@ -26,6 +26,7 @@ export interface Room {
   lastPos: PlayerPos | null; // afspeelbalk: laatst gemelde positie van de tv
   sockets: number; // verbonden schermen en telefoons
   lastActive: number;
+  step?: string; // fase + vraag bij de laatste opslag: een nieuwe stap van de host wordt meteen bewaard
   timers: { autoClose?: ReturnType<typeof setTimeout>; soon?: ReturnType<typeof setTimeout>; save?: ReturnType<typeof setTimeout> };
 }
 
@@ -88,17 +89,26 @@ export function byCode(code: unknown): Room | undefined {
   return c && c === main.game.state.code ? main : load(c);
 }
 
-/** Spelstand bewaren: eigen kamer hooguit 1× per seconde, gastkamers 1× per 5 s (veel kamers = veel schrijfwerk). */
+function saveNow(r: Room) {
+  clearTimeout(r.timers.save);
+  r.timers.save = undefined;
+  try {
+    r.game.save();
+  } catch (e) {
+    console.error(`Spelstand ${r.id} opslaan mislukt:`, e); // bv. schijf vol: spel loopt door, volgende keer opnieuw
+  }
+}
+
+/**
+ * Spelstand bewaren. Een nieuwe stap van de host (fase of vraag) meteen; antwoorden en aanmelden gebundeld:
+ * eigen kamer hooguit 1× per seconde, gastkamers 1× per 5 s (veel kamers = veel schrijfwerk).
+ */
 export function saveSoon(r: Room) {
   r.lastActive = Date.now();
-  r.timers.save ??= setTimeout(() => {
-    r.timers.save = undefined;
-    try {
-      r.game.save();
-    } catch (e) {
-      console.error(`Spelstand ${r.id} opslaan mislukt:`, e); // bv. schijf vol: spel loopt door, volgende keer opnieuw
-    }
-  }, r.guest ? 5000 : 1000);
+  const { phase, round, q } = r.game.state;
+  const step = `${phase}:${round}.${q}`;
+  if (step !== r.step) return (r.step = step), saveNow(r);
+  r.timers.save ??= setTimeout(() => saveNow(r), r.guest ? 5000 : 1000);
 }
 
 /** Wachtende opslag meteen doen en timers stoppen (afsluiten of uit het geheugen halen). */

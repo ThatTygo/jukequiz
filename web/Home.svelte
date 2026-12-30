@@ -46,7 +46,7 @@
 
 <main>
   <header class="head">
-    <h1 class="pop"><Icon name="music" size={44} /> Muziekquiz</h1>
+    <h1 class="pop"><Icon name="music" size={44} /> JukeQuiz</h1>
     <p class="muted">Kies wat je op dit apparaat doet</p>
   </header>
 
@@ -100,7 +100,7 @@
         <span class="eyebrow">Host-sleutel</span>
         <input bind:value={input} placeholder="Sleutel of hele host-link" autocomplete="off" required />
       </label>
-      <small class="muted">Eén keer per apparaat: daarna onthoudt dit apparaat hem voor hosten, bewerken en het tv-scherm. De sleutel staat in de host-link (<code>…?key=…</code>), bijvoorbeeld via <code>muziekquiz links --vps</code>.</small>
+      <small class="muted">Eén keer per apparaat: daarna onthoudt dit apparaat hem voor hosten, bewerken en het tv-scherm. De sleutel staat in de host-link (<code>…?key=…</code>), bijvoorbeeld via <code>jukequiz links --vps</code>.</small>
       <div class="row">
         <button>Verder</button>
         <button class="ghost" type="button" onclick={() => (asking = undefined)}>Annuleren</button>

@@ -52,11 +52,11 @@
   <div class="previews" aria-hidden="true">
     <div class="tv" style="background:{preview['--page-bg'].replace(' fixed', '')};color:{preview['--on-page']};font-family:{preview['--font']}">
       <small>Tv-scherm</small>
-      <b>Muziekquiz</b>
+      <b>JukeQuiz</b>
       <span class="code" style="color:{c.accent};border-radius:{c.radius}px">ABCD</span>
     </div>
     <div class="phone" style="background:{c.app};font-family:{preview['--font']}">
-      <div class="bar" style="background:{c.brand}">Muziekquiz</div>
+      <div class="bar" style="background:{c.brand}">JukeQuiz</div>
       <div class="pcard" style="border-radius:{Math.round(c.radius * 1.6)}px">
         <small style="color:{c.ink}">Vraag 1</small>
         <span class="btn" style="background:{c.accent};border-radius:{c.radius}px">Insturen</span>
