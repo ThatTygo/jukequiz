@@ -333,7 +333,8 @@ export function createGame(file: string, opts: { quizDir?: string; code?: string
           state.phase = 'open';
           return questionAudio(question()!);
         }
-        state.phase = 'scores';
+        // Laatste vraag van de quiz: meteen de eindstand (geen tussenstand ervoor).
+        state.phase = state.round + 1 < state.quiz.rounds.length ? 'scores' : 'end';
         return;
       case 'scores':
         if (state.round + 1 < state.quiz.rounds.length) Object.assign(state, { round: state.round + 1, q: 0, phase: 'intro' });
@@ -371,7 +372,7 @@ export function createGame(file: string, opts: { quizDir?: string; code?: string
         Object.assign(state, { q: lastQ(state.round), phase: 'reveal' });
         return;
       case 'end':
-        state.phase = 'scores';
+        Object.assign(state, { q: lastQ(state.round), phase: 'reveal' });
         return;
     }
   }

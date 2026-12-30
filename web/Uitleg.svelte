@@ -48,6 +48,7 @@
     ['Gesloten', 'Jij kijkt na (✓/✗)', 'Onthul antwoord'],
     ['Onthulling', 'Antwoord en punten op de tv', 'Volgende'],
     ['Tussenstand', 'Na de laatste vraag van een ronde', 'Volgende ronde'],
+    ['Eindstand', 'Na de laatste vraag van de quiz', 'Terug naar de lobby'],
   ];
 </script>
 

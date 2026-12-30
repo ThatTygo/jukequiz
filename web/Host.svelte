@@ -115,6 +115,8 @@
     scores: ['player-skip-forward', 'Volgende ronde'],
     end: ['check', 'Klaar: terug naar de lobby'],
   };
+  // Laatste vraag van de quiz: na de onthulling komt meteen de eindstand.
+  const lastQuestion = $derived(!!v && v.round + 1 >= v.roundCount && v.q + 1 >= v.questionCount);
   const ranked = $derived(v ? [...v.players].sort((a, b) => b.score - a.score) : []);
   const answeredCount = $derived(v?.players.filter((p) => p.answered).length ?? 0);
 </script>
@@ -170,7 +172,7 @@
           onclick={() =>
             v.phase === 'end'
               ? confirm('Terug naar de lobby? De scores worden gewist; spelers blijven verbonden.') && host('finish')
-              : host('next')}><Icon name={nextLabel[v.phase][0]} size={20} /> {nextLabel[v.phase][1]}</button>
+              : host('next')}>{#if v.phase === 'reveal' && lastQuestion}<Icon name="trophy" size={20} /> Eindstand{:else}<Icon name={nextLabel[v.phase][0]} size={20} /> {nextLabel[v.phase][1]}{/if}</button>
         {#if q}
           <span class="sep"></span>
           <button class="ghost" onclick={() => host('play', { what: 'question' })}><Icon name="player-play" /> Fragment</button>
