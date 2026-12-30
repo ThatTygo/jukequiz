@@ -449,7 +449,7 @@
 {/if}
 
 {#if settingsOpen && v}
-  <Settings {socket} file={v.quizFile ?? ''} hasCustom={!!v.customStyle} onclose={() => (settingsOpen = false)} />
+  <Settings {socket} file={v.quizFile ?? ''} hasCustom={!!v.customStyle} admin={!!v.admin} onclose={() => (settingsOpen = false)} />
 {/if}
 
 {#if editingLayout}

@@ -6,3 +6,5 @@ const dir = mkdtempSync(`${tmpdir()}/jukequiz-test-`);
 process.env.GAME_FILE = `${dir}/game.json`;
 process.env.SETTINGS_FILE = `${dir}/settings.json`;
 process.env.QUIZ_DIR ??= `${dir}/quizzes`;
+process.env.DB_FILE = `${dir}/jukequiz.db`;
+process.env.BACKUP_DIR = `${dir}/backups`;

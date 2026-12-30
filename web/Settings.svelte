@@ -8,7 +8,7 @@
   import Icon from './Icon.svelte';
 
   /** Instellingen van de geladen quiz: opslaan in de quiz, of als standaard voor alle quizzes. */
-  let { socket, file, hasCustom, onclose }: { socket: Socket; file: string; hasCustom: boolean; onclose: () => void } = $props();
+  let { socket, file, hasCustom, admin = false, onclose }: { socket: Socket; file: string; hasCustom: boolean; admin?: boolean; onclose: () => void } = $props();
   // svelte-ignore state_referenced_locally
   const call = makeCall(socket);
 
@@ -142,7 +142,7 @@
     {#if quiz}
       <button type="button" disabled={busy} onclick={() => saveQuiz($state.snapshot(s))}><Icon name="device-floppy" size={16} /> Opslaan voor deze quiz</button>
     {/if}
-    <button class={{ ghost: !!quiz }} type="button" disabled={busy} onclick={saveDefaults}>Opslaan als standaard</button>
+    {#if admin}<button class={{ ghost: !!quiz }} type="button" disabled={busy} onclick={saveDefaults}>Opslaan als standaard</button>{/if}
     {#if quiz && own}
       <button class="ghost" type="button" disabled={busy} onclick={() => saveQuiz(undefined)} title="Eigen instellingen van deze quiz weghalen (titel en rondes blijven)">Standaard gebruiken</button>
     {/if}

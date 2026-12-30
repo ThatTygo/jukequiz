@@ -3,12 +3,9 @@ import assert from 'node:assert/strict';
 import { matchArtist, matchLyrics, matchText, normalize } from './grading.ts';
 import { grade, timelineOk, yearPoints } from './scoring.ts';
 import type { Question, Song } from '../shared/types.ts';
-import { copyFileSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { dirSource } from './quizzes.ts';
 
-// Tests mogen de echte quizzes/ niet aanraken (lezen voegt ID's toe en commit).
-process.env.QUIZ_DIR = mkdtempSync(`${tmpdir()}/quiz-test-`);
-copyFileSync('server/fixtures/demo.json', `${process.env.QUIZ_DIR}/demo.json`);
+const source = dirSource('server/fixtures'); // alleen lezen
 
 const song = (title: string, artists: string[], year: number): Song => ({ title, artists, year, startMs: 0, durationMs: 1 });
 
@@ -71,7 +68,7 @@ test('grade order and medley', () => {
 });
 
 test('back is the reverse of next', async () => {
-  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!);
+  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!, { source });
   game.state.quiz = { title: 't', rounds: [
     { type: 'year_decade', title: 'a', questions: [{ type: 'year_decade', options: [1970], songs: [song('x', ['X'], 1975)] }, { type: 'year_decade', options: [1970], songs: [song('y', ['Y'], 1975)] }] },
     { type: 'year_decade', title: 'b', questions: [{ type: 'year_decade', options: [1970], songs: [song('z', ['Z'], 1975)] }] },
@@ -99,7 +96,7 @@ test('back is the reverse of next', async () => {
 });
 
 test('finish returns to lobby with scores cleared', async () => {
-  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!);
+  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!, { source });
   game.loadQuiz('demo.json');
   Object.assign(game.state, { phase: 'end', answers: { '0.0': { p: { parts: [{ label: 'x', points: 2, max: 2, verdict: 'ok' }] } } }, players: [{ id: 'p', name: 'P', connected: true, adjust: 3 }] });
   game.finish();
@@ -109,7 +106,7 @@ test('finish returns to lobby with scores cleared', async () => {
 });
 
 test('restart stops a running game: lobby, scores and cards cleared, players stay', async () => {
-  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!);
+  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!, { source });
   game.loadQuiz('demo.json');
   Object.assign(game.state, { players: [{ id: 'p', name: 'P', connected: true, adjust: 4, cards: [{ at: 1 }] }] });
   game.next(); game.next(); // midden in het spel

@@ -181,6 +181,7 @@ export interface View {
   screen?: 'intern' | 'extern'; // tv-scherm via sleutel-link of via koppelcode
   locked?: boolean; // host: kamer op slot
   guest?: boolean; // host: gastkamer (alleen de openbare catalogus, geen editor)
+  admin?: boolean; // host: kamer van een admin (Claude, quiz maken van een playlist, standaardinstellingen)
 }
 
 /** Host-overzicht: de hele quiz met per nagekeken vraag de uitslag. */

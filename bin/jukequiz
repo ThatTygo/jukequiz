@@ -2,6 +2,8 @@
 # jukequiz upload <playlist-link> --name "Naam" [prep-opties]   quiz hier maken en naar de VPS sturen
 # jukequiz send quizzes/<naam>.json                              een quiz-bestand naar de VPS sturen (nieuwe versie daar)
 # jukequiz links [--vps]                                         tv-, host-, speler- en loginlinks (van deze computer of de VPS)
+# jukequiz account admin|import|lijst|nieuwe-sleutel …           accounts beheren (op de VPS; zie server/accounts-cli.ts)
+# jukequiz backup                                                nieuwste database-back-up van de VPS naar backups/ halen
 # De VPS staat in .env: VPS=gebruiker@server (en VPS_DIR als de map niet ~/jukequiz is).
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
@@ -40,14 +42,26 @@ case "$cmd" in
   send)   file=${1:-}
           [ -f "$file" ] || { echo 'Gebruik: jukequiz send quizzes/<naam>.json'; exit 1; }
           [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; } ;;
-  *)      sed -n '2,4s/^# //p' "$0"; exit 1 ;;
+  account) exec npx tsx server/accounts-cli.ts "$@" ;;
+  backup) [ -n "$VPS" ] || { echo "Zet eerst VPS=gebruiker@server in .env"; exit 1; }
+          # Map van de back-ups op de VPS: BACKUP_DIR in de .env daar, anders ~/jukequiz-backups.
+          dir=$(ssh "$VPS" "grep -oP '^BACKUP_DIR=\K.*' $VPS_DIR/.env 2>/dev/null || echo jukequiz-backups")
+          newest=$(ssh "$VPS" "ls -1 $dir/jukequiz-*.db 2>/dev/null | tail -1")
+          [ -n "$newest" ] || { echo "Nog geen back-up op de VPS"; exit 1; }
+          mkdir -p backups && chmod 700 backups
+          scp -q "$VPS:$newest" backups/ && chmod 600 "backups/$(basename "$newest")"
+          echo "✅ backups/$(basename "$newest")"
+          exit 0 ;;
+  *)      sed -n '2,6s/^# //p' "$0"; exit 1 ;;
 esac
 
-# Naar de VPS: bestand + mixen kopiëren, daar vastleggen als nieuwe versie (in de quiz-geschiedenis op de VPS).
+# Naar de VPS: bestand + mixen kopiëren, daar in de database opslaan als nieuwe versie (bij de eigenaar van de eigen kamer).
 name=$(basename "$file")
 slug=${name%.json}
+[[ $name =~ ^[a-z0-9][a-z0-9-]*\.json$ ]] || { echo "Ongeldige bestandsnaam: $name"; exit 1; }
 echo "📤 $name naar $VPS…"
-scp -q "$file" "$VPS:$VPS_DIR/quizzes/$name"
+ssh "$VPS" "mkdir -p $VPS_DIR/data/upload"
+scp -q "$file" "$VPS:$VPS_DIR/data/upload/$name"
 if [ -d "media/$slug" ]; then rsync -a "media/$slug/" "$VPS:$VPS_DIR/media/$slug/"; fi
-ssh "$VPS" "cd $VPS_DIR && npx tsx server/quizzes-cli.ts adopt '$name' '$name: vanaf de laptop'"
+ssh "$VPS" "cd $VPS_DIR && npx tsx server/accounts-cli.ts import 'data/upload/$name' && rm -f 'data/upload/$name'"
 echo "✅ Staat online. Ververs het host-paneel of de editor om de quiz te zien."

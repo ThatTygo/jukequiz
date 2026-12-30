@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import * as quizzes from './quizzes.ts';
+import type { QuizSource } from './quizzes.ts';
 import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, PlayerTimeline, Question, Quiz, Song, Submission, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
 import { newId, stableJson, withIds } from '../shared/quiz.ts';
@@ -65,11 +65,11 @@ const letters = (n: number) => Array.from({ length: n }, (_, i) => String.fromCh
 const hidden: Song = { title: '?', artists: [], year: 0, startMs: 0, durationMs: 0 };
 
 /**
- * Eén spel (kamer) met eigen staat, opgeslagen in `file`. `quizDir`: waar deze kamer quizzes uit laadt
- * (gastkamers: alleen de openbare catalogus, alleen lezen). `code`: vaste kamercode (gastkamers; de code is ook hun naam),
+ * Eén spel (kamer) met eigen staat, opgeslagen in `file`. `source`: waar deze kamer quizzes uit laadt
+ * (de quizzes van het account; gastkamers: alleen de openbare catalogus, alleen lezen). `code`: vaste kamercode (gastkamers; de code is ook hun naam),
  * anders een wisselende code van 4 letters (de eigen kamer).
  */
-export function createGame(file: string, opts: { quizDir?: string; code?: string } = {}) {
+export function createGame(file: string, opts: { source?: QuizSource; code?: string } = {}) {
   let state: GameState = readJson(file) ?? { code: opts.code ?? newCode(), quizFile: '', quiz: { title: '', rounds: [] }, mode: 'solo', phase: 'lobby', round: 0, q: 0, players: [], answers: {} };
   state.players.forEach((p) => (p.connected = false));
   migrateIds();
@@ -93,7 +93,8 @@ export function createGame(file: string, opts: { quizDir?: string; code?: string
     renameSync(`${file}.tmp`, file);
   }
 
-  const listQuizzes = () => quizzes.listFiles(opts.quizDir);
+  const source = opts.source ?? { list: () => [], read: () => { throw new Error('Quiz niet gevonden'); } };
+  const listQuizzes = () => source.list();
 
   // ---------- instellingen ----------
 
@@ -227,7 +228,7 @@ export function createGame(file: string, opts: { quizDir?: string; code?: string
   // ---------- host ----------
 
   function loadQuiz(file: string) {
-    const quiz = quizzes.read(file, opts.quizDir);
+    const quiz = source.read(file);
     state = { ...state, quizFile: file, quiz: playable(quiz), phase: 'lobby', round: 0, q: 0, answers: {}, deadline: undefined };
     state.players.forEach((p) => ((p.adjust = 0), (p.cards = []))); // nieuw spel: punten en kaarten weg
     applySettings();

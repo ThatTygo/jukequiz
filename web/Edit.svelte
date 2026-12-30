@@ -25,7 +25,6 @@
 
   type Entry = { file: string; title: string; rounds: number; questions: number; modified: number };
   let list = $state<Entry[]>([]);
-  let backup = $state<{ remote: boolean; behind: boolean; error: string }>();
   const startFile = params.get('file') ?? '';
   const startNew = params.get('new') === '1'; // vanaf de startpagina: meteen 'nieuwe quiz'
   let file = $state('');
@@ -44,6 +43,8 @@
   const dirty = $derived(!!quiz && json !== saved);
   const loaded = $derived(!!file && v?.quizFile === file);
   const live = $derived(loaded && v?.phase !== 'lobby');
+  // Claude en quiz maken van een playlist: alleen admins (draait op de limiet van de server).
+  const admin = $derived(!!v?.admin);
   const problemCount = $derived(
     quiz ? quiz.rounds.reduce((n, r) => n + checkRound(r).length + r.questions.reduce((m, q) => m + checkQuestion(q).length, 0), 0) : 0,
   );
@@ -110,8 +111,8 @@
   }
 
   async function refresh() {
-    const r = await run(() => call<{ quizzes: Entry[]; backup: typeof backup }>('list'));
-    if (r) (list = r.quizzes), (backup = r.backup);
+    const r = await run(() => call<{ quizzes: Entry[] }>('list'));
+    if (r) list = r.quizzes;
   }
 
   function setHash() {
@@ -186,7 +187,7 @@
     refresh();
   }
   async function removeQuiz(f: string) {
-    if (!confirm(`${f} verwijderen? (Terug te halen uit de versiegeschiedenis.)`)) return;
+    if (!confirm(`${f} verwijderen? Dit kan niet ongedaan worden gemaakt (ook de eerdere versies gaan weg).`)) return;
     if (!(await run(() => call('remove', { file: f }), 'Verwijderd'))) return;
     if (file === f) (file = ''), (quiz = undefined), (saved = ''), setHash();
     refresh();
@@ -379,7 +380,8 @@
   // ---------- pagina ----------
   refresh();
   if (startFile) open(startFile);
-  if (startNew) (showNew = true), setHash();
+  // Nieuwe quiz vanaf de startpagina: admins kiezen playlist of leeg; anderen krijgen meteen een lege quiz.
+  if (startNew) socket.once('state', (st: { admin?: boolean }) => (st.admin ? (showNew = true) : createEmpty(), setHash()));
   $effect(() => {
     const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();
     window.addEventListener('beforeunload', warn);
@@ -408,7 +410,7 @@
       <div class="side-body">
         <span class="eyebrow">Quizzes</span>
         <div class="row">
-          <button class="newbtn" type="button" onclick={() => (showNew = true)}><Icon name="plus" /> Nieuwe quiz van playlist</button>
+          {#if admin}<button class="newbtn" type="button" onclick={() => (showNew = true)}><Icon name="plus" /> Nieuwe quiz van playlist</button>{/if}
           <button class="newbtn ghost" type="button" onclick={createEmpty}><Icon name="plus" /> Nieuwe lege quiz</button>
         </div>
         <ul class="list">
@@ -426,11 +428,6 @@
             </li>
           {/each}
         </ul>
-        {#if backup?.remote}
-          <p class={['small-note', backup.behind ? 'wrong' : 'muted']}>{backup.behind ? `Back-up loopt achter: ${backup.error}` : 'Back-up naar GitHub staat aan'}</p>
-        {:else if backup}
-          <p class="small-note muted">Geen back-up-repo ingesteld (zie README)</p>
-        {/if}
       </div>
     </aside>
 
@@ -440,15 +437,17 @@
           <h2>Nieuwe quiz maken</h2>
           <p class="muted">Of kies links een bestaande quiz om te bewerken.</p>
           <div class="starts">
+            {#if admin}
             <button class="start" type="button" onclick={() => (showNew = true)}>
               <span class="sic"><Icon name="music" size={26} /></span>
               <b>Van een Spotify-playlist</b>
               <small>Plak een link; rondes en vragen worden gemaakt (met of zonder Claude)</small>
             </button>
+            {/if}
             <button class="start" type="button" onclick={createEmpty}>
               <span class="sic"><Icon name="file-plus" size={26} /></span>
               <b>Lege quiz</b>
-              <small>Zelf rondes en vragen toevoegen (met Spotify zoeken en Claude)</small>
+              <small>Zelf rondes en vragen toevoegen (met Spotify zoeken{admin ? ' en Claude' : ''})</small>
             </button>
           </div>
         </div>
@@ -461,7 +460,7 @@
             <input class="msg" bind:value={message} placeholder="Wat heb je aangepast? (optioneel)" />
             <button type="button" disabled={!dirty || busy} onclick={save}>{#if dirty}<Icon name="device-floppy" /> Opslaan{:else}<Icon name="check" /> Opgeslagen{/if}</button>
             <button class="ghost" type="button" onclick={() => ((showVersions = !showVersions), showVersions && loadVersions())}><Icon name="history" /> Versies</button>
-            <button class="ghost" type="button" onclick={() => (asking = { scope: 'quiz', title: 'Claude: hele quiz herzien' })}><Icon name="sparkles" /> Quiz herzien</button>
+            {#if admin}<button class="ghost" type="button" onclick={() => (asking = { scope: 'quiz', title: 'Claude: hele quiz herzien' })}><Icon name="sparkles" /> Quiz herzien</button>{/if}
             {#if problemCount}<span class="badge warn"><Icon name="alert-triangle" size={14} /> {problemCount} waarschuwing{problemCount === 1 ? '' : 'en'}</span>{/if}
           </div>
           {#if live}
@@ -498,8 +497,10 @@
                 <input class="rtitle" bind:value={round.title} aria-label="Titel van de ronde" />
               </div>
               <span class="row">
+                {#if admin}
                 <button class="small ghost" type="button" onclick={() => (asking = { scope: 'add', r, title: `Claude: vragen erbij in "${round.title}"` })}><Icon name="sparkles" size={16} /> Vragen erbij</button>
                 <button class="small ghost" type="button" disabled={!round.questions.length} onclick={() => (asking = { scope: 'round', r, title: `Claude: "${round.title}" herzien` })}><Icon name="sparkles" size={16} /> Herzien</button>
+                {/if}
                 <button class="icon" type="button" disabled={r === 0} onclick={() => move(quiz!.rounds, r, -1)} aria-label="Ronde omhoog" title="Ronde omhoog"><Icon name="chevron-up" /></button>
                 <button class="icon" type="button" disabled={r === quiz.rounds.length - 1} onclick={() => move(quiz!.rounds, r, 1)} aria-label="Ronde omlaag" title="Ronde omlaag"><Icon name="chevron-down" /></button>
                 <button class="icon" type="button" onclick={() => (!round.questions.length || confirm(`Ronde "${round.title}" met ${round.questions.length} vragen verwijderen?`)) && quiz!.rounds.splice(r, 1)} aria-label="Ronde verwijderen" title="Ronde verwijderen"><Icon name="trash" /></button>
@@ -518,7 +519,7 @@
                 ontoround={(to) => to !== r && toRound(round, i, to)}
                 ondelete={() => round.questions.splice(i, 1)}
                 onplay={listen}
-                onclaude={() => (asking = { scope: 'question', qid: (round.questions[i].id ??= newId()), title: 'Claude: vraag aanpassen' })}
+                onclaude={admin ? () => (asking = { scope: 'question', qid: (round.questions[i].id ??= newId()), title: 'Claude: vraag aanpassen' }) : undefined}
                 onreplace={(s, which) => (picking = { kind: 'song', r, i, s, play: which === 'play' })}
                 onaddsong={() => (picking = q.songs.length && !['year_order', 'medley'].includes(q.type) ? undefined : { kind: 'song', r, i })}
                 {getLyrics}

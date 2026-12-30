@@ -3,6 +3,7 @@ import { newId } from '../shared/quiz.ts';
 
 export interface Job {
   id: string;
+  room: string; // voortgang gaat alleen naar de host van deze kamer
   kind: 'prep' | 'mix' | 'claude';
   title: string;
   state: 'waiting' | 'running' | 'done' | 'error';
@@ -15,15 +16,15 @@ let emit: (job: Job) => void = () => {};
 export const onJob = (fn: (job: Job) => void) => void (emit = fn);
 
 const recent: Job[] = [];
-export const jobs = () => recent;
+export const jobs = (room: string) => recent.filter((j) => j.room === room);
 
 let chain: Promise<void> = Promise.resolve();
 
 /** Zet een taak in de rij. `fn` krijgt een log-functie; het resultaat komt in `job.result`. */
-export function runJob(kind: Job['kind'], title: string, fn: (log: (line: string) => void) => Promise<unknown>): Job {
-  const job: Job = { id: newId(), kind, title, state: 'waiting', lines: [] };
+export function runJob(room: string, kind: Job['kind'], title: string, fn: (log: (line: string) => void) => Promise<unknown>): Job {
+  const job: Job = { id: newId(), room, kind, title, state: 'waiting', lines: [] };
   recent.unshift(job);
-  recent.splice(10);
+  recent.splice(50);
   emit(job);
   let last = 0;
   const log = (line: string) => {

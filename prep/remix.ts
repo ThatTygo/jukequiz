@@ -1,22 +1,25 @@
 // Bestaande quiz bijwerken:
 //   npm run remix -- quizzes/feest.json            medley-mixen (opnieuw) maken
 //   npm run remix -- quizzes/feest.json --parody   parodie-ronde opnieuw laten maken door Claude
+// Werkt op een bestand in quizzes/ (op de laptop, vóór `jukequiz send`). Quizzes op de server pas je aan in de editor.
+import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { Quiz, Song } from '../shared/types.ts';
-import * as quizzes from '../server/quizzes.ts';
+import { dirSource } from '../server/quizzes.ts';
 import { buildMix, hasFfmpeg } from './mix.ts';
 import { askParodies, parodyQuestions } from './parody.ts';
 
 const [arg, flag] = process.argv.slice(2);
 // "feest", "feest.json" en "quizzes/feest.json" mogen alle drie.
+const dir = dirSource('quizzes');
 const file = arg && `${basename(arg, '.json')}.json`;
-if (!file || !quizzes.listFiles().includes(file)) {
+if (!file || !dir.list().includes(file)) {
   if (arg) console.log(`Quiz "${arg}" niet gevonden.`);
   console.log('Gebruik: npm run remix -- <naam> [--parody]\n\nQuizzes:');
-  for (const q of quizzes.list()) console.log(`  ${basename(q.file, '.json').padEnd(32)} ${q.title}`);
+  for (const f of dir.list()) console.log(`  ${basename(f, '.json')}`);
   process.exit(1);
 }
-const quiz: Quiz = quizzes.read(file);
+const quiz: Quiz = dir.read(file);
 
 if (flag === '--parody') {
   const songs = new Map<string, Song>();
@@ -43,5 +46,5 @@ if (flag === '--parody') {
       }
   if (!n) console.log('Geen medley-vragen in deze quiz');
 }
-quizzes.save(file, quiz, `${file}: ${flag === '--parody' ? 'parodie-ronde' : 'medley-mixen'} opnieuw gemaakt`);
-console.log(`✅ ${file} bijgewerkt (nieuwe versie in de geschiedenis). Speelt hij nu? Laad de quiz dan opnieuw in het host-paneel.`);
+writeFileSync(`quizzes/${file}`, JSON.stringify(quiz, null, 2) + '\n');
+console.log(`✅ quizzes/${file} bijgewerkt. Online zetten: jukequiz send quizzes/${file}`);

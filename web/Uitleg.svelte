@@ -158,7 +158,7 @@
     <h2><Icon name="adjustments-horizontal" /> Hosten</h2>
     <h3>Voorbereiden</h3>
     <ol class="plain">
-      <li><b>Hosten</b> op de startpagina. De eerste keer vul je de host-sleutel in; daarna onthoudt het apparaat hem.</li>
+      <li><b>Inloggen</b> en dan <b>Hosten</b> op de startpagina: je komt in je eigen kamer. (Zonder account: de eerste keer vul je de host-sleutel in; daarna onthoudt het apparaat hem.)</li>
       <li><b>Quiz kiezen:</b> kies een quiz en laad hem. Solo of teams kies je ook hier.</li>
       <li><b>Tv-scherm:</b> open op de computer aan de tv <b>Tv-scherm</b> en klik <b>Start tv-scherm</b> (nodig voor geluid). Andere tv zonder sleutel? Zet <i>Tv-scherm</i> op <i>Extern</i> en typ de koppelcode over.</li>
       <li><b>Spotify:</b> log één keer in via het host-paneel (Spotify Premium). De muziek klinkt alleen op de tv.</li>

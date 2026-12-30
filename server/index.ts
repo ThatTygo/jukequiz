@@ -8,7 +8,9 @@ import type { PlayCommand, PlayerPos } from '../shared/types.ts';
 import { handleEdit } from './edit.ts';
 import { jobs, onJob } from './jobs.ts';
 import { accessToken, handleCallback, hasLogin, loginUrl } from './spotify.ts';
-import { byCode, byKey, create, flushAll, HOST_KEY, main, MULTI, saveSoon, sweep, type Room } from './rooms.ts';
+import { account, byCode, byKey, create, flushAll, HOST_KEY, main, MULTI, saveSoon, sweep, type Room } from './rooms.ts';
+import { accountRoutes } from './accounts-api.ts';
+import { backup } from './db.ts';
 import { allow, clientIp, over } from './limits.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -32,6 +34,8 @@ const ipOf = (req: express.Request) => clientIp(req.socket.remoteAddress, req.he
  */
 const roomOf = (req: express.Request): Room | undefined =>
   byKey(req.query.key) ?? byKey(req.get('x-host-key')) ?? (!PUBLIC_URL && isLocal(req.socket.remoteAddress) ? main : undefined);
+
+app.use('/api/account', accountRoutes({ ipOf, secure: !!PUBLIC_URL?.startsWith('https:') }));
 
 app.get('/auth/login', (req, res) => {
   const room = roomOf(req);
@@ -99,7 +103,7 @@ app.use(express.static('dist'));
 const http = createServer(app);
 // Gastkamers sturen alleen kleine berichten; de editor (alleen eigen kamer) stuurt hele quizzes (tot ±100 KB).
 const io = new Server(http, { maxHttpBufferSize: MULTI ? 512 * 1024 : 1e6 });
-onJob((job) => io.to('main:host').emit('job', job));
+onJob((job) => io.to(`${job.room}:host`).emit('job', job));
 
 // Socket.io-kamers per spelkamer: "<id>:host", "<id>:tv", "<id>:p:<speler>".
 const to = (room: Room, part: string) => io.to(`${room.id}:${part}`);
@@ -129,7 +133,8 @@ function broadcast(room: Room) {
   scheduleAutoClose(room);
   saveSoon(room);
   const { playing, screen } = room;
-  to(room, 'host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(room.tokenFile), playing, screen, guest: room.guest, locked: !!game.state.locked });
+  const acct = account(room.id);
+  to(room, 'host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(room.tokenFile), playing, screen, guest: !acct, admin: acct?.role === 'admin', locked: !!game.state.locked });
   to(room, 'tv').emit('state', { ...game.viewFor('tv'), lanUrl });
   for (const [id, v] of game.playerViews()) to(room, `p:${id}`).emit('state', { ...v, playing });
 }
@@ -184,7 +189,7 @@ io.on('connection', (socket: Socket) => {
     bind(socket, room);
     socket.join(`${room.id}:host`);
     if (room.lastPos) socket.emit('pos', room.lastPos);
-    if (room === main) for (const job of [...jobs()].reverse()) socket.emit('job', job);
+    for (const job of [...jobs(room.id)].reverse()) socket.emit('job', job);
     socket.on('host', (msg: { action: string; [k: string]: any }, ack?: (r: { error?: string }) => void) => {
       try {
         if (!msg || typeof msg !== 'object') return;
@@ -259,10 +264,14 @@ io.on('connection', (socket: Socket) => {
     });
     socket.on('edit', async (msg: { action: string; [k: string]: any }, ack?: (r: { result?: unknown; error?: string }) => void) => {
       try {
-        // Quizzes maken en bewerken (Spotify-import, Claude, ffmpeg) alleen vanuit de eigen kamer.
-        if (room !== main) throw new Error('Bewerken kan alleen in de eigen kamer van deze server');
+        // Bewerken alleen in de kamer van een (actief) account, en dan alleen diens quizzes.
+        const acct = account(room.id);
+        if (!acct) throw new Error(room === main ? 'Deze kamer hoort nog bij geen account (op de server: jukequiz account admin <e-mail>)' : 'Bewerken kan alleen met een account');
         const result = await handleEdit(msg, {
           game,
+          room: room.id,
+          owner: acct.id,
+          admin: acct.role === 'admin',
           gameChanged: (pause) => {
             if (pause) to(room, 'tv').emit('pause');
             broadcast(room);
@@ -355,7 +364,18 @@ io.on('connection', (socket: Socket) => {
   if (socket.data.room) broadcastSoon(socket.data.room);
 });
 
-if (MULTI) setInterval(sweep, 60_000).unref();
+setInterval(sweep, 60_000).unref();
+// Elk uur kijken of de back-up van vandaag er al is (de eerste meteen bij het starten).
+const daily = () => {
+  try {
+    const f = backup();
+    if (f) console.log(`💾 Back-up gemaakt: ${f}`);
+  } catch (e) {
+    console.error('⚠ Back-up mislukt:', e);
+  }
+};
+daily();
+setInterval(daily, 3600_000).unref();
 
 // Bij afsluiten (herstart, deploy, Ctrl+C) wachtende spelstanden nog wegschrijven.
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {

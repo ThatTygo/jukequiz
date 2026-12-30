@@ -3,6 +3,7 @@ dist
 data
 .env
 media
-# quizzes/ is een eigen git-repo (versies + back-up), los van de code
+# quizzes/: oude quiz-bestanden (nu in de database) en wat prep op de laptop maakt
 quizzes
+backups
 quizzes-publiek

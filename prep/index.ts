@@ -123,9 +123,11 @@ const fallbackLine = (t: Track) =>
 
 
 const slug = (values.name ?? name).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'quiz';
-let file = `quizzes/${slug}.json`;
-for (let n = 2; existsSync(file); n++) file = `quizzes/${slug}-${n}.json`; // nooit een (handmatig aangepaste) quiz overschrijven
-const mediaDir = file.replace(/^quizzes\//, 'media/').replace(/\.json$/, ''); // eigen map per quiz-bestand
+// De server zet QUIZ_DIR (tijdelijke map, daarna naar de database) en MEDIA_DIR (media per account).
+const outDir = process.env.QUIZ_DIR ?? 'quizzes';
+let file = `${outDir}/${slug}.json`;
+for (let n = 2; existsSync(file); n++) file = `${outDir}/${slug}-${n}.json`; // nooit een (handmatig aangepaste) quiz overschrijven
+const mediaDir = `${process.env.MEDIA_DIR ?? 'media'}/${file.split('/').pop()!.replace(/\.json$/, '')}`; // eigen map per quiz
 const ffmpeg = hasFfmpeg();
 if (!ffmpeg && plan.some(([t]) => t === 'medley')) warnings.push('ffmpeg niet gevonden: medleys worden live gemixt op de tv. Voor kant-en-klare mixen: sudo apt install ffmpeg');
 
@@ -195,7 +197,7 @@ for (const [r, [type]] of plan.entries()) {
 rounds.forEach((r, i) => (r.title = `Ronde ${i + 1}: ${r.title}`));
 
 // ---------- 7. opslaan ----------
-mkdirSync('quizzes', { recursive: true });
+mkdirSync(outDir, { recursive: true });
 // De hele playlist gaat mee, zodat je in de editor nummers kunt toevoegen die nog niet in de quiz zitten.
 const playlist = tracks.map((t) => song(t, 0, 20000));
 writeFileSync(file, JSON.stringify({ title: values.name ?? name, rounds, playlist } satisfies Quiz, null, 2));

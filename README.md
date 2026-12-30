@@ -148,9 +148,9 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
    ```
    Plak die regel in de repo bij **Settings → Deploy keys → Add deploy key** (zonder schrijfrechten). Daarna (bij de vraag over github.com: `yes`):
    ```bash
-   git clone git@github.com:ThatTygo/jukequiz.git ~/jukequiz && cd ~/jukequiz && npm ci && npx vite build && npx tsx server/quizzes-cli.ts init
+   git clone git@github.com:ThatTygo/jukequiz.git ~/jukequiz && cd ~/jukequiz && npm ci && npx vite build
    ```
-   Het laatste commando start het versiebeheer van `quizzes/` (zie [Quiz-editor](#quiz-editor)).
+   Na de laatste stap meld je je aan op de site en maak je jezelf admin (zie [Accounts en beheer](#accounts-en-beheer)).
 5. **`.env`** (`nano ~/jukequiz/.env`):
    ```
    SPOTIFY_CLIENT_ID=<zelfde als thuis>
@@ -205,37 +205,50 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
 
 Open de editor via *Nieuwe quiz* of *Bewerken* op de startpagina, of via **Bewerken** in de bovenbalk van het host-paneel (`/#/edit?key=…`).
 
-- **Nieuwe quiz:** *Nieuwe quiz* op de startpagina opent meteen het formulier. In de editor: *Nieuwe quiz van playlist* (link plakken, naam, rondes en aantal vragen kiezen, met of zonder Claude; je ziet de voortgang onderin en daarna opent de quiz) of *Nieuwe lege quiz* (zelf rondes en vragen toevoegen). Is er geen quiz open, dan staan beide keuzes groot in het midden.
+- **Nieuwe quiz:** *Nieuwe quiz* op de startpagina opent meteen het formulier. In de editor: *Nieuwe quiz van playlist* (alleen admins) (link plakken, naam, rondes en aantal vragen kiezen, met of zonder Claude; je ziet de voortgang onderin en daarna opent de quiz) of *Nieuwe lege quiz* (zelf rondes en vragen toevoegen). Is er geen quiz open, dan staan beide keuzes groot in het midden.
 - **Bewerken:** klik een vraag open. Per vraagtype een formulier (titel, artiest, jaar, fragment, rebus, regels, …) of de JSON-tab. Met de pijltjes verschuif je vragen en rondes, *Naar andere ronde…* (in een opengeklapte vraag) verplaatst, de prullenbak verwijdert. *Vraag toevoegen* zoekt een nummer op Spotify, uit de playlist van de quiz of via een YouTube-link en vult jaar, startmoment en lyrics zelf in. Bij *Finish the lyrics* kies je de zin uit de lyrics.
 - **Afspelen** (driehoekje) speelt een fragment af in de editor (Chrome/Edge/Firefox). Is er een spel bezig, dan vraagt de editor eerst of de tv mag stoppen.
-- **Claude** (sterretjes-icoon): pas een vraag aan, laat vragen bij een ronde maken (*Vragen erbij*) of laat een ronde of de hele quiz herzien. Je ziet eerst wat er verandert; pas na *Toepassen* staat het in de editor.
+- **Claude** (sterretjes-icoon, alleen voor admins): pas een vraag aan, laat vragen bij een ronde maken (*Vragen erbij*) of laat een ronde of de hele quiz herzien. Je ziet eerst wat er verandert; pas na *Toepassen* staat het in de editor.
 - **Opslaan** (of Ctrl+S) maakt een versie; *Versies* toont de oude en zet er een terug. Ongedaan maken en opnieuw (pijltjes bovenaan, Ctrl+Z/Ctrl+Y) werkt vóór het opslaan.
 - Speelt de quiz nu? Dan gaat opslaan direct door in het spel; antwoorden blijven bij hun vraag. Medley-mixen worden na het opslaan vanzelf opnieuw gemaakt.
 
-Quizzes staan in `quizzes/`, een eigen git-repo (los van de code) met een versie per opslag. Met een back-up-repo (hieronder) gaat elke versie ook naar GitHub.
+Quizzes staan in de database (`data/jukequiz.db`), per account, met de laatste 30 versies per quiz.
 
-### Back-up van de quizzes naar GitHub (aanrader)
+### Accounts en beheer
 
-- Maak op GitHub een lege **privé** repo, bv. `jukequiz-quizzes` (zonder README).
-- Maak op de VPS een aparte sleutel en toon hem:
-  ```bash
-  ssh-keygen -t ed25519 -N "" -f ~/.ssh/quizzes_backup -C quizzes-backup && cat ~/.ssh/quizzes_backup.pub
-  ```
-- Plak hem in die repo bij **Settings → Deploy keys → Add deploy key** en vink **Allow write access** aan.
-- Zet dit blok in `~/.ssh/config` op de VPS (`nano ~/.ssh/config`):
-  ```
-  Host github-quizzes
-    HostName github.com
-    User git
-    IdentityFile ~/.ssh/quizzes_backup
-    IdentitiesOnly yes
-  ```
-- Koppel en push één keer met de hand (vervang de repo-naam als die anders is):
-  ```bash
-  cd ~/jukequiz/quizzes && git remote add origin git@github-quizzes:ThatTygo/jukequiz-quizzes.git && git push -u origin main
-  ```
+JukeQuiz is een besloten beta: iedereen kan zich aanmelden via *Inloggen → Aanmelden* op de startpagina, en een admin keurt de aanmelding goed in **Beheer** (`/#/beheer`). Na goedkeuring krijgt het account een eigen kamer (eigen kamercode, eigen tv-koppeling en Spotify-login) en een editor met alleen de eigen quizzes. Ingelogd hoef je geen host-sleutel meer in te typen.
 
-Daarna pusht de quiz na elke opslag zelf. Onder de quizlijst in de editor staat *Back-up naar GitHub staat aan*; lukt een push niet, dan *Back-up loopt achter* met de foutmelding.
+- **Admins** kunnen daarnaast aanmeldingen goedkeuren, accounts blokkeren, andere admins aanwijzen, een link voor een nieuw wachtwoord maken (24 uur geldig, zelf doorsturen: er is nog geen mail) en Claude en *Quiz van playlist* gebruiken (die draaien op de Claude-limiet van de server).
+- **Eerste admin** (eenmalig): meld je aan op de site en draai dan op de VPS `bin/jukequiz account admin <jouw e-mail>`. Dat maakt je account actief en admin, koppelt de eigen kamer van de server (de bestaande host-link blijft werken) en neemt alle quizzes uit `quizzes/` over. De map `quizzes/` zelf blijft ongewijzigd staan.
+- `bin/jukequiz account lijst` toont alle accounts; `bin/jukequiz account nieuwe-sleutel` maakt een nieuwe host-sleutel van 256 bit voor de eigen kamer (oude host- en tv-links stoppen; herstart daarna de service).
+
+### Back-up van de database
+
+De server maakt elke dag een kopie van de database in `~/jukequiz-backups` (ander pad: `BACKUP_DIR=` in `.env`) en bewaart de laatste 14 dagen. De bestanden zijn alleen leesbaar voor jouw gebruiker (er staan e-mailadressen en wachtwoord-hashes in). Haal de nieuwste naar je laptop met `jukequiz backup` (komt in `backups/`).
+
+Terugzetten: `sudo systemctl stop jukequiz && cp ~/jukequiz-backups/jukequiz-JJJJ-MM-DD.db ~/jukequiz/data/jukequiz.db && rm -f ~/jukequiz/data/jukequiz.db-wal ~/jukequiz/data/jukequiz.db-shm && sudo systemctl start jukequiz`.
+
+### Beveiliging (ook tegen quantumcomputers)
+
+- **Verbinding:** Caddy (vanaf 2.10, gebouwd met Go 1.24 of nieuwer) gebruikt standaard de hybride post-quantum sleuteluitwisseling `X25519MLKEM768`. Zet daarom **geen** `curves`- of `protocols`-regel in de Caddyfile; die zou dat uitzetten. ssh (laptop ↔ VPS, OpenSSH 9.0+) gebruikt standaard `sntrup761x25519`, ook post-quantum.
+- **In de app** alleen symmetrische cryptografie: sessies, wachtwoord-links en kamersleutels zijn 256 bit willekeur, en in de database staat alleen hun SHA-256. Wachtwoorden gaan door scrypt (N=2¹⁵, r=8, p=3). Er zitten geen RSA, ECDSA of JWT in de app.
+- **Niet in onze hand:** de certificaat-handtekening (Let's Encrypt, nog geen post-quantum certificaten in browsers) en de verbindingen van Spotify, YouTube en Deezer.
+
+### Van git naar de database (eenmalig, bestaande installatie)
+
+Tot nu toe stonden de quizzes als bestanden in `quizzes/` (een eigen git-repo). Nu staan ze in de database. `quizzes/` en `~/quizzes-backup` worden niet aangeraakt; ze blijven als archief staan.
+
+1. **VPS, nieuwe code:**
+   ```bash
+   cd ~/jukequiz && git pull && npm ci && npx vite build && sudo systemctl restart jukequiz
+   ```
+2. **Aanmelden:** open de site → *Inloggen* → *Aanmelden*, met je eigen e-mailadres.
+3. **VPS, jezelf admin maken** (neemt ook de quizzes over):
+   ```bash
+   cd ~/jukequiz && bin/jukequiz account admin <jouw e-mail>
+   ```
+4. **Inloggen** op de site en in de editor controleren dat je quizzes er zijn.
+5. **Optioneel:** de GitHub-repo voor de quiz-back-up en zijn deploy key zijn niet meer nodig. Verwijder ze op GitHub als je wilt, en het blok `github-quizzes` in `~/.ssh/config` op de VPS.
 
 ### Van Muziekquiz naar JukeQuiz (eenmalig, bestaande installatie)
 
@@ -287,10 +300,9 @@ In oudere versies zaten de quizzes in de code-repo. Een gewone `git pull` haalt 
    ```bash
    cd ~/jukequiz && cp -a quizzes ~/quizzes-backup && git pull && mkdir -p quizzes && cp -a ~/quizzes-backup/. quizzes/ && npm ci && npx vite build
    ```
-2. **Versies van de quizzes starten:** `npx tsx server/quizzes-cli.ts init`
-3. **ffmpeg en Claude Code:** `sudo apt install -y ffmpeg`, daarna stap 6 hierboven.
-4. **Service opnieuw installeren** (zodat de quiz `claude` kan vinden): stap 7 hierboven (ook `enable --now`, anders start de quiz niet na een herstart van de VPS).
-5. Eventueel de [back-up](#back-up-van-de-quizzes-naar-github-aanrader) instellen.
+2. **ffmpeg en Claude Code:** `sudo apt install -y ffmpeg`, daarna stap 6 hierboven.
+3. **Service opnieuw installeren** (zodat de quiz `claude` kan vinden): stap 7 hierboven (ook `enable --now`, anders start de quiz niet na een herstart van de VPS).
+4. Daarna [van git naar de database](#van-git-naar-de-database-eenmalig-bestaande-installatie).
 
 ### Vanaf je laptop een quiz sturen
 
@@ -299,9 +311,9 @@ Zet in je laptop-`.env` `VPS=<ssh-naam of gebruiker@server>` (en `VPS_DIR=` als 
 jukequiz upload "https://open.spotify.com/playlist/…" --name "Kerstquiz"   # hier maken en naar de VPS sturen
 jukequiz send quizzes/kerstquiz.json                                       # een bestaand bestand sturen
 ```
-Op de VPS wordt het een nieuwe versie (bestaat de quiz al, dan blijft de oude in de geschiedenis).
+Op de VPS komt de quiz in de database bij het account van de eigen kamer: een nieuwe versie (bestaat de quiz al, dan blijft de oude in de geschiedenis). `npm run remix` werkt op de bestanden in `quizzes/` op je laptop; stuur ze daarna met `jukequiz send`.
 
-Nieuwe code? Push vanaf je laptop en draai op de VPS `git pull && npm ci && npx vite build && sudo systemctl restart jukequiz`. De spelstatus, Spotify-login, sleutel (`data/`) en quizzes blijven op de VPS staan.
+Nieuwe code? Push vanaf je laptop en draai op de VPS `git pull && npm ci && npx vite build && sudo systemctl restart jukequiz`. De spelstatus, Spotify-login, sleutel en database (`data/`) blijven op de VPS staan.
 
 **Hoeveel spelers?** Getest met een stresstest van 30, 100 en 150 spelers tegelijk (aanmelden, typen, antwoorden, wifi die even wegvalt): ook bij 150 spelers ~7% CPU, ~140 MB geheugen en vertraging onder 0,1 sec. Het maximum per kamer is 200. Bij veel antwoorden tegelijk stuurt de server hooguit 4 keer per seconde een nieuwe stand, en telefoons krijgen alleen hun eigen stand.
 
@@ -354,7 +366,8 @@ npm run check   # typecheck
 - `server/`: Express + Socket.IO, spelstatus (`game.ts`), nakijken (`grading.ts`, `scoring.ts`), Spotify-login (`spotify.ts`)
 - `prep/`: maakt quiz-bestanden (Spotify, MusicBrainz, LRCLIB, `claude -p`)
 - `web/`: Svelte-schermen `Home` (startpagina), `Tv`, `Host`, `Play`, `Edit` (editor, onderdelen in `web/edit/`); `TopBar` en `Icon` (Tabler-iconen) worden gedeeld
-- `server/quizzes.ts`: quiz-bestanden met versies (git in `quizzes/`); `server/edit.ts`: editor-acties; `server/claudeEdit.ts`: Claude in de editor; `server/jobs.ts`: taken op de achtergrond
+- `server/db.ts`: SQLite-database (ingebouwd in Node) en dagelijkse back-up; `server/accounts.ts` + `accounts-api.ts`: accounts, sessies en beheer; `server/accounts-cli.ts`: `jukequiz account …`
+- `server/quizzes.ts`: quizzes per account met versies (database); `server/edit.ts`: editor-acties; `server/claudeEdit.ts`: Claude in de editor; `server/jobs.ts`: taken op de achtergrond
 - `shared/types.ts`: het quiz-formaat
 
 ## Alle commando's
@@ -375,6 +388,7 @@ npm run check   # typecheck
 | `jukequiz send quizzes/<naam>.json` | Een quiz-bestand (en zijn mixen) naar de VPS sturen; daar een nieuwe versie |
 | `jukequiz links` | De tv-, host-, speler- en loginlinks van de quiz op deze computer opnieuw tonen |
 | `jukequiz links --vps` | Dezelfde links van de quiz op de VPS (via ssh) |
+| `jukequiz backup` | De nieuwste database-back-up van de VPS naar `backups/` halen |
 | `npm run dev` | Ontwikkelen: bouwt de frontend en herstart de server bij elke wijziging |
 | `npm test` | Tests voor nakijken, punten, prep, editor-opslag en live bijwerken |
 | `npm run check` | Typecheck van de code |
@@ -389,9 +403,10 @@ npm run check   # typecheck
 | `sudo systemctl status jukequiz` | Draait de quiz? |
 | `sudo systemctl restart jukequiz` | Quiz herstarten (bv. na het aanpassen van `.env`) |
 | `bin/jukequiz links` | De tv-, host-, speler- en loginlinks tonen (in `~/jukequiz`) |
-| `npx tsx server/quizzes-cli.ts init` | Eenmalig: versiebeheer van `quizzes/` starten (met alle bestaande quizzes) |
-| `npx tsx server/quizzes-cli.ts adopt <naam>.json` | Een met de hand in `quizzes/` gezet bestand vastleggen als nieuwe versie |
-| `git -C quizzes log --oneline` | Versiegeschiedenis van de quizzes bekijken |
+| `bin/jukequiz account admin <e-mail>` | Account (eerst aanmelden op de site) actief en admin maken; de eerste krijgt de eigen kamer en de quizzes uit `quizzes/` |
+| `bin/jukequiz account lijst` | Alle accounts met hun status |
+| `bin/jukequiz account import <bestand.json> [e-mail]` | Een quiz-bestand in de database zetten (standaard bij de eigenaar van de eigen kamer) |
+| `bin/jukequiz account nieuwe-sleutel` | Nieuwe host-sleutel (256 bit) voor de eigen kamer; daarna de service herstarten |
 | `sudo journalctl -u jukequiz -n 20 --no-pager` | Laatste logregels |
 | `sudo journalctl -u jukequiz -f` | Logs live volgen (stoppen met Ctrl+C) |
 
@@ -401,7 +416,9 @@ Nieuwe quizzes hebben geen herstart nodig: ververs het host-paneel of de editor.
 
 | Adres | Wat het is |
 |---|---|
-| `/` | Startpagina: Spelen, Hosten, Nieuwe quiz, Bewerken of Tv-scherm |
+| `/` | Startpagina: Spelen, Inloggen, Hosten, Nieuwe quiz, Bewerken, Tv-scherm of Beheer |
+| `/#/account` | Inloggen, aanmelden (beta), wachtwoord wijzigen |
+| `/#/beheer` | Admins: aanmeldingen goedkeuren en accounts beheren |
 | `/#/play` | Spelers: kamercode en naam invullen |
 | `/#/tv?key=…` | Tv-scherm (intern), link uit de terminal of log |
 | `/#/tv` | Tv-scherm (extern): toont een koppelcode als *Tv-scherm* op Extern staat |

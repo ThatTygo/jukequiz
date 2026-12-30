@@ -1,5 +1,6 @@
 <script lang="ts">
   import { savedHostKey, saveHostKey } from './key.ts';
+  import { me, post, type Me } from './account.ts';
   import Icon from './Icon.svelte';
 
   // Hosten, editen en het tv-scherm hebben de host-sleutel nodig; die onthoudt dit apparaat na de eerste keer.
@@ -10,8 +11,20 @@
   // Meerdere kamers (MULTI_ROOM=1 op de server): iedereen kan een eigen kamer maken; bewerken blijft voor de eigen kamer.
   let multi = $state(false);
   fetch('/api/info').then((r) => r.json()).then((j) => (multi = !!j.multi)).catch(() => {});
-  /** Sleutel van een gastkamer ("CODE-geheim"): geen editor. */
-  const owner = $derived(!multi || (!!key && !key.includes('-')));
+  // Ingelogd: de sleutel van je eigen kamer komt van de server (hoeft niet ingetypt).
+  let user = $state<Me | null>();
+  me().then((u) => {
+    user = u;
+    if (u?.key) saveHostKey(u.key), (key = u.key);
+  });
+  /** Bewerken: ingelogd, of (zonder account) met de host-sleutel van de eigen kamer; gastkamers ("CODE-geheim") niet. */
+  const owner = $derived(!!user || (!!key && !key.includes('-')));
+  async function logout() {
+    await post('uitloggen').catch(() => {});
+    saveHostKey('');
+    key = '';
+    user = null;
+  }
 
   async function newRoom() {
     error = '';
@@ -56,6 +69,13 @@
       <span class="txt"><b>Spelen</b><small>Meedoen met de kamercode</small></span>
       <Icon name="chevron-right" />
     </a>
+    {#if user === null}
+      <a class="item" href="#/account">
+        <span class="ic"><Icon name="login" size={24} /></span>
+        <span class="txt"><b>Inloggen</b><small>Je eigen quizzes maken en hosten</small></span>
+        <Icon name="chevron-right" />
+      </a>
+    {/if}
     {#if multi}
       <button class="item" type="button" onclick={newRoom}>
         <span class="ic"><Icon name="plus" size={24} /></span>
@@ -65,13 +85,13 @@
     {/if}
     <button class="item" type="button" onclick={() => go('host')}>
       <span class="ic"><Icon name="adjustments-horizontal" size={24} /></span>
-      <span class="txt"><b>Hosten</b><small>{multi ? 'Verder in je kamer (met je host-sleutel)' : 'De quiz leiden'}</small></span>
+      <span class="txt"><b>Hosten</b><small>{user ? 'De quiz leiden in je eigen kamer' : multi ? 'Verder in je kamer (met je host-sleutel)' : 'De quiz leiden (met je host-sleutel)'}</small></span>
       <Icon name="chevron-right" />
     </button>
     {#if owner}
     <button class="item" type="button" onclick={() => go('new')}>
       <span class="ic"><Icon name="plus" size={24} /></span>
-      <span class="txt"><b>Nieuwe quiz</b><small>Van een Spotify-playlist of leeg</small></span>
+      <span class="txt"><b>Nieuwe quiz</b><small>{user && user.role !== 'admin' ? 'Een lege quiz die je zelf vult' : 'Van een Spotify-playlist of leeg'}</small></span>
       <Icon name="chevron-right" />
     </button>
     <button class="item" type="button" onclick={() => go('edit')}>
@@ -85,6 +105,13 @@
       <span class="txt"><b>Tv-scherm</b><small>{key ? 'Dit apparaat aan de tv' : 'Met koppelcode (Tv-scherm op Extern)'}</small></span>
       <Icon name="chevron-right" />
     </a>
+    {#if user?.role === 'admin'}
+      <a class="item" href="#/beheer">
+        <span class="ic"><Icon name="shield" size={24} /></span>
+        <span class="txt"><b>Beheer</b><small>Aanmeldingen goedkeuren en accounts beheren</small></span>
+        <Icon name="chevron-right" />
+      </a>
+    {/if}
     <a class="item" href="#/uitleg">
       <span class="ic"><Icon name="help-circle" size={24} /></span>
       <span class="txt"><b>Uitleg</b><small>Hoe werkt het? Voor spelers, hosts en quizmakers</small></span>
@@ -100,14 +127,16 @@
         <span class="eyebrow">Host-sleutel</span>
         <input bind:value={input} placeholder="Sleutel of hele host-link" autocomplete="off" required />
       </label>
-      <small class="muted">Eén keer per apparaat: daarna onthoudt dit apparaat hem voor hosten, bewerken en het tv-scherm. De sleutel staat in de host-link (<code>…?key=…</code>), bijvoorbeeld via <code>jukequiz links --vps</code>.</small>
+      <small class="muted">Eén keer per apparaat: daarna onthoudt dit apparaat hem voor hosten, bewerken en het tv-scherm. De sleutel staat in de host-link (<code>…?key=…</code>), bijvoorbeeld via <code>jukequiz links --vps</code>. Heb je een account? <a href="#/account">Log in</a>, dan hoeft dit niet.</small>
       <div class="row">
         <button>Verder</button>
         <button class="ghost" type="button" onclick={() => (asking = undefined)}>Annuleren</button>
       </div>
     </form>
   {/if}
-  {#if multi}<p class="foot"><a href="#/privacy">Privacy</a></p>{/if}
+  <p class="foot">
+    {#if user}<a href="#/account"><Icon name="user" size={15} /> {user.name}</a> · <button class="linkish" type="button" onclick={logout}>Uitloggen</button>&nbsp;· {:else if user === null}<a href="#/account?aanmelden=1">Aanmelden voor de beta</a> · {/if}<a href="#/privacy">Privacy</a>
+  </p>
 </main>
 
 <style>
@@ -134,5 +163,7 @@
   .row { display: flex; gap: 0.5rem; }
   code { font-size: 0.85em; }
   .foot { text-align: center; margin: 0; }
-  .foot a { color: var(--muted); }
+  .foot a, .linkish { color: var(--muted); }
+  .linkish { all: unset; cursor: pointer; text-decoration: underline; }
+  .foot a { display: inline-flex; align-items: center; gap: 0.2rem; }
 </style>
