@@ -1,70 +1,88 @@
 import express from 'express';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { randomBytes, randomInt } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { randomInt } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { Server, type Socket } from 'socket.io';
 import type { PlayCommand, PlayerPos } from '../shared/types.ts';
-import * as game from './game.ts';
 import { handleEdit } from './edit.ts';
 import { jobs, onJob } from './jobs.ts';
 import { accessToken, handleCallback, hasLogin, loginUrl } from './spotify.ts';
+import { byCode, byKey, create, flushAll, HOST_KEY, main, MULTI, saveSoon, sweep, type Room } from './rooms.ts';
+import { allow, clientIp, over } from './limits.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
-
-mkdirSync('data', { recursive: true });
-const HOST_KEY = existsSync('data/host-key.txt') ? readFileSync('data/host-key.txt', 'utf8').trim() : randomBytes(6).toString('hex');
-writeFileSync('data/host-key.txt', HOST_KEY);
 
 // Op een server (achter een https-proxy) is PUBLIC_URL gezet, bv. https://quiz.mijndomein.nl
 const PUBLIC_URL = process.env.PUBLIC_URL?.replace(/\/$/, '');
 const lanIp = Object.values(networkInterfaces()).flat().find((i) => i?.family === 'IPv4' && !i.internal)?.address ?? '127.0.0.1';
 const lanUrl = PUBLIC_URL ?? `http://${lanIp}:${PORT}`;
 const localUrl = PUBLIC_URL ?? `http://127.0.0.1:${PORT}`;
+/** Verbindingen tegelijk op dit proces; daarboven: "het is druk" in plaats van omvallen. Bijstellen na de belastingtest. */
+const MAX_SOCKETS = Number(process.env.MAX_SOCKETS) || 4000;
 
-// Intern: tv-scherm alleen via de tv-link met sleutel. Extern: een scherm zonder sleutel toont een koppelcode die de host intypt.
-type Screen = 'intern' | 'extern';
-let screen: Screen = existsSync('data/screen.txt') && readFileSync('data/screen.txt', 'utf8').trim() === 'extern' ? 'extern' : 'intern';
-const pending = new Map<string, Socket>(); // koppelcode → wachtend tv-scherm
+const pending = new Map<string, Socket>(); // koppelcode → wachtend tv-scherm (zonder sleutel)
 
 const app = express();
 const isLocal = (addr?: string) => !!addr && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(addr);
+const ipOf = (req: express.Request) => clientIp(req.socket.remoteAddress, req.headers['x-forwarded-for'], !!PUBLIC_URL);
 /**
- * Mag dit verzoek bij Spotify-token, login en fragmenten? Met de host-sleutel altijd.
- * Zonder sleutel alleen thuis vanaf de laptop zelf; achter een proxy (PUBLIC_URL) komt alles van 127.0.0.1, dus dan niet.
+ * Bij welke kamer hoort dit verzoek (Spotify-token, login, fragmenten)? Via de host-sleutel.
+ * Zonder sleutel alleen thuis vanaf de laptop zelf (eigen kamer); achter een proxy (PUBLIC_URL) komt alles van 127.0.0.1, dus dan niet.
  */
-const trusted = (req: express.Request) =>
-  req.query.key === HOST_KEY || req.get('x-host-key') === HOST_KEY || (!PUBLIC_URL && isLocal(req.socket.remoteAddress));
+const roomOf = (req: express.Request): Room | undefined =>
+  byKey(req.query.key) ?? byKey(req.get('x-host-key')) ?? (!PUBLIC_URL && isLocal(req.socket.remoteAddress) ? main : undefined);
 
 app.get('/auth/login', (req, res) => {
-  if (!trusted(req)) return res.status(403).send('Open de login via het host-paneel (link met sleutel).');
+  const room = roomOf(req);
+  if (!room) return res.status(403).send('Open de login via het host-paneel (link met sleutel).');
   try {
-    res.redirect(loginUrl());
+    const key = room === main ? HOST_KEY : String(req.query.key ?? req.get('x-host-key'));
+    res.redirect(loginUrl(room.tokenFile, `/#/tv?key=${encodeURIComponent(key)}`));
   } catch (e) {
     res.status(500).send(e instanceof Error ? e.message : String(e));
   }
 });
 app.get('/auth/callback', async (req, res) => {
   try {
-    await handleCallback(String(req.query.code));
-    res.redirect(`/#/tv?key=${HOST_KEY}`);
+    res.redirect(await handleCallback(String(req.query.code), String(req.query.state)));
   } catch (e) {
-    res.status(500).send(String(e));
+    res.status(500).send(e instanceof Error ? e.message : String(e));
   }
 });
 // Alleen het tv-scherm krijgt het Spotify-token, niet de telefoons.
 app.get('/api/spotify-token', async (req, res) => {
-  if (!trusted(req)) return res.status(403).end();
+  const room = roomOf(req);
+  if (!room) return res.status(403).end();
   try {
-    res.json({ token: await accessToken() });
+    res.json({ token: await accessToken(room.tokenFile) });
   } catch (e) {
     res.status(401).json({ error: String(e) });
   }
 });
-app.get('/api/info', (_req, res) => res.json({ lanUrl, style: game.currentStyle(), customStyle: game.currentStyle() === 'custom' ? game.state.customStyle : undefined }));
+app.get('/api/info', (_req, res) =>
+  res.json({
+    lanUrl,
+    style: main.game.currentStyle(),
+    customStyle: main.game.currentStyle() === 'custom' ? main.game.state.customStyle : undefined,
+    multi: MULTI,
+    contact: process.env.CONTACT_EMAIL || undefined,
+  }),
+);
+// Nieuwe gastkamer: geeft de host-sleutel (met daarin de kamercode).
+app.post('/api/rooms', (req, res) => {
+  if (!MULTI) return res.status(404).end();
+  const ip = ipOf(req);
+  if (ip && !allow(`kamer:${ip}`, 5, 3600_000)) return res.status(429).json({ error: 'Je hebt al veel kamers gemaakt. Probeer het over een uur opnieuw.' });
+  try {
+    res.json({ key: create().key });
+  } catch (e) {
+    res.status(503).json({ error: e instanceof Error ? e.message : String(e) });
+  }
+});
 // Deezer-fragment via de server (zelfde origin, zodat de tv het kan mixen). Alleen voor het tv-scherm.
 app.get('/api/preview/:id', async (req, res) => {
-  if (!trusted(req) || !/^\d+$/.test(req.params.id)) return res.status(403).end();
+  if (!roomOf(req) || !/^\d+$/.test(req.params.id)) return res.status(403).end();
   try {
     const track = await fetch(`https://api.deezer.com/track/${req.params.id}`).then((r) => r.json());
     if (!track.preview) return res.status(404).end();
@@ -75,95 +93,137 @@ app.get('/api/preview/:id', async (req, res) => {
     res.status(502).end();
   }
 });
-app.use('/media', (req, res, next) => (trusted(req) ? next() : res.status(403).end()), express.static('media'));
+app.use('/media', (req, res, next) => (roomOf(req) ? next() : res.status(403).end()), express.static('media'));
 app.use(express.static('dist'));
 
 const http = createServer(app);
-const io = new Server(http);
-onJob((job) => io.to('host').emit('job', job));
+// Gastkamers sturen alleen kleine berichten; de editor (alleen eigen kamer) stuurt hele quizzes (tot ±100 KB).
+const io = new Server(http, { maxHttpBufferSize: MULTI ? 512 * 1024 : 1e6 });
+onJob((job) => io.to('main:host').emit('job', job));
+
+// Socket.io-kamers per spelkamer: "<id>:host", "<id>:tv", "<id>:p:<speler>".
+const to = (room: Room, part: string) => io.to(`${room.id}:${part}`);
 
 // Timer met automatisch sluiten: bij elke wijziging opnieuw plannen.
-let autoClose: ReturnType<typeof setTimeout> | undefined;
-function scheduleAutoClose() {
-  clearTimeout(autoClose);
+function scheduleAutoClose(room: Room) {
+  const game = room.game;
+  clearTimeout(room.timers.autoClose);
   const { phase, deadline } = game.state;
   if (phase !== 'open' || !deadline || !game.timerSettings().autoClose) return;
   const qid = game.question()?.id;
-  autoClose = setTimeout(() => {
+  room.timers.autoClose = setTimeout(() => {
     if (game.state.phase === 'open' && game.state.deadline === deadline && game.question()?.id === qid) {
       game.next(); // sluiten = nakijken
-      broadcast();
+      broadcast(room);
     }
   }, Math.max(0, deadline - Date.now()));
 }
 
-let soon: ReturnType<typeof setTimeout> | undefined;
 /** Drukte van spelers (antwoorden, aanmelden, wifi die wegvalt): gebundeld, hooguit 4× per seconde een nieuwe stand. */
-const broadcastSoon = () => void (soon ??= setTimeout(broadcast, 250));
+const broadcastSoon = (room: Room) => void (room.timers.soon ??= setTimeout(() => broadcast(room), 250));
 
-function broadcast() {
-  clearTimeout(soon);
-  soon = undefined;
-  scheduleAutoClose();
-  saveSoon();
-  io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(), playing, screen });
-  io.to('tv').emit('state', { ...game.viewFor('tv'), lanUrl });
-  for (const [id, v] of game.playerViews()) io.to(`p:${id}`).emit('state', { ...v, playing });
+function broadcast(room: Room) {
+  const game = room.game;
+  clearTimeout(room.timers.soon);
+  room.timers.soon = undefined;
+  scheduleAutoClose(room);
+  saveSoon(room);
+  const { playing, screen } = room;
+  to(room, 'host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(room.tokenFile), playing, screen, guest: room.guest, locked: !!game.state.locked });
+  to(room, 'tv').emit('state', { ...game.viewFor('tv'), lanUrl });
+  for (const [id, v] of game.playerViews()) to(room, `p:${id}`).emit('state', { ...v, playing });
 }
 
-let playing = false; // gemeld door de tv
-let lastPos: PlayerPos | null = null; // afspeelbalk: laatst gemelde positie van de tv
-const play = (cmd?: PlayCommand, qid = game.question()?.id) => cmd && io.to('tv').emit('play', { ...cmd, qid });
-function syncConnected() {
+const play = (room: Room, cmd?: PlayCommand, qid = room.game.question()?.id) => cmd && to(room, 'tv').emit('play', { ...cmd, qid });
+function syncConnected(room: Room) {
   const rooms = io.sockets.adapter.rooms;
-  game.state.players.forEach((p) => (p.connected = !!rooms.get(`p:${p.id}`)?.size));
+  room.game.state.players.forEach((p) => (p.connected = !!rooms.get(`${room.id}:p:${p.id}`)?.size));
+}
+
+// ---------- grenzen per IP (alleen met meerdere kamers: thuis en op je eigen feestje zit iedereen op één wifi) ----------
+
+const perIp = new Map<string, number>();
+const ipOfSocket = (s: Socket) => clientIp(s.handshake.address, s.handshake.headers['x-forwarded-for'], !!PUBLIC_URL);
+io.use((socket, next) => {
+  if (io.engine.clientsCount > MAX_SOCKETS) return next(new Error('Het is nu te druk. Probeer het over een paar minuten opnieuw.'));
+  const ip = ipOfSocket(socket);
+  if (!MULTI || !ip) return next();
+  // Ruim: op schoolwifi en 4G delen tientallen telefoons één IP.
+  if (!allow(`verbinden:${ip}`, 300, 60_000) || (perIp.get(ip) ?? 0) >= 300) return next(new Error('Te veel verbindingen vanaf dit netwerk. Probeer het zo opnieuw.'));
+  perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
+  socket.on('disconnect', () => (perIp.get(ip)! > 1 ? perIp.set(ip, perIp.get(ip)! - 1) : perIp.delete(ip)));
+  // Berichten per verbinding: een concept gaat bij elke toetsaanslag, maar 25 per seconde haalt niemand met de hand.
+  let n = 0;
+  let since = Date.now();
+  socket.use((_packet, ok) => {
+    if (Date.now() - since > 1000) (n = 0), (since = Date.now());
+    if (++n > 25) return socket.disconnect(true);
+    ok();
+  });
+  next();
+});
+
+/** Deze verbinding hoort nu bij `room` (telt mee voor opruimen). */
+function bind(socket: Socket, room: Room) {
+  const old: Room | undefined = socket.data.room;
+  if (old === room) return;
+  if (old) old.sockets--;
+  room.sockets++;
+  room.lastActive = Date.now();
+  socket.data.room = room;
 }
 
 io.on('connection', (socket: Socket) => {
   const { role, key } = socket.handshake.auth as { role?: string; key?: string };
+  const keyed = byKey(key);
 
   if (role === 'host') {
-    if (key !== HOST_KEY) return socket.emit('fatal', 'Verkeerde host-sleutel'), socket.disconnect();
-    socket.join('host');
-    if (lastPos) socket.emit('pos', lastPos);
-    for (const job of [...jobs()].reverse()) socket.emit('job', job);
+    if (!keyed) return socket.emit('fatal', 'Verkeerde host-sleutel'), socket.disconnect();
+    const room = keyed;
+    const game = room.game;
+    bind(socket, room);
+    socket.join(`${room.id}:host`);
+    if (room.lastPos) socket.emit('pos', room.lastPos);
+    if (room === main) for (const job of [...jobs()].reverse()) socket.emit('job', job);
     socket.on('host', (msg: { action: string; [k: string]: any }, ack?: (r: { error?: string }) => void) => {
       try {
+        if (!msg || typeof msg !== 'object') return;
         switch (msg.action) {
           case 'load': game.loadQuiz(msg.file); break;
           case 'mode': game.setMode(msg.mode); break;
           case 'newRoom': {
             // Telefoons van de oude kamer terug naar het meedoen-scherm (anders blijven ze de oude stand tonen).
-            const rooms = game.state.players.map((p) => `p:${p.id}`);
+            const rooms = game.state.players.map((p) => `${room.id}:p:${p.id}`);
             if (rooms.length) io.to(rooms).emit('kicked'), io.socketsLeave(rooms);
             game.newRoom();
             break;
           }
+          case 'lock': game.setLocked(!!msg.on); break;
           case 'next':
           case 'skip': {
             const cmd = msg.action === 'next' ? game.next() : game.skip();
-            play(cmd);
+            play(room, cmd);
             // Nieuwe vraag zonder eigen fragment (rebus, vertaald): de onthulling van de vorige vraag stoppen.
-            if (!cmd && game.state.phase === 'open') io.to('tv').emit('pause');
+            if (!cmd && game.state.phase === 'open') to(room, 'tv').emit('pause');
             break;
           }
-          case 'back': game.back(); io.to('tv').emit('pause'); break;
+          case 'back': game.back(); to(room, 'tv').emit('pause'); break;
           case 'finish': game.finish(); break;
-          case 'restart': game.restart(); io.to('tv').emit('pause'); break;
+          case 'restart': game.restart(); to(room, 'tv').emit('pause'); break;
           case 'override': game.override(msg.qKey, msg.playerId, msg.part, msg.points); break;
-          case 'adjust': game.adjust(msg.playerId, msg.delta); break;
-          case 'kick': io.to(`p:${msg.playerId}`).emit('kicked'); game.kick(msg.playerId); break;
+          case 'adjust': game.adjust(msg.playerId, Number(msg.delta) || 0); break;
+          case 'kick': to(room, `p:${msg.playerId}`).emit('kicked'); game.kick(msg.playerId); break;
           case 'play': {
             // qid: een vraag uit het overzicht (fragment vooraf beluisteren), anders de huidige vraag
             const q = msg.qid ? game.findQuestion(String(msg.qid)) : game.question();
-            if (q) play(msg.what === 'reveal' ? game.revealAudio(q) : game.questionAudio(q), q.id);
+            if (q) play(room, msg.what === 'reveal' ? game.revealAudio(q) : game.questionAudio(q), q.id);
             break;
           }
-          case 'pause': io.to('tv').emit('pause'); break;
-          case 'resume': io.to('tv').emit('resume'); break;
+          case 'pause': to(room, 'tv').emit('pause'); break;
+          case 'resume': to(room, 'tv').emit('resume'); break;
           // Afspeelbalk: vanaf een punt spelen (zonder automatisch stoppen). De tv speelt verder wat hij al had,
           // of anders het standaardfragment van de huidige vraag.
-          case 'seek': io.to('tv').emit('seek', { positionMs: Math.max(0, Number(msg.positionMs) || 0), fallback: game.defaultAudio() }); break;
+          case 'seek': to(room, 'tv').emit('seek', { positionMs: Math.max(0, Number(msg.positionMs) || 0), fallback: game.defaultAudio() }); break;
           case 'showAnswers': game.setShowAnswers(!!msg.on); break;
           case 'style': game.setStyle(msg.style); break;
           case 'customStyle': game.setCustomStyle(msg.style); break;
@@ -172,27 +232,26 @@ io.on('connection', (socket: Socket) => {
           case 'addTime': game.addTime(15_000); break;
           case 'card': {
             const ev = game.giveCard(String(msg.playerId), msg.reason);
-            if (ev) io.to('tv').emit('card', ev), io.to(`p:${ev.playerId}`).emit('card', ev);
+            if (ev) to(room, 'tv').emit('card', ev), to(room, `p:${ev.playerId}`).emit('card', ev);
             break;
           }
           case 'uncard': game.removeCard(String(msg.playerId)); break;
           case 'screen':
-            screen = msg.screen === 'extern' ? 'extern' : 'intern';
-            writeFileSync('data/screen.txt', screen);
-            if (screen === 'intern') for (const s of pending.values()) s.emit('fatal', 'Koppelen staat uit'), s.disconnect();
+            room.screen = msg.screen === 'extern' ? 'extern' : 'intern';
+            if (room === main) writeFileSync('data/screen.txt', room.screen);
             break;
           case 'pair': {
             const code = String(msg.code ?? '').trim();
             const tv = pending.get(code);
             if (!tv) throw new Error(`Geen wachtend tv-scherm met code ${code}`);
             pending.delete(code);
-            tv.emit('paired', HOST_KEY); // tv onthoudt de sleutel en herlaadt
+            tv.emit('paired', key); // tv onthoudt de sleutel (met daarin de kamer) en herlaadt
             break;
           }
         }
         // Geen vraag in beeld (stand, intro, eind, lobby): muziek van de onthulling stoppen.
-        if (['next', 'skip'].includes(msg.action) && ['scores', 'intro', 'end', 'lobby'].includes(game.state.phase)) io.to('tv').emit('pause');
-        broadcast();
+        if (['next', 'skip'].includes(msg.action) && ['scores', 'intro', 'end', 'lobby'].includes(game.state.phase)) to(room, 'tv').emit('pause');
+        broadcast(room);
         ack?.({});
       } catch (e) {
         ack?.({ error: e instanceof Error ? e.message : String(e) });
@@ -200,10 +259,13 @@ io.on('connection', (socket: Socket) => {
     });
     socket.on('edit', async (msg: { action: string; [k: string]: any }, ack?: (r: { result?: unknown; error?: string }) => void) => {
       try {
+        // Quizzes maken en bewerken (Spotify-import, Claude, ffmpeg) alleen vanuit de eigen kamer.
+        if (room !== main) throw new Error('Bewerken kan alleen in de eigen kamer van deze server');
         const result = await handleEdit(msg, {
+          game,
           gameChanged: (pause) => {
-            if (pause) io.to('tv').emit('pause');
-            broadcast();
+            if (pause) to(room, 'tv').emit('pause');
+            broadcast(room);
           },
         });
         ack?.({ result });
@@ -212,79 +274,93 @@ io.on('connection', (socket: Socket) => {
       }
     });
   } else if (role === 'tv') {
-    if (key !== HOST_KEY && (PUBLIC_URL || !isLocal(socket.handshake.address))) {
-      if (screen === 'intern' || pending.size >= 20) {
-        socket.emit('fatal', 'Dit tv-scherm heeft geen sleutel. Gebruik de tv-link uit de terminal, of zet in het host-paneel Tv-scherm op extern en herlaad deze pagina');
+    if (!keyed && (PUBLIC_URL || !isLocal(socket.handshake.address))) {
+      // Zonder sleutel: koppelcode tonen die de host intypt. Met meerdere kamers altijd (een gastkamer heeft geen tv-link nodig).
+      const ip = ipOfSocket(socket);
+      if ((!MULTI && main.screen === 'intern') || pending.size >= 1000 || (ip && [...pending.values()].filter((s) => ipOfSocket(s) === ip).length >= 3)) {
+        socket.emit('fatal', MULTI
+          ? 'Er wachten al te veel tv-schermen op een koppelcode. Probeer het zo opnieuw'
+          : 'Dit tv-scherm heeft geen sleutel. Gebruik de tv-link uit de terminal, of zet in het host-paneel Tv-scherm op extern en herlaad deze pagina');
         return socket.disconnect();
       }
       let code: string;
-      do code = String(randomInt(1000, 10000)); while (pending.has(code));
+      do code = String(randomInt(100_000, 1_000_000)); while (pending.has(code));
       pending.set(code, socket);
       socket.on('disconnect', () => pending.get(code) === socket && pending.delete(code));
       return socket.emit('pair', code);
     }
-    socket.join('tv');
-    socket.on('tvlog', (m) => console.log('[tv]', JSON.stringify(m)));
+    const room = keyed ?? main; // thuis op de laptop zelf mag het zonder sleutel
+    bind(socket, room);
+    socket.join(`${room.id}:tv`);
+    socket.on('tvlog', (m) => console.log(`[tv ${room.id}]`, JSON.stringify(m)?.slice(0, 2000)));
     socket.on('tvpos', (p: PlayerPos | null) => {
-      lastPos = p;
-      io.to('host').emit('pos', p);
+      room.lastPos = p;
+      to(room, 'host').emit('pos', p);
     });
     socket.on('tvplaying', (p) => {
-      if (playing !== !!p) (playing = !!p), broadcast();
+      if (room.playing !== !!p) (room.playing = !!p), broadcast(room);
     });
   } else {
     // Herverbinding van een bekende speler: meteen koppelen, vóór de berichten die de telefoon tijdens de hapering bewaarde.
-    const pid = (socket.handshake.auth as { id?: unknown }).id;
-    if (typeof pid === 'string' && game.state.players.some((p) => p.id === pid)) {
-      socket.join(`p:${pid}`);
+    const { id: pid, code } = socket.handshake.auth as { id?: unknown; code?: unknown };
+    const room = byCode(code) ?? (MULTI ? undefined : main);
+    if (room && typeof pid === 'string' && room.game.state.players.some((p) => p.id === pid)) {
+      bind(socket, room);
+      socket.join(`${room.id}:p:${pid}`);
       socket.data.playerId = pid;
-      syncConnected();
-    } else socket.emit('state', game.viewFor('player')); // nog niet aangemeld: lobby-info (bv. team-modus)
+      syncConnected(room);
+    } else if (room) socket.emit('state', room.game.viewFor('player')); // nog niet aangemeld: lobby-info (bv. team-modus)
   }
 
   // Alles hieronder komt van onbekende telefoons: nooit aannemen dat de vorm klopt (een fout hier stopt anders de hele server).
   socket.on('join', (msg: { code?: unknown; name?: unknown; id?: unknown }, ack: unknown) => {
     if (!msg || typeof msg !== 'object' || typeof ack !== 'function') return;
-    const r = game.join(String(msg.code ?? ''), String(msg.name ?? ''), typeof msg.id === 'string' ? msg.id : undefined);
-    if (r.id) socket.join(`p:${r.id}`), (socket.data.playerId = r.id);
+    const ip = ipOfSocket(socket);
+    // Kamercodes raden: na 20 foute codes in 10 minuten even niet meer.
+    if (MULTI && ip && over(`foute-code:${ip}`, 20)) return ack({ error: 'Te vaak een verkeerde kamercode. Probeer het over 10 minuten opnieuw.' });
+    const room = byCode(msg.code);
+    if (!room) {
+      if (MULTI && ip) allow(`foute-code:${ip}`, 20, 10 * 60_000);
+      return ack({ error: 'Onbekende kamercode' });
+    }
+    const old: Room | undefined = socket.data.room;
+    if (old && old !== room && socket.data.playerId) socket.leave(`${old.id}:p:${socket.data.playerId}`), syncConnected(old), broadcastSoon(old);
+    const r = room.game.join(room.game.state.code, String(msg.name ?? ''), typeof msg.id === 'string' ? msg.id : undefined);
+    if (r.id) bind(socket, room), socket.join(`${room.id}:p:${r.id}`), (socket.data.playerId = r.id);
     ack(r);
-    broadcastSoon();
+    broadcastSoon(room);
   });
 
-  // Antwoorden: game.cleanAnswer houdt alleen de bekende velden over, met de juiste soort en lengte.
+  // Antwoorden: cleanAnswer houdt alleen de bekende velden over, met de juiste soort en lengte.
   socket.on('answer', (answer: unknown) => {
-    if (socket.data.playerId) game.submit(socket.data.playerId, answer), broadcastSoon();
+    const room: Room | undefined = socket.data.room;
+    if (room && socket.data.playerId) room.game.submit(socket.data.playerId, answer), broadcastSoon(room);
   });
   // Concept: niemand hoeft het te zien, dus geen broadcast.
   socket.on('draft', (answer: unknown) => {
-    if (socket.data.playerId) game.draft(socket.data.playerId, answer);
+    const room: Room | undefined = socket.data.room;
+    if (room && socket.data.playerId) room.game.draft(socket.data.playerId, answer);
   });
 
   socket.on('disconnect', () => {
-    if (role === 'tv') (playing = false), (lastPos = null), io.to('host').emit('pos', null);
-    syncConnected();
-    broadcastSoon();
+    const room: Room | undefined = socket.data.room;
+    if (!room) return;
+    room.sockets--;
+    room.lastActive = Date.now();
+    if (role === 'tv') (room.playing = false), (room.lastPos = null), to(room, 'host').emit('pos', null);
+    syncConnected(room);
+    broadcastSoon(room);
   });
 
-  broadcastSoon();
+  if (socket.data.room) broadcastSoon(socket.data.room);
 });
 
-// Spelstand bewaren kost bij 100+ spelers meer dan alles uitrekenen en versturen samen (1+ MB JSON naar schijf):
-// hooguit 1× per seconde, en altijd bij afsluiten (herstart, deploy, Ctrl+C).
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
-function saveSoon() {
-  saveTimer ??= setTimeout(() => {
-    saveTimer = undefined;
-    try {
-      game.save();
-    } catch (e) {
-      console.error('Spelstand opslaan mislukt:', e); // bv. schijf vol: spel loopt door, volgende keer opnieuw
-    }
-  }, 1000);
-}
+if (MULTI) setInterval(sweep, 60_000).unref();
+
+// Bij afsluiten (herstart, deploy, Ctrl+C) wachtende spelstanden nog wegschrijven.
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
   process.on(sig, () => {
-    if (saveTimer) clearTimeout(saveTimer), game.save();
+    flushAll();
     process.exit(0);
   });
 }
@@ -300,10 +376,10 @@ http.on('error', (e: NodeJS.ErrnoException) => {
 // Op een server alleen bereikbaar via de proxy; thuis ook via de wifi.
 // HOST: bv. 172.17.0.1 als de proxy in Docker draait (zie README)
 http.listen(PORT, process.env.HOST ?? (PUBLIC_URL ? '127.0.0.1' : '0.0.0.0'), () => {
-  console.log(`\n🎵 Muziekquiz draait\n`);
+  console.log(`\n🎵 Muziekquiz draait${MULTI ? ' (meerdere kamers)' : ''}\n`);
   console.log(`  Tv-scherm:                  ${localUrl}/#/tv?key=${HOST_KEY}`);
   console.log(`  Host-paneel:                ${localUrl}/#/host?key=${HOST_KEY}`);
   if (!PUBLIC_URL) console.log(`  Host-paneel op telefoon:    ${lanUrl}/#/host?key=${HOST_KEY}`);
   console.log(`  Spelers:                    ${lanUrl}\n`);
-  if (!hasLogin()) console.log(`  ⚠ Nog niet ingelogd bij Spotify: open ${localUrl}/auth/login?key=${HOST_KEY}\n`);
+  if (!hasLogin(main.tokenFile)) console.log(`  ⚠ Nog niet ingelogd bij Spotify: open ${localUrl}/auth/login?key=${HOST_KEY}\n`);
 });

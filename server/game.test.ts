@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Question, Quiz, Song } from '../shared/types.ts';
-import * as game from './game.ts';
+import { cleanAnswer, createGame, MAX_PLAYERS } from './game.ts';
+
+const game = createGame(process.env.GAME_FILE!);
 
 const song = (title: string, year: number): Song => ({ title, artists: ['X'], year, startMs: 0, durationMs: 1 });
 const q = (id: string, year: number): Question => ({ id, type: 'year_exact', songs: [song(id, year)] });
@@ -259,7 +261,7 @@ test('phones get only their own rank (ties share a place), not the player list; 
   assert.deepEqual([views.p.me?.rank, views.p2.me?.rank, views.p3.me?.rank], [1, 1, 3]);
   assert.deepEqual(views.p.players, []);
   assert.equal(game.viewFor('tv').players.length, 3);
-  game.state.players = Array.from({ length: game.MAX_PLAYERS }, (_, i) => ({ id: `x${i}`, name: `x${i}`, connected: true, adjust: 0 }));
+  game.state.players = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ id: `x${i}`, name: `x${i}`, connected: true, adjust: 0 }));
   assert.match(game.join(game.state.code, 'Nog een').error ?? '', /Vol/);
   game.state.players = [];
 });
@@ -296,13 +298,13 @@ test('host can grade while the question is open; a different answer afterwards n
 });
 
 test('answers from phones are cleaned: wrong types never crash grading or turn scores into NaN', () => {
-  assert.equal(game.cleanAnswer(null), undefined);
-  assert.equal(game.cleanAnswer('x'), undefined);
-  assert.equal(game.cleanAnswer({ year: NaN }), undefined);
-  assert.deepEqual(game.cleanAnswer({ year: 1984.6, extra: 'x' }), { year: 1985 });
-  assert.deepEqual(game.cleanAnswer({ title: 5, artist: 'a'.repeat(500) }), { title: '', artist: 'a'.repeat(200) });
-  assert.deepEqual(game.cleanAnswer({ items: [null, { title: 'x' }] }), { items: [{ title: '', artist: '' }, { title: 'x', artist: '' }] });
-  assert.deepEqual(game.cleanAnswer({ order: [2, 'x', 0] }), { order: [2, 0] });
+  assert.equal(cleanAnswer(null), undefined);
+  assert.equal(cleanAnswer('x'), undefined);
+  assert.equal(cleanAnswer({ year: NaN }), undefined);
+  assert.deepEqual(cleanAnswer({ year: 1984.6, extra: 'x' }), { year: 1985 });
+  assert.deepEqual(cleanAnswer({ title: 5, artist: 'a'.repeat(500) }), { title: '', artist: 'a'.repeat(200) });
+  assert.deepEqual(cleanAnswer({ items: [null, { title: 'x' }] }), { items: [{ title: '', artist: '' }, { title: 'x', artist: '' }] });
+  assert.deepEqual(cleanAnswer({ order: [2, 'x', 0] }), { order: [2, 0] });
 
   start(quiz([q('a', 1970)]));
   game.next();

@@ -71,7 +71,7 @@ test('grade order and medley', () => {
 });
 
 test('back is the reverse of next', async () => {
-  const game = await import('./game.ts');
+  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!);
   game.state.quiz = { title: 't', rounds: [
     { type: 'year_decade', title: 'a', questions: [{ type: 'year_decade', options: [1970], songs: [song('x', ['X'], 1975)] }, { type: 'year_decade', options: [1970], songs: [song('y', ['Y'], 1975)] }] },
     { type: 'year_decade', title: 'b', questions: [{ type: 'year_decade', options: [1970], songs: [song('z', ['Z'], 1975)] }] },
@@ -98,7 +98,7 @@ test('back is the reverse of next', async () => {
 });
 
 test('finish returns to lobby with scores cleared', async () => {
-  const game = await import('./game.ts');
+  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!);
   game.loadQuiz('demo.json');
   Object.assign(game.state, { phase: 'end', answers: { '0.0': { p: { parts: [{ label: 'x', points: 2, max: 2, verdict: 'ok' }] } } }, players: [{ id: 'p', name: 'P', connected: true, adjust: 3 }] });
   game.finish();
@@ -108,7 +108,7 @@ test('finish returns to lobby with scores cleared', async () => {
 });
 
 test('restart stops a running game: lobby, scores and cards cleared, players stay', async () => {
-  const game = await import('./game.ts');
+  const game = (await import('./game.ts')).createGame(process.env.GAME_FILE!);
   game.loadQuiz('demo.json');
   Object.assign(game.state, { players: [{ id: 'p', name: 'P', connected: true, adjust: 4, cards: [{ at: 1 }] }] });
   game.next(); game.next(); // midden in het spel

@@ -94,7 +94,7 @@
         <div class="vis">
           <div class="tv small"><div class="tscreen qr"><span class="qrbox"><Icon name="qrcode" size={44} /></span><span><small>Kamercode</small><b class="code">ABCD</b></span></div><div class="stand"></div></div>
         </div>
-        <div class="txt"><b>1. Scan de QR-code op de tv</b><p>Richt je camera op de QR-code in de lobby. Geen camera? Ga naar het adres op de tv en typ de <b>kamercode</b> (4 letters).</p></div>
+        <div class="txt"><b>1. Scan de QR-code op de tv</b><p>Richt je camera op de QR-code in de lobby. Geen camera? Ga naar het adres op de tv en typ de <b>kamercode</b> (4 of 6 letters).</p></div>
       </li>
       <li>
         <div class="vis">

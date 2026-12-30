@@ -9,25 +9,27 @@ import { jobs, runJob } from './jobs.ts';
 import { addQuestions, editQuestion, reviewQuiz, reviewRound } from './claudeEdit.ts';
 import { chorusStart, lyrics, musicBrainzYear, searchTrack, searchTracks, trackByUri, verified, type Track } from '../prep/sources.ts';
 import { song as toSong } from '../prep/build.ts';
-import * as game from './game.ts';
+import { defaultSettings, saveDefaults, type Game } from './game.ts';
 import * as quizzes from './quizzes.ts';
 
 export interface EditHooks {
   /** De geladen quiz is aangepast: opnieuw uitzenden; `pause` als de tv moet stoppen. */
   gameChanged(pause: boolean): void;
+  /** Het spel van de eigen kamer (de editor hoort alleen daarbij). */
+  game: Game;
 }
 
 export async function handleEdit(msg: { action: string; [k: string]: any }, hooks: EditHooks): Promise<unknown> {
   switch (msg.action) {
     case 'list':
-      return { quizzes: quizzes.list(), backup: quizzes.backupStatus(), loaded: game.state.quizFile, phase: game.state.phase };
+      return { quizzes: quizzes.list(), backup: quizzes.backupStatus(), loaded: hooks.game.state.quizFile, phase: hooks.game.state.phase };
     case 'read':
       return quizzes.read(msg.file);
     case 'save': {
       const quiz = msg.quiz as Quiz;
       const before = quizzes.listFiles().includes(msg.file) ? quizzes.read(msg.file) : undefined;
       quizzes.save(msg.file, quiz, msg.message || undefined);
-      if (msg.file === game.state.quizFile) hooks.gameChanged(game.applyQuiz(msg.file, quiz));
+      if (msg.file === hooks.game.state.quizFile) hooks.gameChanged(hooks.game.applyQuiz(msg.file, quiz));
       const saved = quizzes.read(msg.file);
       const mixJob = remixChanged(msg.file, before, saved, hooks);
       return { quiz: saved, mixJob: mixJob?.id };
@@ -35,10 +37,10 @@ export async function handleEdit(msg: { action: string; [k: string]: any }, hook
     case 'jobs':
       return jobs();
     case 'defaults':
-      return game.defaultSettings();
+      return defaultSettings();
     case 'saveDefaults': {
-      const saved = game.saveDefaults(msg.settings);
-      if (!game.state.quiz.settings) game.applySettings(), hooks.gameChanged(false); // geladen quiz volgt de standaard
+      const saved = saveDefaults(msg.settings);
+      if (!hooks.game.state.quiz.settings) hooks.game.applySettings(), hooks.gameChanged(false); // geladen quiz volgt de standaard
       return saved;
     }
     case 'claude': {
@@ -62,7 +64,7 @@ export async function handleEdit(msg: { action: string; [k: string]: any }, hook
       return quizzes.history(msg.file);
     case 'restore': {
       const quiz = quizzes.restore(msg.file, msg.rev);
-      if (msg.file === game.state.quizFile) hooks.gameChanged(game.applyQuiz(msg.file, quiz));
+      if (msg.file === hooks.game.state.quizFile) hooks.gameChanged(hooks.game.applyQuiz(msg.file, quiz));
       return quiz;
     }
     case 'createEmpty':
@@ -71,7 +73,7 @@ export async function handleEdit(msg: { action: string; [k: string]: any }, hook
       return quizzes.copy(msg.file, String(msg.title ?? ''));
     case 'rename': {
       const to = quizzes.rename(msg.file, msg.to);
-      if (game.state.quizFile === msg.file) (game.state.quizFile = to), hooks.gameChanged(false);
+      if (hooks.game.state.quizFile === msg.file) (hooks.game.state.quizFile = to), hooks.gameChanged(false);
       return to;
     }
     case 'remove':
@@ -165,7 +167,7 @@ function remixChanged(file: string, before: Quiz | undefined, after: Quiz, hooks
       if (m && m.key === songsKey(q)) (m.mix ? (q.mix = m.mix) : delete q.mix);
     }
     quizzes.save(file, quiz, `${file}: medley-mix bijgewerkt`);
-    if (file === game.state.quizFile) hooks.gameChanged(game.applyQuiz(file, quiz));
+    if (file === hooks.game.state.quizFile) hooks.gameChanged(hooks.game.applyQuiz(file, quiz));
     return { file, mixes: Object.fromEntries([...mixes].map(([id, m]) => [id, m.mix ?? null])) };
   });
 }

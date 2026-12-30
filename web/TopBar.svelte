@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 
-  let { active, hostKey, editFile, children }: { active: 'host' | 'edit' | 'play' | 'uitleg'; hostKey?: string; editFile?: string; children?: Snippet } = $props();
+  let { active, hostKey, editFile, canEdit = true, children }: { active: 'host' | 'edit' | 'play' | 'uitleg'; hostKey?: string; editFile?: string; canEdit?: boolean; children?: Snippet } = $props();
   const k = $derived(hostKey ? `?key=${encodeURIComponent(hostKey)}` : '');
 </script>
 
@@ -11,7 +11,7 @@
   {#if hostKey}
     <nav>
       <a class={{ active: active === 'host' }} href="#/host{k}">Hosten</a>
-      <a class={{ active: active === 'edit' }} href="#/edit{k}{editFile ? `&file=${encodeURIComponent(editFile)}` : ''}">Bewerken</a>
+      {#if canEdit}<a class={{ active: active === 'edit' }} href="#/edit{k}{editFile ? `&file=${encodeURIComponent(editFile)}` : ''}">Bewerken</a>{/if}
       <a href="#/tv{k}" target="_blank" rel="noopener">Tv-scherm <Icon name="external-link" size={14} /></a>
       <a class={{ active: active === 'uitleg' }} href="#/uitleg">Uitleg</a>
     </nav>

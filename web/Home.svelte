@@ -6,6 +6,26 @@
   let key = $state(savedHostKey());
   let asking = $state<'host' | 'edit' | 'new'>();
   let input = $state('');
+  let error = $state('');
+  // Meerdere kamers (MULTI_ROOM=1 op de server): iedereen kan een eigen kamer maken; bewerken blijft voor de eigen kamer.
+  let multi = $state(false);
+  fetch('/api/info').then((r) => r.json()).then((j) => (multi = !!j.multi)).catch(() => {});
+  /** Sleutel van een gastkamer ("CODE-geheim"): geen editor. */
+  const owner = $derived(!multi || (!!key && !key.includes('-')));
+
+  async function newRoom() {
+    error = '';
+    try {
+      const r = await fetch('/api/rooms', { method: 'POST' });
+      const j = await r.json().catch(() => ({ error: 'Kamer maken mislukt' }));
+      if (!r.ok) return void (error = j.error ?? 'Kamer maken mislukt');
+      saveHostKey(j.key);
+      key = j.key;
+      location.hash = withKey('host', j.key);
+    } catch {
+      error = 'Geen verbinding met de server';
+    }
+  }
 
   const withKey = (route: string, k: string) => `#/${route}${k ? `?key=${encodeURIComponent(k)}` : ''}`;
   // 'new' = editor met meteen het formulier voor een nieuwe quiz
@@ -16,7 +36,7 @@
   }
   function submit(e: Event) {
     e.preventDefault();
-    const k = (input.match(/key=([0-9a-f]+)/)?.[1] ?? input).trim(); // hele link plakken mag ook
+    const k = (input.match(/key=([\w-]+)/)?.[1] ?? input).trim(); // hele link plakken mag ook
     if (!k) return;
     saveHostKey(k);
     key = k;
@@ -36,11 +56,19 @@
       <span class="txt"><b>Spelen</b><small>Meedoen met de kamercode</small></span>
       <Icon name="chevron-right" />
     </a>
+    {#if multi}
+      <button class="item" type="button" onclick={newRoom}>
+        <span class="ic"><Icon name="plus" size={24} /></span>
+        <span class="txt"><b>Nieuwe kamer</b><small>Zelf een quiz hosten, met je eigen kamercode</small></span>
+        <Icon name="chevron-right" />
+      </button>
+    {/if}
     <button class="item" type="button" onclick={() => go('host')}>
       <span class="ic"><Icon name="adjustments-horizontal" size={24} /></span>
-      <span class="txt"><b>Hosten</b><small>De quiz leiden</small></span>
+      <span class="txt"><b>Hosten</b><small>{multi ? 'Verder in je kamer (met je host-sleutel)' : 'De quiz leiden'}</small></span>
       <Icon name="chevron-right" />
     </button>
+    {#if owner}
     <button class="item" type="button" onclick={() => go('new')}>
       <span class="ic"><Icon name="plus" size={24} /></span>
       <span class="txt"><b>Nieuwe quiz</b><small>Van een Spotify-playlist of leeg</small></span>
@@ -51,6 +79,7 @@
       <span class="txt"><b>Bewerken</b><small>Quizzes maken en aanpassen</small></span>
       <Icon name="chevron-right" />
     </button>
+    {/if}
     <a class="item" href={withKey('tv', key)}>
       <span class="ic"><Icon name="device-tv" size={24} /></span>
       <span class="txt"><b>Tv-scherm</b><small>{key ? 'Dit apparaat aan de tv' : 'Met koppelcode (Tv-scherm op Extern)'}</small></span>
@@ -62,6 +91,8 @@
       <Icon name="chevron-right" />
     </a>
   </nav>
+
+  {#if error}<p class="card wrong">{error}</p>{/if}
 
   {#if asking}
     <form class="card keyform" onsubmit={submit}>
@@ -76,6 +107,7 @@
       </div>
     </form>
   {/if}
+  {#if multi}<p class="foot"><a href="#/privacy">Privacy</a></p>{/if}
 </main>
 
 <style>
@@ -101,4 +133,6 @@
   .keyform label { display: grid; gap: 0.35rem; }
   .row { display: flex; gap: 0.5rem; }
   code { font-size: 0.85em; }
+  .foot { text-align: center; margin: 0; }
+  .foot a { color: var(--muted); }
 </style>

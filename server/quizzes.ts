@@ -83,7 +83,7 @@ function push() {
 
 // ---------- lezen en schrijven ----------
 
-export const listFiles = () => (existsSync(DIR) ? readdirSync(DIR).filter((f) => /^[a-z0-9][a-z0-9-]*\.json$/.test(f)).sort() : []);
+export const listFiles = (dir = DIR) => (existsSync(dir) ? readdirSync(dir).filter((f) => /^[a-z0-9][a-z0-9-]*\.json$/.test(f)).sort() : []);
 
 export function list() {
   return listFiles().map((file) => {
@@ -97,11 +97,12 @@ export function list() {
 }
 
 /** Leest een quiz. Ontbrekende vraag-ID's worden toegevoegd en meteen opgeslagen, zodat spel en editor dezelfde ID's zien. */
-export function read(file: string): Quiz {
+export function read(file: string, dir = DIR): Quiz {
   checkName(file);
-  if (!existsSync(`${DIR}/${file}`)) throw new Error('Quiz niet gevonden');
-  const quiz: Quiz = JSON.parse(readFileSync(`${DIR}/${file}`, 'utf8'));
-  if (withIds(quiz)) save(file, quiz, `${file}: vraag-ID's toegevoegd`);
+  if (!existsSync(`${dir}/${file}`)) throw new Error('Quiz niet gevonden');
+  const quiz: Quiz = JSON.parse(readFileSync(`${dir}/${file}`, 'utf8'));
+  // Catalogus (andere map) is alleen-lezen: ID's dan alleen in het geheugen.
+  if (withIds(quiz) && dir === DIR) save(file, quiz, `${file}: vraag-ID's toegevoegd`);
   return quiz;
 }
 

@@ -14,9 +14,10 @@
 
   // Speler-ID gaat mee bij elke herverbinding: een antwoord dat tijdens een wifi-hapering werd ingestuurd,
   // komt dan meteen goed aan (socket.io verstuurt zulke berichten nog vóór 'connect' en dus vóór opnieuw aanmelden).
-  const { socket, store } = connect(() => ({ role: 'player', id: localStorage.getItem('mq-id') ?? '' }));
   // Via de QR-code op de tv: kamercode staat in de link (…/#/play?code=ABCD)
-  const linkCode = new URLSearchParams(location.hash.split('?')[1] ?? '').get('code')?.toUpperCase().slice(0, 4);
+  const linkCode = new URLSearchParams(location.hash.split('?')[1] ?? '').get('code')?.toUpperCase().slice(0, 6);
+  // Kamercode ook mee: met meerdere kamers weet de server zo bij welke kamer deze telefoon hoort.
+  const { socket, store } = connect(() => ({ role: 'player', id: localStorage.getItem('mq-id') ?? '', code: linkCode || localStorage.getItem('mq-code') || '' }));
   let code = $state(linkCode || localStorage.getItem('mq-code') || '');
   let name = $state(localStorage.getItem('mq-name') ?? '');
   let id = $state(localStorage.getItem('mq-id') ?? '');
@@ -67,7 +68,7 @@
     <form class="card join" onsubmit={join}>
       <h1>Meedoen</h1>
       <p class="muted">Vul de kamercode in die op de tv staat.</p>
-      <label><span class="eyebrow">Kamercode</span><input class="code" bind:value={code} maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" /></label>
+      <label><span class="eyebrow">Kamercode</span><input class="code" bind:value={code} maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="ABCD" /></label>
       <label><span class="eyebrow">{v?.mode === 'teams' ? 'Teamnaam' : 'Naam'}</span><input bind:value={name} maxlength="24" /></label>
       <button disabled={!store.connected}>Meedoen</button>
       {#if error}<p class="wrong">{error}</p>{/if}
@@ -129,7 +130,7 @@
       {/if}
     </section>
   {/if}
-  {#if !store.connected}<p class="card wrong center">Verbinding kwijt… opnieuw verbinden</p>{/if}
+  {#if store.fatal}<p class="card wrong center">{store.fatal}</p>{:else if !store.connected}<p class="card wrong center">Verbinding kwijt… opnieuw verbinden</p>{/if}
 </main>
 
 {#if cardEv}<CardShow ev={cardEv} onclose={() => (cardEv = undefined)} />{/if}

@@ -199,7 +199,7 @@ Op de VPS draait het spel én de quiz-editor: quizzes maken, bewerken en spelen 
    (Of `sudo journalctl -u muziekquiz -n 20 --no-pager`.) Je ziet de tv-link, de host-link en de Spotify-login, allemaal met `?key=…`. Open de login één keer en log in bij Spotify. Test met `curl -sI https://quiz.mijndomein.nl | head -1` (moet `200` geven).
 10. **Spelen:** open de tv-link in Chrome op de laptop aan de tv (of `https://quiz.mijndomein.nl` → *Tv-scherm*). Spelers gaan naar `https://quiz.mijndomein.nl` en kiezen *Spelen*.
 
-   **Extern tv-scherm** (geen lange link intypen): zet in het host-paneel *Tv-scherm* op **Extern**. Open op het scherm `https://quiz.mijndomein.nl/#/tv`; dat toont een koppelcode van 4 cijfers. Typ die in het host-paneel en klik **Koppel**. Het scherm onthoudt de koppeling. Met **Intern** werkt alleen de tv-link met sleutel (zoals hiervoor). Spotify speelt alleen in een browser die het ondersteunt (Chrome, Edge, Firefox op een computer); de browser van een smart-tv kan dat meestal niet.
+   **Extern tv-scherm** (geen lange link intypen): zet in het host-paneel *Tv-scherm* op **Extern**. Open op het scherm `https://quiz.mijndomein.nl/#/tv`; dat toont een koppelcode van 6 cijfers. Typ die in het host-paneel en klik **Koppel**. Het scherm onthoudt de koppeling. Met **Intern** werkt alleen de tv-link met sleutel (zoals hiervoor). Spotify speelt alleen in een browser die het ondersteunt (Chrome, Edge, Firefox op een computer); de browser van een smart-tv kan dat meestal niet.
 
 ### Quiz-editor
 
@@ -258,6 +258,8 @@ muziekquiz upload "https://open.spotify.com/playlist/…" --name "Kerstquiz"   #
 muziekquiz send quizzes/kerstquiz.json                                       # een bestaand bestand sturen
 ```
 Op de VPS wordt het een nieuwe versie (bestaat de quiz al, dan blijft de oude in de geschiedenis).
+
+**Publieke testversie met meerdere kamers** (bijvoorbeeld op een subdomein, naast je eigen quiz): zie [deploy/testversie.md](deploy/testversie.md).
 
 Nieuwe code? Push vanaf je laptop en draai op de VPS `git pull && npm ci && npx vite build && sudo systemctl restart muziekquiz`. De spelstatus, Spotify-login, sleutel (`data/`) en quizzes blijven op de VPS staan.
 

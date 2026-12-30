@@ -120,13 +120,13 @@
 </script>
 
 {#if !store.fatal}
-  <TopBar active="host" hostKey={key} editFile={v?.quizFile}>
+  <TopBar active="host" hostKey={key} editFile={v?.quizFile} canEdit={!v?.guest}>
     {#if v}
       <span class="badge live">Code {v.code}</span>
       {#if v.spotify}<span class="sp ok"><Icon name="check" size={16} /> Spotify</span>{:else}<a class="sp" href="{v.lanUrl?.startsWith('https') ? '' : `http://127.0.0.1:${location.port}`}/auth/login?key={key}">Spotify inloggen</a>{/if}
       {#if !store.connected}<span class="sp">Verbinding kwijt…</span>{/if}
       {#if overviewOn}<button class="ovbtn" type="button" onclick={() => (showOverview = true)} aria-label="Overzicht" title="Overzicht"><Icon name="list-details" size={16} /><span class="lbl">Overzicht</span></button>{/if}
-      <button class="topbtn" type="button" onclick={openSettings} aria-label="Instellingen" title="Instellingen van de quiz"><Icon name="settings" size={16} /><span class="lbl">Instellingen</span></button>
+      {#if !v.guest}<button class="topbtn" type="button" onclick={openSettings} aria-label="Instellingen" title="Instellingen van de quiz"><Icon name="settings" size={16} /><span class="lbl">Instellingen</span></button>{/if}
       <button class="topbtn" type="button" onclick={() => ((designing = settingsOpen = false), (editingLayout = true))} aria-label="Host-paneel indelen" title="Host-paneel indelen"><Icon name="layout-dashboard" size={16} /><span class="lbl">Indeling</span></button>
     {/if}
   </TopBar>
@@ -213,7 +213,7 @@
           Antwoorden van spelers op de tv tonen bij het onthullen
         </label>
       </div>
-      <button class="small ghost" type="button" onclick={openSettings}><Icon name="settings" size={15} /> Alle instellingen en opslaan</button>
+      {#if !v.guest}<button class="small ghost" type="button" onclick={openSettings}><Icon name="settings" size={15} /> Alle instellingen en opslaan</button>{/if}
     </section>
   {:else if id === 'quiz'}
     {#if v.phase === 'lobby'}
@@ -237,8 +237,13 @@
         </label>
         <div class="field">
           <span class="eyebrow">Kamer</span>
-          <button class="ghost" onclick={() => confirm('Nieuwe kamer? Alle spelers moeten opnieuw meedoen.') && host('newRoom')}><Icon name="refresh" /> Nieuwe kamercode</button>
+          {#if v.guest}
+            <button class="ghost" onclick={() => confirm('Alle spelers uit de kamer halen? Ze moeten dan opnieuw meedoen.') && host('newRoom')}><Icon name="refresh" /> Alle spelers eruit</button>
+          {:else}
+            <button class="ghost" onclick={() => confirm('Nieuwe kamer? Alle spelers moeten opnieuw meedoen.') && host('newRoom')}><Icon name="refresh" /> Nieuwe kamercode</button>
+          {/if}
         </div>
+        {#if v.guest && !v.quizzes?.length}<p class="wrong">Er staan nog geen quizzes in de catalogus van deze server.</p>{/if}
         <p class="muted loaded">Geladen: <b>{v.quizTitle || '—'}</b> ({v.roundCount} rondes)</p>
       </section>
     {/if}
@@ -282,8 +287,8 @@
             if (!error) pairCode = '';
           });
         }}>
-          <input class="pair" bind:value={pairCode} inputmode="numeric" maxlength="4" placeholder="Code van de tv" aria-label="Koppelcode van het tv-scherm" />
-          <button class="ghost" disabled={pairCode.trim().length !== 4}>Koppel</button>
+          <input class="pair" bind:value={pairCode} inputmode="numeric" maxlength="6" placeholder="Code van de tv" aria-label="Koppelcode van het tv-scherm" />
+          <button class="ghost" disabled={pairCode.trim().length !== 6}>Koppel</button>
         </form>
         {#if info}<span class="ok">{info}</span>{/if}
       {/if}
@@ -307,6 +312,10 @@
 
   {:else if id === 'spelers'}
     <section class="card players">
+      <label class="toggle lock">
+        <input type="checkbox" checked={v.locked} onchange={(e) => host('lock', { on: e.currentTarget.checked })} />
+        Kamer op slot (geen nieuwe spelers; wie al meedoet kan terugkomen)
+      </label>
       <table>
         <thead><tr><th>Speler</th><th>Antwoord</th><th>Nakijken</th><th>Score</th><th></th></tr></thead>
         <tbody>
@@ -493,6 +502,7 @@
   .col { display: grid; gap: 1rem; min-width: 0; }
   .col.right { position: sticky; top: calc(52px + 1.25rem); max-height: calc(100vh - 52px - 2.5rem); overflow: auto; align-content: start; }
   .ovw { padding: 0.8rem 0.6rem; }
+  .lock { margin-bottom: 0.5rem; }
   .players { overflow-x: auto; } /* smalle kolom: tabel scrollt in plaats van eruit te lopen */
   .optcard { display: grid; gap: 0.5rem; padding: 0.7rem 1rem; }
   .topbtn, .ovbtn { background: rgba(255, 255, 255, 0.15); color: #fff; border: 0; padding: 0.3em 0.7em; font-size: 0.85rem; }

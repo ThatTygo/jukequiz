@@ -126,6 +126,7 @@ export interface GameState {
   style?: string; // gekozen stijl (zie shared/styles.ts)
   customStyle?: import('./styles.ts').CustomStyle; // eigen stijl van de host
   showQr?: boolean; // QR-code om mee te doen in de tv-lobby (standaard aan)
+  locked?: boolean; // geen nieuwe spelers meer
   deadline?: number; // epoch-ms: einde van de timer voor de open vraag
   players: Player[];
   answers: Record<string, Record<string, Submission>>; // "ronde.vraag" → speler-id → inzending
@@ -178,6 +179,8 @@ export interface View {
   spotify?: boolean;
   playing?: boolean; // tv speelt nu muziek
   screen?: 'intern' | 'extern'; // tv-scherm via sleutel-link of via koppelcode
+  locked?: boolean; // host: kamer op slot
+  guest?: boolean; // host: gastkamer (alleen de openbare catalogus, geen editor)
 }
 
 /** Host-overzicht: de hele quiz met per nagekeken vraag de uitslag. */

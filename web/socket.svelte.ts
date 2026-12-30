@@ -25,6 +25,14 @@ export function connect(auth: Record<string, string> | (() => Record<string, str
   socket.on('disconnect', () => (store.connected = false));
   socket.on('state', (v: View) => ((store.view = v), !previewing && applyStyle(v.style, v.customStyle)));
   socket.on('fatal', (msg: string) => (store.fatal = msg));
+  // Server vol of te veel verbindingen vanaf dit netwerk: melding tonen en zelf over een tijdje opnieuw proberen
+  // (socket.io probeert het na een weigering door de server niet vanzelf opnieuw).
+  socket.on('connect_error', (e) => {
+    if (socket.active) return; // gewone netwerkfout: socket.io probeert het zelf opnieuw
+    store.fatal = e.message;
+    setTimeout(() => socket.connect(), 15_000 + Math.random() * 15_000);
+  });
+  socket.on('connect', () => store.fatal === undefined || (store.fatal = undefined));
   onDestroy(() => socket.disconnect()); // ander scherm gekozen: verbinding sluiten
   return { socket, store };
 }

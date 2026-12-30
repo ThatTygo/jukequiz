@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 const TOKEN_FILE = 'data/spotify-token.json';
 const SCOPES = [
@@ -22,10 +23,19 @@ const clientId = () => {
 // Thuis: http://127.0.0.1:3000; op een server: PUBLIC_URL (https, zie README).
 export const redirectUri = () => `${process.env.PUBLIC_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${process.env.PORT ?? 3000}`}/auth/callback`;
 
-let verifier = '';
+/**
+ * Lopende logins, per `state` (willekeurig, gaat mee naar Spotify en terug): elke kamer z'n eigen verifier en tokenbestand.
+ * Zonder `state` kon een tweede login tegelijk de eerste overschrijven, en kon iemand anders een login "terugsturen" (CSRF).
+ */
+const logins = new Map<string, { verifier: string; file: string; back: string; at: number }>();
 
-export function loginUrl(): string {
-  verifier = randomBytes(48).toString('base64url');
+/** `file`: tokenbestand van de kamer; `back`: waar de browser na het inloggen heen gaat. */
+export function loginUrl(file = TOKEN_FILE, back = '/#/tv'): string {
+  const now = Date.now();
+  for (const [k, l] of logins) if (now - l.at > 10 * 60_000 || logins.size > 1000) logins.delete(k);
+  const verifier = randomBytes(48).toString('base64url');
+  const state = randomBytes(16).toString('base64url');
+  logins.set(state, { verifier, file, back, at: now });
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const q = new URLSearchParams({
     client_id: clientId(),
@@ -34,11 +44,12 @@ export function loginUrl(): string {
     scope: SCOPES,
     code_challenge_method: 'S256',
     code_challenge: challenge,
+    state,
   });
   return `https://accounts.spotify.com/authorize?${q}`;
 }
 
-async function tokenRequest(body: Record<string, string>): Promise<void> {
+async function tokenRequest(file: string, body: Record<string, string>): Promise<void> {
   const res = await fetch('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -46,31 +57,36 @@ async function tokenRequest(body: Record<string, string>): Promise<void> {
   });
   if (!res.ok) throw new Error(`Spotify token: ${res.status} ${await res.text()}`);
   const t = await res.json();
-  const old = readToken();
-  mkdirSync('data', { recursive: true });
-  writeFileSync(TOKEN_FILE, JSON.stringify({
+  const old = readToken(file);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify({
     access_token: t.access_token,
     refresh_token: t.refresh_token ?? old?.refresh_token,
     expires_at: Date.now() + (t.expires_in - 60) * 1000,
   } satisfies Token));
 }
 
-export function handleCallback(code: string) {
-  return tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: verifier });
+/** Terug van Spotify. Geeft terug waar de browser heen moet. */
+export async function handleCallback(code: string, state: string): Promise<string> {
+  const l = logins.get(state);
+  if (!l) throw new Error('Inloggen verlopen of niet hier gestart: probeer opnieuw via het host-paneel');
+  logins.delete(state);
+  await tokenRequest(l.file, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: l.verifier });
+  return l.back;
 }
 
-function readToken(): Token | undefined {
-  return existsSync(TOKEN_FILE) ? JSON.parse(readFileSync(TOKEN_FILE, 'utf8')) : undefined;
+function readToken(file = TOKEN_FILE): Token | undefined {
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined;
 }
 
-export const hasLogin = () => !!readToken();
+export const hasLogin = (file = TOKEN_FILE) => !!readToken(file);
 
-export async function accessToken(): Promise<string> {
-  let t = readToken();
+export async function accessToken(file = TOKEN_FILE): Promise<string> {
+  let t = readToken(file);
   if (!t) throw new Error('Nog niet ingelogd bij Spotify: open http://127.0.0.1:3000/auth/login');
   if (Date.now() > t.expires_at) {
-    await tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh_token });
-    t = readToken()!;
+    await tokenRequest(file, { grant_type: 'refresh_token', refresh_token: t.refresh_token });
+    t = readToken(file)!;
   }
   return t.access_token;
 }
