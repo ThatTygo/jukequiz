@@ -119,3 +119,38 @@ test('restart stops a running game: lobby, scores and cards cleared, players sta
   game.state.quizFile = '';
   assert.throws(() => game.restart());
 });
+
+test('self-made question types grade without AI', () => {
+  const s = song('Smells Like Teen Spirit', ['Nirvana'], 1991);
+  const photo: Question = { type: 'artist_photo', songs: [], image: '/img/x.jpg', answer: 'Dave Grohl', accept: ['Grohl'] };
+  assert.equal(grade(photo, { text: 'dave grol' })[0].verdict, 'ok');
+  assert.equal(grade(photo, { text: 'grohl' })[0].verdict, 'ok');
+  assert.equal(grade(photo, { text: 'Kurt Cobain' })[0].verdict, 'wrong');
+
+  const still: Question = { type: 'video_still', songs: [s], image: '/img/x.jpg' };
+  assert.deepEqual(grade(still, { title: 'smells like teen spirit', artist: 'nirvana' }).map((p) => p.points), [1, 1]);
+
+  const track: Question = { type: 'soundtrack', songs: [s], answer: 'The Lord of the Rings', accept: ['LOTR'] };
+  assert.equal(grade(track, { text: 'lord of the rings' })[0].verdict, 'ok');
+  assert.equal(grade(track, { text: 'lotr' })[0].verdict, 'ok');
+  assert.equal(grade(track, { text: 'Harry Potter' })[0].verdict, 'wrong');
+
+  const open: Question = { type: 'trivia', ask: 'In welk jaar won Teach-In?', songs: [], answer: '1975' };
+  assert.equal(grade(open, { text: '1975' })[0].verdict, 'ok');
+  assert.equal(grade(open, { text: '1976' })[0].verdict, 'wrong'); // getallen precies
+  const name: Question = { type: 'trivia', ask: 'Echte naam van Lady Gaga?', songs: [], answer: 'Stefani Germanotta' };
+  assert.equal(grade(name, { text: 'stefani germanota' })[0].verdict, 'ok');
+  const mc: Question = { type: 'trivia', ask: '?', songs: [], choices: ['ABBA', 'Teach-In', '', 'Lenny Kuhr'], answer: 'Teach-In' };
+  assert.equal(grade(mc, { choice: 1 })[0].verdict, 'ok');
+  assert.equal(grade(mc, { choice: 0 })[0].verdict, 'wrong');
+  assert.equal(grade(mc, { pass: true })[0].verdict, 'wrong');
+
+  const conn: Question = { type: 'connection', songs: [s, s, s], answer: 'Allemaal een kleur in de titel', accept: ['kleur'] };
+  assert.equal(grade(conn, { text: 'kleuren!' })[0].verdict, 'ok');
+  assert.equal(grade(conn, { text: 'ze hebben een kleur in de titel' })[0].verdict, 'ok');
+  assert.equal(grade(conn, { text: 'allemaal uit 1991' })[0].verdict, 'wrong');
+  assert.equal(grade(conn, { text: '' })[0].verdict, 'wrong');
+  const club: Question = { type: 'connection', songs: [s, s, s], answer: 'Overleden op 27-jarige leeftijd', accept: ['Club van 27', '27 club'] };
+  assert.equal(grade(club, { text: 'club 27' })[0].verdict, 'ok');
+  assert.equal(grade(club, { text: 'jong overleden' })[0].verdict, 'doubt'); // half: host beslist
+});

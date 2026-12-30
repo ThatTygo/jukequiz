@@ -27,7 +27,16 @@
   <div class="opts">
     {#each q.options ?? [] as d (d)}<span class="chip">{d}s</span>{/each}
   </div>
-{:else if q.type === 'year_order' || q.type === 'medley'}
+{:else if q.image || q.choices?.some((c) => c.trim())}
+  <div class={['visual', { small }]}>
+    {#if q.image}<img class="photo pop" src={q.image} alt="" />{/if}
+    {#if q.choices?.some((c) => c.trim()) && !small}
+      <div class="choices">
+        {#each q.choices.filter((c) => c.trim()) as c, i (i)}<span class="choice pop" style="animation-delay:{i * 0.12}s"><b>{letter(i)}</b> {c}</span>{/each}
+      </div>
+    {/if}
+  </div>
+{:else if q.type === 'year_order' || q.type === 'medley' || q.type === 'connection'}
   <div class="opts">
     {#each q.songs as _, i (i)}
       {const l = $derived(q.type === 'medley' ? `${i + 1}` : letter(i))}
@@ -53,5 +62,11 @@
     width: 5rem; height: 5rem; display: grid; place-items: center; border-radius: var(--radius);
     background: var(--card); color: var(--text); border: 2px solid var(--line); font-weight: 700; transition: 0.2s;
   }
+  .visual { display: grid; gap: 1.5rem; justify-items: center; width: 100%; }
+  .photo { max-width: min(90vw, 1400px); max-height: 52vh; border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--page-card-border), 0 10px 30px rgba(0, 0, 0, 0.25); object-fit: contain; background: #000; }
+  .visual.small .photo { max-width: 100%; max-height: 45vh; }
+  .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; width: min(1300px, 90vw); font-size: 2.2rem; }
+  .choice { background: var(--card); color: var(--text); border-radius: var(--radius-card); padding: 0.5em 0.8em; text-align: left; box-shadow: 0 0 0 1px var(--page-card-border); }
+  .choice b { color: var(--accent); margin-right: 0.4em; }
   .slot.active { background: var(--ink); border-color: #fff; color: #fff; transform: scale(1.15); }
 </style>

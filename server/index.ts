@@ -1,7 +1,7 @@
 import express from 'express';
 import { createServer } from 'node:http';
-import { writeFileSync } from 'node:fs';
-import { randomInt } from 'node:crypto';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash, randomInt } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { Server, type Socket } from 'socket.io';
 import type { PlayCommand, PlayerPos } from '../shared/types.ts';
@@ -98,6 +98,23 @@ app.get('/api/preview/:id', async (req, res) => {
   }
 });
 app.use('/media', (req, res, next) => (roomOf(req) ? next() : res.status(403).end()), express.static('media'));
+
+// Foto's bij vragen (artiest herkennen, videoclip, kennisvraag). De editor verkleint ze eerst tot een JPEG (zonder EXIF/locatie).
+// De naam is de hash van de inhoud (niet te raden): zo kunnen telefoons ze laden zonder host-sleutel, maar pas als de vraag open staat.
+const IMG_DIR = process.env.IMG_DIR ?? 'data/img';
+app.post('/api/img', express.raw({ type: 'image/jpeg', limit: '3mb' }), (req, res) => {
+  const room = roomOf(req);
+  if (!room || !account(room.id)) return res.status(403).json({ error: 'Alleen in je eigen kamer (ingelogd)' });
+  if (!allow(`img:${room.id}`, 200, 3600_000)) return res.status(429).json({ error: 'Te veel foto\'s geüpload, probeer het over een uur opnieuw' });
+  const buf = req.body;
+  if (!Buffer.isBuffer(buf) || buf.length < 100 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) return res.status(415).json({ error: 'Alleen JPEG-foto\'s' });
+  const name = `${createHash('sha256').update(buf).digest('hex').slice(0, 32)}.jpg`;
+  mkdirSync(IMG_DIR, { recursive: true });
+  if (!existsSync(`${IMG_DIR}/${name}`)) writeFileSync(`${IMG_DIR}/${name}`, buf, { mode: 0o644 });
+  res.json({ url: `/img/${name}` });
+});
+app.use('/img', (req, res, next) => (/^\/[0-9a-f]{32}\.jpg$/.test(req.path) ? (res.set('X-Content-Type-Options', 'nosniff'), next()) : res.status(404).end()),
+  express.static(IMG_DIR, { immutable: true, maxAge: '365d', index: false, fallthrough: false }));
 app.use(express.static('dist'));
 
 const http = createServer(app);

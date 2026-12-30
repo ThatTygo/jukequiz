@@ -51,6 +51,13 @@ case "$cmd" in
           mkdir -p backups && chmod 700 backups
           scp -q "$VPS:$newest" backups/ && chmod 600 "backups/$(basename "$newest")"
           echo "✅ backups/$(basename "$newest")"
+          # Foto's bij vragen staan niet in de database maar in data/img: erbij kopiëren (alleen nieuwe, niets wissen).
+          if ssh "$VPS" "test -d $VPS_DIR/data/img"; then
+            mkdir -p backups/img
+            if command -v rsync >/dev/null && ssh "$VPS" "command -v rsync" >/dev/null; then rsync -a --ignore-existing "$VPS:$VPS_DIR/data/img/" backups/img/
+            else scp -qr "$VPS:$VPS_DIR/data/img/." backups/img/; fi
+            echo "✅ backups/img ($(ls backups/img | wc -l) foto's)"
+          fi
           exit 0 ;;
   *)      sed -n '2,6s/^# //p' "$0"; exit 1 ;;
 esac

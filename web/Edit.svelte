@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
-  import { checkQuestion, checkRound, decadeOptions, introClip, missingPuzzle, newId, TYPE_NAMES } from '../shared/quiz.ts';
+  import { checkQuestion, checkRound, decadeOptions, introClip, MANUAL_TYPES, missingPuzzle, newId, SONG_OPTIONAL, TYPE_NAMES } from '../shared/quiz.ts';
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
   import SongPicker from './edit/SongPicker.svelte';
@@ -225,9 +225,22 @@
     if (type === 'year_decade') q.options = decadeOptions(s.year);
     if (type === 'rebus') Object.assign(q, { variant: 'missing', puzzle: missingPuzzle(s.title, false) });
     if (type === 'translated') Object.assign(q, { variant: 'literal', lines: [] });
-    if (type === 'lyrics_finish') q.answer = '';
+    if (type === 'lyrics_finish' || type === 'connection') q.answer = '';
+    if (type === 'soundtrack') q.answer = soundtrackName(s);
     return q;
   }
+
+  let fresh = $state<string>(); // net toegevoegde zelfgemaakte vraag: meteen open om in te vullen
+  /** Vraag zonder nummer (foto, kennisvraag): meteen leeg toevoegen en openklappen. */
+  function emptyQuestion(r: number) {
+    const type = quiz!.rounds[r].type;
+    const q: Question = { type, id: newId(), songs: [], answer: '', ...(type === 'trivia' && { ask: '' }) };
+    quiz!.rounds[r].questions.push(q);
+    fresh = q.id;
+  }
+
+  /** Soundtrack: naam van de film/serie uit de titel halen als die erin staat ("… (From \"Titanic\")"), anders leeg. */
+  const soundtrackName = (s: Song) => s.title.match(/[([]\s*from\s+(?:the\s+)?(?:motion picture|movie|film|series|tv series|game)?\s*[“"']?([^”"')\]]+)/i)?.[1]?.trim() ?? '';
 
   /** Intro: van 0:00 tot de zang begint (uit de lyrics); zonder lyrics 15 sec om zelf bij te stellen. */
   const introSong = (s: Song, lyrics?: Lyrics): Song => ({ ...s, startMs: 0, durationMs: introClip(lyrics, s)?.durationMs ?? 15_000 });
@@ -237,7 +250,11 @@
     picking = undefined;
     if (lyrics) lyricsCache.set(songKey(s), lyrics);
     const round = quiz!.rounds[t.r];
-    if (t.kind === 'question') return void round.questions.push(questionFor(round.type, s, lyrics));
+    if (t.kind === 'question') {
+      const q = questionFor(round.type, s, lyrics);
+      if (MANUAL_TYPES.includes(q.type)) fresh = q.id = newId();
+      return void round.questions.push(q);
+    }
     if (t.kind === 'card') return void (round.startCards ??= []).push({ ...s, startMs: 0, durationMs: 0 });
     const q = round.questions[t.i];
     if (t.play) q.play = s;
@@ -497,7 +514,7 @@
                 <input class="rtitle" bind:value={round.title} aria-label="Titel van de ronde" />
               </div>
               <span class="row">
-                {#if admin}
+                {#if admin && !MANUAL_TYPES.includes(round.type)}
                 <button class="small ghost" type="button" onclick={() => (asking = { scope: 'add', r, title: `Claude: vragen erbij in "${round.title}"` })}><Icon name="sparkles" size={16} /> Vragen erbij</button>
                 <button class="small ghost" type="button" disabled={!round.questions.length} onclick={() => (asking = { scope: 'round', r, title: `Claude: "${round.title}" herzien` })}><Icon name="sparkles" size={16} /> Herzien</button>
                 {/if}
@@ -512,6 +529,7 @@
               <QuestionCard
                 bind:q={round.questions[i]}
                 index={i}
+                startOpen={!!q.id && q.id === fresh}
                 count={round.questions.length}
                 rounds={quiz.rounds.map((x) => x.title)}
                 {live}
@@ -519,14 +537,14 @@
                 ontoround={(to) => to !== r && toRound(round, i, to)}
                 ondelete={() => round.questions.splice(i, 1)}
                 onplay={listen}
-                onclaude={admin ? () => (asking = { scope: 'question', qid: (round.questions[i].id ??= newId()), title: 'Claude: vraag aanpassen' }) : undefined}
+                onclaude={admin && !MANUAL_TYPES.includes(q.type) ? () => (asking = { scope: 'question', qid: (round.questions[i].id ??= newId()), title: 'Claude: vraag aanpassen' }) : undefined}
                 onreplace={(s, which) => (picking = { kind: 'song', r, i, s, play: which === 'play' })}
-                onaddsong={() => (picking = q.songs.length && !['year_order', 'medley'].includes(q.type) ? undefined : { kind: 'song', r, i })}
+                onaddsong={() => (picking = q.songs.length && !['year_order', 'medley', 'connection'].includes(q.type) ? undefined : { kind: 'song', r, i })}
                 {getLyrics}
               />
             {/each}
 
-            <button class="addq" type="button" onclick={() => (picking = { kind: 'question', r })}><Icon name="plus" size={16} /> Vraag toevoegen</button>
+            <button class="addq" type="button" onclick={() => (SONG_OPTIONAL.includes(round.type) ? emptyQuestion(r) : (picking = { kind: 'question', r }))}><Icon name="plus" size={16} /> Vraag toevoegen</button>
 
             {#if round.type === 'timeline'}
               <details>

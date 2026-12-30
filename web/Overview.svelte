@@ -2,6 +2,7 @@
   import type { Question, View } from '../shared/types.ts';
   import { checkQuestion, summarize, TYPE_NAMES } from '../shared/quiz.ts';
   import Icon from './Icon.svelte';
+  import { hasQuestionAudio } from './format.ts';
 
   let { v, onplay }: { v: View; onplay: (qid: string, what: 'question' | 'reveal') => void } = $props();
 
@@ -76,8 +77,7 @@
     if (s?.uri) return { icon: 'brand-spotify', label: 'Spotify' };
     return { icon: 'alert-triangle', label: 'Geen bron' };
   }
-  const hasQuestionAudio = (q: Question) => !['rebus', 'translated'].includes(q.type);
-  const hasRevealAudio = (q: Question) => !['year_order', 'medley'].includes(q.type);
+  const hasRevealAudio = (q: Question) => !['year_order', 'medley', 'connection'].includes(q.type) && q.songs.length > 0;
 
   // ---------- open/dicht en spoilers ----------
   let manual = $state<Record<number, boolean>>({});

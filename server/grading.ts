@@ -56,3 +56,36 @@ export function matchLyrics(answer: string, line: string): Verdict {
   const hits = want.filter((w) => got.some((g) => similarity(g, w) >= 0.75)).length;
   return verdict(hits / want.length, 0.7, 0.5);
 }
+
+const STOP = new Set(['de', 'het', 'een', 'en', 'in', 'van', 'op', 'met', 'zijn', 'is', 'ze', 'die', 'dat', 'er', 'alle', 'allemaal', 'elk', 'ieder', 'hun', 'of', 'the', 'and', 'of', 'all', 'they', 'are', 'nummer', 'nummers', 'liedje', 'liedjes']);
+const words = (s: string) => normalize(s).split(' ').filter((w) => w.length > 1 && !STOP.has(w));
+/** Woord lijkt op een ander woord: bijna gelijk, of hetzelfde begin (kleur ~ kleuren). */
+const wordLike = (a: string, b: string) => similarity(a, b) >= 0.75 || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
+/**
+ * Vrij antwoord met een idee (de rode draad): goed als het op een geldig antwoord lijkt of de belangrijke woorden ervan bevat.
+ * Losse trefwoorden bij "ook goed" (bv. "kleur") keuren meer antwoorden automatisch goed; een deel van de woorden = twijfel voor de host.
+ */
+export function matchIdea(answer: string, valid: string[]): Verdict {
+  const got = words(answer);
+  if (!got.length) return 'wrong';
+  let best: Verdict = 'wrong';
+  for (const v of valid) {
+    const want = [...new Set(words(v))];
+    if (!want.length) continue;
+    const whole = matchText(answer, [v]);
+    const share = want.filter((w) => got.some((g) => wordLike(g, w))).length / want.length;
+    const vv = whole === 'ok' || share >= 0.7 ? 'ok' : whole === 'doubt' || share > 0 ? 'doubt' : 'wrong';
+    if (vv === 'ok') return 'ok';
+    if (vv === 'doubt') best = 'doubt';
+  }
+  return best;
+}
+
+/** Open antwoord op een kennisvraag: getallen (jaartallen) moeten precies kloppen, tekst mag een beetje afwijken. */
+export function matchAnswer(answer: string, valid: string[]): Verdict {
+  const num = (s: string) => (/^\s*-?\d[\d.\s]*$/.test(s) ? s.replace(/[\s.]/g, '') : undefined);
+  const numeric = valid.filter((v) => num(v) !== undefined);
+  if (numeric.length && num(answer) !== undefined) return numeric.some((v) => num(v) === num(answer)) ? 'ok' : 'wrong';
+  return matchText(answer, valid);
+}

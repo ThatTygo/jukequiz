@@ -1,5 +1,5 @@
 import type { Answer, Part, Question, Song } from '../shared/types.ts';
-import { matchArtist, matchLyrics, matchText } from './grading.ts';
+import { matchAnswer, matchArtist, matchIdea, matchLyrics, matchText } from './grading.ts';
 
 function part(label: string, max: number, v: Part['verdict']): Part {
   return { label, max, verdict: v, points: v === 'ok' ? max : 0 };
@@ -11,6 +11,9 @@ function titleArtist(song: Song, a: { title?: string; artist?: string }, prefix 
     part(`${prefix}Artiest`, 1, matchArtist(a.artist ?? '', song.artists)),
   ];
 }
+
+/** Het goede antwoord en wat ook goed is (zelfgemaakte vragen). */
+const valid = (q: Question) => [q.answer ?? '', ...(q.accept ?? [])].filter((v) => v.trim());
 
 export function yearPoints(guess: number, year: number): number {
   const d = Math.abs(guess - year);
@@ -37,6 +40,7 @@ export function grade(q: Question, answer: Answer | undefined, timeline: Song[] 
     case 'translated':
     case 'parody':
     case 'intro':
+    case 'video_still':
       return titleArtist(song, a);
     case 'year_exact': {
       const pts = typeof a.year === 'number' ? yearPoints(a.year, song.year) : 0;
@@ -57,5 +61,16 @@ export function grade(q: Question, answer: Answer | undefined, timeline: Song[] 
       return [part('Zin', 2, matchLyrics(a.text ?? '', q.answer ?? ''))];
     case 'medley':
       return q.songs.flatMap((s, i) => titleArtist(s, a.items?.[i] ?? {}, `${i + 1}. `));
+    case 'artist_photo':
+      return [part('Naam', 1, matchText(a.text ?? '', valid(q)))];
+    case 'soundtrack':
+      return [part('Film, serie of game', 1, matchText(a.text ?? '', valid(q)))];
+    case 'connection':
+      return [part('Verband', 2, matchIdea(a.text ?? '', valid(q)))];
+    case 'trivia': {
+      const choices = (q.choices ?? []).filter((c) => c.trim());
+      if (choices.length >= 2) return [part('Antwoord', 1, typeof a.choice === 'number' && q.choices?.[a.choice] === q.answer ? 'ok' : 'wrong')];
+      return [part('Antwoord', 1, matchAnswer(a.text ?? '', valid(q)))];
+    }
   }
 }

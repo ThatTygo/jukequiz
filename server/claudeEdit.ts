@@ -1,7 +1,7 @@
 // Claude in de editor: één vraag aanpassen, vragen bij een ronde maken, een ronde of quiz herzien.
 // Het resultaat gaat als voorbeeld naar de editor; pas na "Toepassen" komt het in de quiz.
 import type { Question, QuestionType, Quiz, Round, Song } from '../shared/types.ts';
-import { checkQuestion, decadeOptions, introClip, isRepetitive, missingPuzzle, stableJson, translateChunk, TYPE_NAMES } from '../shared/quiz.ts';
+import { checkQuestion, decadeOptions, introClip, isRepetitive, MANUAL_TYPES, missingPuzzle, stableJson, translateChunk, TYPE_NAMES } from '../shared/quiz.ts';
 import { askClaude } from '../prep/claude.ts';
 import * as P from '../prep/prompts.ts';
 import { clip, introQuestion, lyricsQuestion, medleyQuestion, orderQuestion, pickVariant, simple } from '../prep/build.ts';
@@ -265,7 +265,7 @@ Wat je niet verandert geef je ongewijzigd terug (vragen met hun "id"). Je mag vr
 ${FIELDS}
 
 Quiz:
-${compact({ title: quiz.title, rounds: quiz.rounds.map((r) => ({ title: r.title, type: r.type, questions: r.questions })) })}
+${compact({ title: quiz.title, rounds: quiz.rounds.filter((r) => !MANUAL_TYPES.includes(r.type)).map((r) => ({ title: r.title, type: r.type, questions: r.questions })) })}
 
 Wens van de quizmaster: ${prompt}`,
     (x): x is Quiz => isObj(x) && Array.isArray(x.rounds),
@@ -275,10 +275,12 @@ Wens van de quizmaster: ${prompt}`,
   const known = knownSongs(quiz.rounds.flatMap((r) => r.questions));
   const rounds: Round[] = [];
   for (const r of raw.rounds) {
-    if (!isObj(r) || !(r.type in TYPE_NAMES)) continue;
+    if (!isObj(r) || !(r.type in TYPE_NAMES) || MANUAL_TYPES.includes(r.type)) continue;
     // Bijbehorende oude ronde: die met dezelfde vraag-ID's, anders zelfde titel.
     const before = quiz.rounds.find((o) => o.type === r.type && (r.questions ?? []).some((q: Question) => q.id && o.questions.some((oq) => oq.id === q.id))) ?? quiz.rounds.find((o) => o.title === r.title);
     rounds.push(await fixRound(r as Round, before, known, log));
   }
-  return { ...quiz, title: typeof raw.title === 'string' ? raw.title : quiz.title, rounds };
+  // Zelfgemaakte rondes (foto's, eigen vragen) heeft Claude niet gezien: ongewijzigd terug op hun plek.
+  const merged = quiz.rounds.flatMap((r) => (MANUAL_TYPES.includes(r.type) ? [r] : rounds.length ? [rounds.shift()!] : []));
+  return { ...quiz, title: typeof raw.title === 'string' ? raw.title : quiz.title, rounds: [...merged, ...rounds] };
 }

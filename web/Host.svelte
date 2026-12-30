@@ -300,7 +300,9 @@
     {#if q}
       <section class="card">
         <span class="eyebrow">Antwoord</span>
-        {#if q.answer}<p>Zin: <b>{q.answer}</b></p>{/if}
+        {#if q.ask}<p>Vraag: {q.ask}</p>{/if}
+        {#if q.image}<img class="thumb" src={q.image} alt="" />{/if}
+        {#if q.answer}<p>{q.type === 'lyrics_finish' ? 'Zin' : 'Antwoord'}: <b>{q.answer}</b>{#if q.accept?.length} <small class="muted">(ook goed: {q.accept.join(', ')})</small>{/if}</p>{/if}
         {#if q.type === 'medley'}<p class="muted">{q.mix ? (q.mix.file ? 'Echte mix (bestand)' : 'Echte mix, live op de tv') : 'Geen mix: nummers na elkaar via Spotify'}</p>{/if}
         {#if q.play}
           <p>
@@ -499,6 +501,7 @@
 {/if}
 
 <style>
+  .thumb { max-width: 100%; max-height: 160px; border-radius: var(--radius); }
   .layout { max-width: 1440px; margin: 0 auto; padding: 1.25rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.25rem; align-items: start; }
   .layout.one { grid-template-columns: minmax(0, 1fr); max-width: 1100px; }
   .col { display: grid; gap: 1rem; min-width: 0; }

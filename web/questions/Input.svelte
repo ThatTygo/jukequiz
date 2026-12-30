@@ -17,7 +17,8 @@
   let items = $state(q.songs.map((_, i) => ({ title: s.items?.[i]?.title ?? '', artist: s.items?.[i]?.artist ?? '' })));
 
   const current = (): Answer | undefined =>
-    ['title_artist', 'rebus', 'translated', 'parody', 'intro'].includes(q.type) ? (title.trim() || artist.trim() ? { title, artist } : undefined)
+    TITLE_ARTIST.includes(q.type) ? (title.trim() || artist.trim() ? { title, artist } : undefined)
+    : TEXT[q.type] && !choices.length ? (text.trim() ? { text } : undefined)
     : q.type === 'year_exact' ? (year ? { year } : undefined)
     : q.type === 'lyrics_finish' ? (text.trim() ? { text } : undefined)
     : q.type === 'year_order' ? (order.length === q.songs.length ? { order } : undefined)
@@ -43,13 +44,26 @@
     return () => clearTimeout(t);
   });
 
+  const TITLE_ARTIST = ['title_artist', 'rebus', 'translated', 'parody', 'intro', 'video_still'];
+  const TEXT: Record<string, string> = { artist_photo: 'Naam van de artiest', connection: 'Het verband', trivia: 'Antwoord', soundtrack: 'Film, serie of game' };
+  // Meerkeuze (kennisvraag): index in q.choices, zodat lege opties niet meetellen.
+  const choices = $derived((q.choices ?? []).map((c, i) => ({ c, i })).filter((x) => x.c.trim()));
+  const tapOnly = $derived(q.type === 'year_decade' || choices.length >= 2);
   const toggle = (i: number) => (order = order.includes(i) ? order.filter((x) => x !== i) : [...order, i]);
 </script>
 
 <form onsubmit={send}>
-  {#if ['title_artist', 'rebus', 'translated', 'parody', 'intro'].includes(q.type)}
+  {#if TITLE_ARTIST.includes(q.type)}
     <input placeholder="Titel" bind:value={title} autocomplete="off" />
     <input placeholder="Artiest" bind:value={artist} autocomplete="off" />
+  {:else if choices.length >= 2}
+    <div class="grid choices">
+      {#each choices as { c, i }, n (i)}
+        <button class={{ ghost: !(sent && 'choice' in sent && sent.choice === i) }} type="button" onclick={() => onsubmit({ choice: i })}><b>{letter(n)}</b> {c}</button>
+      {/each}
+    </div>
+  {:else if TEXT[q.type]}
+    <input placeholder={TEXT[q.type]} bind:value={text} autocomplete="off" />
   {:else if q.type === 'year_exact'}
     <input type="number" inputmode="numeric" min="1900" max="2030" placeholder="Jaartal" bind:value={year} />
   {:else if q.type === 'year_decade'}
@@ -93,7 +107,7 @@
 
   {const passed = $derived(!!sent && 'pass' in sent)}
   <div class="actions">
-    {#if q.type !== 'year_decade'}
+    {#if !tapOnly}
       <button type="submit">{sent && !passed ? 'Wijzig antwoord' : 'Insturen'}</button>
     {/if}
     <button class={['pass', { ghost: !passed }]} type="button" onclick={() => onsubmit({ pass: true })}>{passed ? 'Gepast' : 'Pas'}</button>
@@ -101,7 +115,7 @@
   {#if passed}<p class="muted">Je hebt gepast. Weet je het toch? Stuur dan alsnog een antwoord in tot de host de vraag sluit.</p>
   {:else if unsent}<p class="warn">Gewijzigd maar nog niet ingestuurd: druk op <b>Wijzig antwoord</b>, anders telt je eerdere antwoord.</p>
   {:else if sent}<p class="ok">✓ Antwoord ingestuurd — je kunt het nog wijzigen tot de host de vraag sluit.</p>
-  {:else if typed && q.type !== 'year_decade'}<p class="muted">Vergeten in te sturen? Wat je nu hebt ingevuld telt automatisch mee als de vraag sluit.</p>{/if}
+  {:else if typed && !tapOnly}<p class="muted">Vergeten in te sturen? Wat je nu hebt ingevuld telt automatisch mee als de vraag sluit.</p>{/if}
 </form>
 
 <style>
@@ -110,6 +124,9 @@
   .actions .pass:only-child { grid-column: 1 / -1; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .grid button { padding: 1em; font-size: 1.2em; }
+  .choices { grid-template-columns: 1fr; }
+  .choices button { text-align: left; padding: 0.8em 1em; font-size: 1.1em; }
+  .choices b { margin-right: 0.4em; opacity: 0.7; }
   fieldset { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.5rem; }
   .timeline { display: grid; gap: 0.4rem; }
   .gap { padding: 0.3em; font-size: 0.9em; }

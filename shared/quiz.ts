@@ -70,7 +70,13 @@ export const TYPE_NAMES: Record<QuestionType, string> = {
   title_artist: 'Titel en artiest', year_exact: 'Jaartal', year_decade: 'Decennium', year_order: 'Oud of nieuw',
   timeline: 'Tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Vertaalde lyrics',
   medley: 'Medley', parody: 'Parodie', intro: 'Intro',
+  artist_photo: 'Artiest herkennen', video_still: 'Videoclip', connection: 'De rode draad', trivia: 'Muziekkennis', soundtrack: 'Film, serie of game',
 };
+
+/** Types die je zelf vult in de editor (foto's, eigen vragen): niet te maken van een playlist, geen Claude nodig. */
+export const MANUAL_TYPES: QuestionType[] = ['artist_photo', 'video_still', 'connection', 'trivia', 'soundtrack'];
+/** Zelfgemaakte types waarbij een nummer optioneel is. */
+export const SONG_OPTIONAL: QuestionType[] = ['artist_photo', 'trivia'];
 
 /** Gezongen regel? Geen lege regel, geen "☆Artiest - Titel"-kop en geen regel zonder letters. */
 export function isSung(text: string, song?: { title: string; artists: string[] }): boolean {
@@ -114,14 +120,14 @@ export function translateChunk(lyrics: { ms: number; text: string }[] | undefine
 export function checkQuestion(q: Question): string[] {
   const out: string[] = [];
   const songs = q.type === 'parody' && q.play ? [...q.songs, q.play] : q.songs;
-  if (!q.songs.length) out.push('Geen nummer');
+  if (!q.songs.length && !SONG_OPTIONAL.includes(q.type)) out.push('Geen nummer');
   for (const s of songs) {
     const name = s.title || '(zonder titel)';
     if (!s.title.trim()) out.push('Nummer zonder titel');
     if (!s.artists.length) out.push(`${name}: geen artiest`);
     if (!s.year || s.year < 1900) out.push(`${name}: geen jaar`);
     if (!s.uri && !s.youtubeId && !(q.type === 'medley' && q.mix)) out.push(`${name}: geen Spotify- of YouTube-bron`);
-    if (s.durationMs <= 0 && ['title_artist', 'year_exact', 'year_decade', 'year_order', 'timeline', 'lyrics_finish', 'medley', 'intro'].includes(q.type)) out.push(`${name}: fragment zonder lengte`);
+    if (s.durationMs <= 0 && ['title_artist', 'year_exact', 'year_decade', 'year_order', 'timeline', 'lyrics_finish', 'medley', 'intro', 'connection', 'soundtrack'].includes(q.type)) out.push(`${name}: fragment zonder lengte`);
   }
   switch (q.type) {
     case 'year_order':
@@ -151,6 +157,29 @@ export function checkQuestion(q: Question): string[] {
     case 'intro':
       if (q.songs[0]?.startMs) out.push('Een intro begint normaal op 0:00');
       if (q.songs[0] && q.songs[0].durationMs < MIN_INTRO) out.push('Korte intro: er wordt (bijna) meteen gezongen, controleer het eindpunt');
+      break;
+    case 'artist_photo':
+      if (!q.image) out.push('Geen foto');
+      if (!q.answer?.trim()) out.push('Geen antwoord (wie is het?)');
+      break;
+    case 'video_still':
+      if (!q.image) out.push('Geen screenshot uit de clip');
+      break;
+    case 'connection':
+      if (q.songs.length < 3 || q.songs.length > 6) out.push(`De rode draad heeft 3 tot 6 nummers (nu ${q.songs.length})`);
+      if (!q.answer?.trim()) out.push('Geen verband ingevuld');
+      break;
+    case 'trivia': {
+      if (!q.ask?.trim()) out.push('Geen vraag');
+      if (!q.answer?.trim()) out.push('Geen antwoord');
+      const opts = (q.choices ?? []).filter((c) => c.trim());
+      if (q.choices?.length && opts.length < 2) out.push('Meerkeuze heeft minstens 2 opties nodig');
+      if (opts.length >= 2 && q.answer?.trim() && !opts.includes(q.answer)) out.push('Geen van de opties is als goed antwoord gekozen');
+      if (q.songs.length > 1) out.push('Een kennisvraag heeft hooguit één nummer');
+      break;
+    }
+    case 'soundtrack':
+      if (!q.answer?.trim()) out.push('Geen film, serie of game ingevuld');
       break;
   }
   return out;
@@ -182,6 +211,16 @@ export function summarize(q: Question): string {
       return `“${q.lines?.[0] ?? ''}…”  →  ${name}`;
     case 'parody':
       return `${q.play?.title ?? '?'}  →  ${name}`;
+    case 'artist_photo':
+      return `${q.image ? '' : '(geen foto) '}${q.ask ? `${q.ask}  →  ` : ''}${q.answer || '?'}`;
+    case 'video_still':
+      return `${q.image ? '' : '(geen screenshot) '}${name}`;
+    case 'connection':
+      return `${q.answer || '?'}  ←  ${q.songs.map((s) => s.title || '?').join(' · ') || '(nog geen nummers)'}`;
+    case 'trivia':
+      return `${q.ask || '(geen vraag)'}  →  ${q.answer || '?'}`;
+    case 'soundtrack':
+      return `${q.answer || '?'}  ←  ${name}`;
     default:
       return `${name}${first?.year ? ` (${first.year})` : ''}`;
   }

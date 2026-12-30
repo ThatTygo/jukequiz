@@ -39,6 +39,7 @@
     year_decade: { type: 'year_decade', options: [1970, 1980, 1990, 2000], songs: [s('?')] },
     year_order: { type: 'year_order', songs: [s('a'), s('b'), s('c')] },
     medley: { type: 'medley', songs: [s('1'), s('2'), s('3'), s('4')] },
+    connection: { type: 'connection', songs: [s('a'), s('b'), s('c'), s('d')] },
   };
   const TYPES = Object.keys(TYPE_NAMES) as QuestionType[];
   const FLOW: [string, string, string][] = [
@@ -209,7 +210,11 @@
             {:else if t === 'timeline'}<span class="tl"><span>1979</span><span class="q">?</span><span>1995</span><span>2008</span></span>
             {:else if t === 'lyrics_finish'}<span class="lyr">♪ …en dan zing ik <u>&nbsp;?&nbsp;?&nbsp;?&nbsp;</u></span>
             {:else if t === 'translated'}<span class="lyr it">“Mijn hart zal doorgaan…”</span>
-            {:else if t === 'parody'}<span class="lyr"><Icon name="ear" size={30} /> parodie → origineel?</span>{/if}
+            {:else if t === 'parody'}<span class="lyr"><Icon name="ear" size={30} /> parodie → origineel?</span>
+            {:else if t === 'artist_photo'}<span class="lyr"><Icon name="photo" size={30} /> wie is dit?</span>
+            {:else if t === 'video_still'}<span class="lyr"><Icon name="movie" size={30} /> stilstaand beeld</span>
+            {:else if t === 'trivia'}<span class="lyr"><Icon name="school" size={30} /> A · B · C · D</span>
+            {:else if t === 'soundtrack'}<span class="lyr"><Icon name="movie" size={30} /> ♪ welke film?</span>{/if}
           </div>
           <b>{TYPE_NAMES[t]}</b>
           <small>{roundInfo[t]}</small>
@@ -230,6 +235,10 @@
       <li>
         <div class="vis"><div class="form-mock"><span class="qrow"><i class="warn"></i>Take on me – a-ha <small>▶</small></span><span class="qrow">Africa – Toto <small>▶</small></span><span class="qrow">Vogue – Madonna <small>▶</small></span><span class="pbtn ghosty">Claude: pas aan</span></div></div>
         <div class="txt"><b>2. Nakijken en bijwerken</b><p>In <b>Bewerken</b> zie je elke vraag, met waarschuwingen als er iets mist. Luister met ▶, pas teksten of fragmenten aan, voeg nummers toe of laat Claude een vraag aanpassen. <b>Opslaan</b> bewaart een versie, zodat je altijd terug kunt.</p></div>
+      </li>
+      <li>
+        <div class="vis"><div class="form-mock"><span class="qrow">📷 Wie is dit? <small>foto</small></span><span class="qrow">❓ Kennisvraag <small>A B C D</small></span><span class="qrow">🎬 Film, serie of game</span></div></div>
+        <div class="txt"><b>Zelf vragen maken, zonder AI</b><p>Kies onderaan <b>Ronde toevoegen</b> een van deze types en vul de vragen zelf in: <b>Artiest herkennen</b> (upload een jeugdfoto, of dek een bandlid af met een zwart vlak), <b>Videoclip</b> (plak een screenshot), <b>De rode draad</b> (kies 3–6 nummers en typ het verband), <b>Muziekkennis</b> (eigen vraag, open of meerkeuze) en <b>Film, serie of game</b> (kies de tune en typ waar hij bij hoort).</p></div>
       </li>
       <li>
         <div class="vis"><div class="form-mock"><span class="qrow">Timer <small>30 sec</small></span><span class="qrow">Medley <small>× 2</small></span><span class="qrow">Rode kaart <small>−3</small></span></div></div>

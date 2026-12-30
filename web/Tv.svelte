@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PlayCommand, Song } from '../shared/types.ts';
   import { connect } from './socket.svelte.ts';
-  import { answerText, prompt, roundInfo } from './format.ts';
+  import { answerText, askOf, hasQuestionAudio, roundInfo } from './format.ts';
   import * as spotify from './spotify.ts';
   import { youtubePlayer } from './youtube.ts';
   import { forgetKey, hostKey, rememberKey } from './key.ts';
@@ -58,7 +58,7 @@
     if (json !== lastSent) (lastSent = json), socket.emit('tvpos', p);
   }, 500);
   $effect(() => () => clearInterval(posTimer));
-  socket.on('pause', () => ((youtube = undefined), (label = undefined), (ended = true), socket.emit('tvplaying', false), spotify.pause()));
+  socket.on('pause', () => ((youtube = undefined), (ended ||= label !== undefined), (label = undefined), socket.emit('tvplaying', false), spotify.pause()));
   socket.on('resume', () => ((label = ''), (ended = false), socket.emit('tvplaying', true), spotify.resume()));
 
   const v = $derived(store.view);
@@ -156,7 +156,7 @@
     {:else if v.question && (v.phase === 'open' || v.phase === 'closed')}
       <div class="center">
         <p class="kicker">Ronde {v.round + 1} · Vraag {v.q + 1}/{v.questionCount}</p>
-        <h1>{prompt[v.question.type]}</h1>
+        <h1 class={{ long: askOf(v.question).length > 45 }}>{askOf(v.question)}</h1>
         <div class="stage">
           {#if youtube}
             {@render yt(youtube)}
@@ -164,7 +164,7 @@
             <Puzzle q={v.question} {label} />
           {/if}
         </div>
-        {#if ended && label === undefined}<p class="ended pop">⏹ Muziek afgelopen</p>{/if}
+        {#if ended && label === undefined && hasQuestionAudio(v.question)}<p class="ended pop">⏹ Muziek afgelopen</p>{/if}
         {#if v.timer}<Countdown timer={v.timer} big />{/if}
         {#if v.phase === 'closed'}<p class="kicker pop">Antwoorden zijn binnen!</p>{/if}
         <div class="chips answered">
@@ -225,6 +225,7 @@
   .fit { width: 100%; display: grid; justify-items: center; transform-origin: top center; }
   .center { text-align: center; width: 100%; display: grid; gap: 1.5rem; justify-items: center; }
   h1 { font-size: 4.5rem; margin: 0; font-weight: 700; line-height: 1.05; }
+  h1.long { font-size: 3rem; max-width: 30ch; }
   a { color: var(--on-page); }
   .kicker { color: #fff; background: var(--ink); padding: 0.2em 0.8em; border-radius: var(--radius); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin: 0; }
   .info { font-size: 2rem; max-width: 50ch; }

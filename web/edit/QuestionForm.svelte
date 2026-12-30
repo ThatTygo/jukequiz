@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Question, RebusPart, Song } from '../../shared/types.ts';
-  import { decadeOptions, introClip, missingPuzzle } from '../../shared/quiz.ts';
+  import { decadeOptions, introClip, missingPuzzle, SONG_OPTIONAL } from '../../shared/quiz.ts';
   import SongFields from './SongFields.svelte';
+  import ImageField from './ImageField.svelte';
   import { emptySong, splitList } from './api.ts';
   import Icon from '../Icon.svelte';
 
@@ -45,7 +46,11 @@
   }
   const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 
-  const multi = $derived(q.type === 'year_order' || q.type === 'medley');
+  const multi = $derived(q.type === 'year_order' || q.type === 'medley' || q.type === 'connection');
+  const optional = $derived(SONG_OPTIONAL.includes(q.type));
+  const lines = (v: string) => v.split('\n').map((x) => x.trim()).filter(Boolean);
+  const isChoice = $derived(q.type === 'trivia' && !!q.choices);
+  const ANSWER_LABEL: Record<string, string> = { artist_photo: 'Wie is het? (het goede antwoord)', connection: 'Het verband (de rode draad)', trivia: 'Het goede antwoord', soundtrack: 'Film, serie of game' };
   const move = <T,>(a: T[], i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= a.length) return;
@@ -65,8 +70,18 @@
     <h4>Het origineel (het antwoord)</h4>
   {/if}
 
+  {#if q.type === 'trivia'}
+    <label>De vraag <textarea rows="2" bind:value={q.ask} placeholder="bv. Met welk nummer won Teach-In het Songfestival?"></textarea></label>
+  {:else if q.type === 'artist_photo'}
+    <label>Eigen vraag (optioneel) <input bind:value={q.ask} placeholder="Wie is dit?  –  of bv. Welk bandlid is weggelakt?" /></label>
+  {/if}
+  {#if q.type === 'artist_photo' || q.type === 'video_still' || q.type === 'trivia'}
+    <ImageField bind:value={q.image} bind:reveal={q.revealImage} cover label={q.type === 'video_still' ? 'Screenshot uit de clip' : q.type === 'trivia' ? 'Foto (optioneel)' : 'Foto (bv. jeugdfoto of bandfoto)'} />
+    {#if q.type === 'video_still'}<p class="muted note">Maak een screenshot van de clip (pauzeer op YouTube, dan bv. Windows+Shift+S of Cmd+Shift+4) en plak hem hierboven. Dek eventueel de titel of het logo af.</p>{/if}
+  {/if}
+
   {#if multi}
-    <h4>{q.type === 'medley' ? 'Nummers in de medley' : 'Nummers (worden op volgorde van jaar gezet)'}</h4>
+    <h4>{q.type === 'medley' ? 'Nummers in de medley' : q.type === 'connection' ? 'Nummers (spelen na elkaar als A, B, C…)' : 'Nummers (worden op volgorde van jaar gezet)'}</h4>
     {#each q.songs as _, i (i)}
       <div class="row-song">
         <div class="order">
@@ -84,9 +99,41 @@
       </p>
     {/if}
   {:else if q.songs[0]}
-    <SongFields bind:song={q.songs[0]} onplay={onplay && (() => onplay(q.songs[0]))} onreplace={onreplace && (() => onreplace(0))} />
+    {#if optional}<h4>Nummer (optioneel)</h4>{:else if q.type === 'video_still'}<h4>Het nummer (het antwoord; speelt bij de onthulling)</h4>{:else if q.type === 'soundtrack'}<h4>De muziek die klinkt</h4>{/if}
+    <SongFields bind:song={q.songs[0]} onplay={onplay && (() => onplay(q.songs[0]))} onreplace={onreplace && (() => onreplace(0))} onremove={optional ? () => q.songs.splice(0, 1) : undefined} />
+    {#if optional}
+      <label>Wanneer speelt het nummer?
+        <select value={q.playAt ?? 'reveal'} onchange={(e) => (q.playAt = e.currentTarget.value === 'question' ? 'question' : undefined)}>
+          <option value="reveal">Bij de onthulling</option>
+          <option value="question">Al tijdens de vraag</option>
+        </select>
+      </label>
+    {/if}
   {:else if onaddsong}
-    <button class="small ghost" type="button" onclick={onaddsong}><Icon name="plus" size={16} /> Nummer kiezen</button>
+    <button class="small ghost" type="button" onclick={onaddsong}><Icon name="plus" size={16} /> {optional ? 'Nummer toevoegen (optioneel)' : 'Nummer kiezen'}</button>
+  {/if}
+
+  {#if isChoice}
+    <h4>Opties (kies het goede antwoord)</h4>
+    {#each q.choices! as _, i (i)}
+      <span class="row choice">
+        <input type="radio" name="goed-{q.id}" checked={!!q.choices![i].trim() && q.answer === q.choices![i]} onchange={() => (q.answer = q.choices![i])} aria-label="Goede antwoord" title="Dit is het goede antwoord" />
+        <input value={q.choices![i]} placeholder="Optie {String.fromCharCode(65 + i)}" oninput={(e) => { const was = q.choices![i]; q.choices![i] = e.currentTarget.value; if (was && q.answer === was) q.answer = e.currentTarget.value; }} />
+        <button class="icon small" type="button" onclick={() => q.choices!.splice(i, 1)} aria-label="Optie weghalen"><Icon name="x" size={14} /></button>
+      </span>
+    {/each}
+    <div class="row">
+      {#if q.choices!.length < 6}<button class="small ghost" type="button" onclick={() => q.choices!.push('')}><Icon name="plus" size={16} /> Optie</button>{/if}
+      <button class="small ghost" type="button" onclick={() => ((q.choices = undefined), (q.answer = ''))}>Open vraag maken</button>
+    </div>
+  {:else if ANSWER_LABEL[q.type]}
+    <label>{ANSWER_LABEL[q.type]} <input bind:value={q.answer} /></label>
+    <label>Ook goed (één per regel{q.type === 'connection' ? ', losse trefwoorden mogen' : ''})
+      <textarea rows="2" value={(q.accept ?? []).join('\n')} onchange={(e) => (q.accept = lines(e.currentTarget.value).length ? lines(e.currentTarget.value) : undefined)}></textarea>
+    </label>
+    {#if q.type === 'connection'}<p class="muted note">Antwoorden die de belangrijke woorden bevatten worden automatisch goedgekeurd (bv. “kleur” bij “een kleur in de titel”). Half goed krijgt <b>twijfel</b>: dat keur je zelf in het host-paneel.</p>
+    {:else if q.type === 'trivia'}<p class="muted note">Is het antwoord een getal (bv. een jaartal), dan moet het precies kloppen. Tekst mag een kleine tikfout hebben.</p>
+      <div class="row"><button class="small ghost" type="button" onclick={() => (q.choices = [q.answer ?? '', '', '', ''])}>Meerkeuze maken</button></div>{/if}
   {/if}
 
   {#if q.type === 'year_decade'}
@@ -170,6 +217,8 @@
   .row-song { display: flex; gap: 0.4rem; }
   .order { display: grid; align-content: start; gap: 0.2rem; padding-top: 0.6rem; }
   .note { font-size: 0.8rem; margin: 0; }
+  .choice input[type='radio'] { width: auto; }
+  .choice input:not([type]) { flex: 1; }
   .lyrics { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
   .lyrics button { all: unset; cursor: pointer; display: block; width: 100%; padding: 0.2rem 0.5rem; color: var(--text); }
   .lyrics button:hover { background: var(--accent-soft); }

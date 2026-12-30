@@ -325,3 +325,25 @@ test('lost phone: rejoining with the same name takes over the player only while 
   assert.equal(game.join(game.state.code, ' P ').id, 'p'); // zelfde speler, punten blijven
   assert.equal(game.state.players.length, 1);
 });
+
+test('self-made questions: answer, alternatives and reveal photo stay hidden until the reveal', () => {
+  const photo: Question = { id: 'f', type: 'artist_photo', songs: [song('Hit', 1990)], image: '/img/a.jpg', revealImage: '/img/b.jpg', answer: 'Geheim', accept: ['Ook geheim'], ask: 'Welk bandlid?' };
+  start({ title: 't', rounds: [{ type: 'artist_photo', title: 'r', questions: [photo] }] });
+  game.next(); game.next(); // intro → vraag open
+  assert.equal(game.state.phase, 'open');
+  for (const role of ['tv', 'player'] as const) {
+    const pq = game.viewFor(role, 'p').question!;
+    assert.equal(pq.image, '/img/a.jpg');
+    assert.equal(pq.ask, 'Welk bandlid?');
+    assert.equal(pq.answer, undefined);
+    assert.equal(pq.accept, undefined);
+    assert.equal(pq.revealImage, undefined);
+    assert.equal(pq.songs[0].title, '?');
+  }
+  assert.equal(game.questionAudio(photo), undefined); // geen muziek tijdens de vraag
+  game.submit('p', { text: 'geheim' });
+  game.next(); game.next(); // sluiten, onthullen
+  assert.equal(game.viewFor('tv').question!.revealImage, '/img/b.jpg');
+  assert.equal(game.score('p'), 1);
+  assert.deepEqual(cleanAnswer({ choice: 2 }), { choice: 2 });
+});

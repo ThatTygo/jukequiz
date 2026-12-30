@@ -45,6 +45,7 @@ Dit kan in de editor (*Nieuwe quiz* op de startpagina, zie [Quiz-editor](#quiz-e
    - `--no-claude`: zonder Claude (rondes met vertalingen en parodieën vallen dan af)
 
    Vraagtypes: `title_artist`, `year_exact`, `year_decade`, `year_order`, `timeline`, `lyrics_finish`, `rebus`, `translated`, `medley`, `intro`, `parody`.
+   Zelf te maken in de editor (niet van een playlist, geen AI nodig): `artist_photo` (artiest herkennen aan een foto; je kunt een bandlid zwart afdekken), `video_still` (screenshot uit een videoclip), `connection` (de rode draad tussen 3–6 nummers), `trivia` (eigen kennisvraag, open of meerkeuze) en `soundtrack` (film, serie of game). Kies het type bij **Ronde toevoegen**; foto's upload of plak je in de vraag.
    Standaard: 9 rondes, ongeveer een uur (met een intro-ronde; de parodie-ronde kies je er zelf bij met `--rounds` of in het formulier).
 
    **Intro-ronde:** spelers horen een nummer vanaf 0:00 tot de zang begint (max 30 sec) en raden titel en artiest. Het eindpunt komt uit de gesynchroniseerde lyrics; nummers met een echte intro (zang pas na 5 sec) krijgen voorrang. Wordt er meteen gezongen, dan speelt het tot de tweede regel (max 10 sec) en krijg je een waarschuwing: stel het eindpunt dan in de editor bij (met ▶ luisteren, of *Eindpunt uit lyrics*).
@@ -224,7 +225,7 @@ JukeQuiz is een besloten beta: iedereen kan zich aanmelden via *Inloggen → Aan
 
 ### Back-up van de database
 
-De server maakt elke dag een kopie van de database in `~/jukequiz-backups` (ander pad: `BACKUP_DIR=` in `.env`) en bewaart de laatste 14 dagen. De bestanden zijn alleen leesbaar voor jouw gebruiker (er staan e-mailadressen en wachtwoord-hashes in). Haal de nieuwste naar je laptop met `jukequiz backup` (komt in `backups/`).
+De server maakt elke dag een kopie van de database in `~/jukequiz-backups` (ander pad: `BACKUP_DIR=` in `.env`) en bewaart de laatste 14 dagen. De bestanden zijn alleen leesbaar voor jouw gebruiker (er staan e-mailadressen en wachtwoord-hashes in). Haal de nieuwste naar je laptop met `jukequiz backup` (komt in `backups/`). Foto's bij vragen staan niet in de database maar in `data/img/`; `jukequiz backup` kopieert ook die (naar `backups/img/`, alleen nieuwe). Terugzetten: de map terugkopiëren naar `~/jukequiz/data/img/`.
 
 Terugzetten: `sudo systemctl stop jukequiz && cp ~/jukequiz-backups/jukequiz-JJJJ-MM-DD.db ~/jukequiz/data/jukequiz.db && rm -f ~/jukequiz/data/jukequiz.db-wal ~/jukequiz/data/jukequiz.db-shm && sudo systemctl start jukequiz`.
 
@@ -388,7 +389,7 @@ npm run check   # typecheck
 | `jukequiz send quizzes/<naam>.json` | Een quiz-bestand (en zijn mixen) naar de VPS sturen; daar een nieuwe versie |
 | `jukequiz links` | De tv-, host-, speler- en loginlinks van de quiz op deze computer opnieuw tonen |
 | `jukequiz links --vps` | Dezelfde links van de quiz op de VPS (via ssh) |
-| `jukequiz backup` | De nieuwste database-back-up van de VPS naar `backups/` halen |
+| `jukequiz backup` | De nieuwste database-back-up van de VPS naar `backups/` halen (en nieuwe foto's naar `backups/img/`) |
 | `npm run dev` | Ontwikkelen: bouwt de frontend en herstart de server bij elke wijziging |
 | `npm test` | Tests voor nakijken, punten, prep, editor-opslag en live bijwerken |
 | `npm run check` | Typecheck van de code |

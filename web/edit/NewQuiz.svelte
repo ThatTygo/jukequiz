@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
   import type { QuestionType } from '../../shared/types.ts';
-  import { DEFAULT_ROUNDS, TYPE_NAMES } from '../../shared/quiz.ts';
+  import { DEFAULT_ROUNDS, MANUAL_TYPES, TYPE_NAMES } from '../../shared/quiz.ts';
 
   let { onstart, onclose, onempty }: { onempty?: () => void; onstart: (opts: { link: string; name: string; rounds: QuestionType[]; perRound?: number; claude: boolean }) => void; onclose: () => void } = $props();
 
@@ -10,7 +10,7 @@
   let claude = $state(true);
   let perRound = $state('');
   // Volgorde: standaardrondes eerst (aangevinkt), daarna de rest.
-  const all = [...DEFAULT_ROUNDS.map(([t]) => t), ...(Object.keys(TYPE_NAMES) as QuestionType[]).filter((t) => !DEFAULT_ROUNDS.some(([d]) => d === t))];
+  const all = [...DEFAULT_ROUNDS.map(([t]) => t), ...(Object.keys(TYPE_NAMES) as QuestionType[]).filter((t) => !DEFAULT_ROUNDS.some(([d]) => d === t) && !MANUAL_TYPES.includes(t))]; // zelfgemaakte types voeg je daarna toe in de editor
   let rounds = $state(all.map((t) => ({ type: t, on: DEFAULT_ROUNDS.some(([d]) => d === t) })));
   const NEEDS_CLAUDE: QuestionType[] = ['translated', 'parody'];
 

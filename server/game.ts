@@ -45,7 +45,7 @@ export function cleanAnswer(x: unknown): Answer | undefined {
   if (a.pass === true) return { pass: true };
   if ('items' in a) return Array.isArray(a.items) ? { items: a.items.slice(0, 10).map((i) => ({ title: str(i?.title), artist: str(i?.artist) })) } : undefined;
   if ('order' in a) return Array.isArray(a.order) ? { order: a.order.slice(0, 10).map(int).filter((n) => n !== undefined) } : undefined;
-  for (const k of ['year', 'decade', 'slot'] as const) {
+  for (const k of ['year', 'decade', 'slot', 'choice'] as const) {
     if (k in a) {
       const n = int(a[k]);
       return n === undefined ? undefined : ({ [k]: n } as Answer);
@@ -460,8 +460,13 @@ export function createGame(file: string, opts: { source?: QuizSource; code?: str
     switch (q.type) {
       case 'rebus':
       case 'translated':
+      case 'artist_photo':
+      case 'video_still':
         return;
+      case 'trivia':
+        return q.playAt === 'question' && q.songs[0] ? { segments: [clip(q.songs[0])] } : undefined;
       case 'year_order':
+      case 'connection':
         return { segments: q.songs.map(clip), labels: letters(q.songs.length) };
       case 'medley':
         return { segments: q.mix ? [] : q.songs, mix: q.mix, labels: q.songs.map((_, i) => `${i + 1}`) };
@@ -479,10 +484,16 @@ export function createGame(file: string, opts: { source?: QuizSource; code?: str
     switch (q.type) {
       case 'year_order':
       case 'medley':
+      case 'connection':
         return;
+      case 'artist_photo':
+      case 'trivia':
+        if (!q.songs[0]) return;
+        return { segments: [q.playAt === 'question' ? after(q.songs[0]) : q.songs[0]] };
       case 'rebus':
       case 'translated':
       case 'parody':
+      case 'video_still':
         return { segments: [q.songs[0]] };
       default:
         return { segments: [after(q.songs[0])] };
@@ -555,6 +566,8 @@ export function createGame(file: string, opts: { source?: QuizSource; code?: str
       songs: q.songs.map(() => hidden),
       play: undefined,
       answer: undefined,
+      accept: undefined,
+      revealImage: undefined,
     };
   }
 

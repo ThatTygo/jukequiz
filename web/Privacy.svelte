@@ -31,6 +31,7 @@
     <li>Je <b>wachtwoord</b> bewaren we niet zelf, alleen een hash (scrypt) waarmee we het kunnen controleren.</li>
     <li>Inloggen zet een cookie (<code>jq_sessie</code>, 30 dagen) dat alleen dient om ingelogd te blijven. In de database staat alleen een hash ervan.</li>
     <li>Je <b>quizzes</b> en hun laatste 30 versies staan bij je account. Alleen jij ziet ze (en wie je quiz speelt, tijdens het spel).</li>
+    <li><b>Foto's</b> die je bij een vraag uploadt, worden in je browser eerst verkleind en zonder extra gegevens (zoals camera of locatie) opgeslagen. Ze hebben een lange, niet te raden naam en zijn alleen te zien voor wie die naam kent: jij in de editor en de spelers tijdens die vraag. Upload alleen foto's die je mag gebruiken.</li>
     <li>Elke nacht maakt de server een back-up; back-ups worden na 14 dagen verwijderd.</li>
     <li>Je account en je quizzes laten verwijderen? Vraag het via het contactadres hieronder.</li>
   </ul>

@@ -7,6 +7,7 @@
   let {
     q = $bindable(),
     index,
+    startOpen = false,
     count,
     rounds,
     live,
@@ -21,6 +22,7 @@
   }: {
     q: Question;
     index: number;
+    startOpen?: boolean;
     count: number;
     rounds: string[]; // titels, om naar een andere ronde te verplaatsen
     live: boolean;
@@ -34,7 +36,8 @@
     getLyrics?: (s: Song) => Promise<{ ms: number; text: string }[] | undefined>;
   } = $props();
 
-  let open = $state(false);
+  // svelte-ignore state_referenced_locally
+  let open = $state(startOpen);
   let tab = $state<'form' | 'json'>('form');
   let json = $state('');
   let jsonError = $state('');

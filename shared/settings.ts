@@ -35,6 +35,11 @@ export const BASE_POINTS: Record<QuestionType, string> = {
   year_order: '2',
   timeline: '1',
   lyrics_finish: '2',
+  artist_photo: '1',
+  video_still: 'titel 1 + artiest 1',
+  connection: '2',
+  trivia: '1',
+  soundtrack: '1',
 };
 
 const num = (v: unknown, min: number, max: number, fb: number) => {

@@ -7,10 +7,10 @@ import * as P from './prompts.ts';
 import { chorusStart, deezerTrack, fetchPlaylist, lyrics, musicBrainzYear, playlistId, searchTrack, verified, type Track } from './sources.ts';
 import { askParodies, parodyQuestions } from './parody.ts';
 import { buildMix, hasFfmpeg } from './mix.ts';
-import { DEFAULT_ROUNDS, isRepetitive, translateChunk } from '../shared/quiz.ts';
+import { DEFAULT_ROUNDS, isRepetitive, MANUAL_TYPES, translateChunk } from '../shared/quiz.ts';
 import { clip, decadeOptions, hasIntro, introQuestion, lyricsQuestion, medleyQuestion, missingPuzzle, orderQuestion, picker, pickVariant, shuffle, simple, song } from './build.ts';
 
-const TITLES: Record<QuestionType, string> = {
+const TITLES: Partial<Record<QuestionType, string>> = { // zelfgemaakte types (MANUAL_TYPES) maak je in de editor
   title_artist: 'Wie en wat?', year_exact: 'Welk jaar?', year_decade: 'Welk decennium?', year_order: 'Oud of nieuw?',
   timeline: 'De tijdlijn', lyrics_finish: 'Finish the lyrics', rebus: 'Rebus', translated: 'Lost in translation',
   medley: 'Medley', parody: 'Parodie!', intro: 'Raad de intro',
@@ -34,7 +34,7 @@ const perRound = values['per-round'] ? Number(values['per-round']) : undefined;
 let plan: [QuestionType, number][] = values.rounds
   ? values.rounds.split(',').map((r) => [r.trim() as QuestionType, perRound ?? DEFAULT_ROUNDS.find(([t]) => t === r.trim())?.[1] ?? 5])
   : DEFAULT_ROUNDS.map(([t, n]) => [t, perRound ?? n]);
-for (const [t] of plan) if (!(t in TITLES)) throw new Error(`Onbekend vraagtype: ${t}`);
+for (const [t] of plan) if (!(t in TITLES)) throw new Error(MANUAL_TYPES.includes(t) ? `${t} maak je zelf in de editor (niet van een playlist)` : `Onbekend vraagtype: ${t}`);
 if (!useClaude) plan = plan.filter(([t]) => !NEEDS_CLAUDE.includes(t));
 
 const warnings: string[] = [];
@@ -135,7 +135,7 @@ const rounds: Round[] = [];
 for (const [r, [type]] of plan.entries()) {
   const ts = alloc[r];
   let questions: Question[] = [];
-  const round: Round = { type, title: TITLES[type], questions };
+  const round: Round = { type, title: TITLES[type]!, questions };
   switch (type) {
     case 'title_artist':
     case 'year_exact':
@@ -192,7 +192,7 @@ for (const [r, [type]] of plan.entries()) {
   if (type === 'timeline') round.startCards = shuffle(pool.filter((t) => !ts.includes(t))).slice(0, 10).map((t) => song(t, 0, 0));
   round.questions = questions;
   if (questions.length) rounds.push(round);
-  else warnings.push(`Ronde "${TITLES[type]}" overgeslagen: geen geschikte nummers/antwoorden`);
+  else warnings.push(`Ronde "${TITLES[type]!}" overgeslagen: geen geschikte nummers/antwoorden`);
 }
 rounds.forEach((r, i) => (r.title = `Ronde ${i + 1}: ${r.title}`));
 

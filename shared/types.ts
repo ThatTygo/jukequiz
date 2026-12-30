@@ -25,7 +25,13 @@ export type QuestionType =
   | 'translated'
   | 'medley'
   | 'parody'
-  | 'intro'; // raad het nummer aan de intro (tot de zang begint)
+  | 'intro' // raad het nummer aan de intro (tot de zang begint)
+  // Zelf te maken (zonder AI): foto's, eigen vragen en antwoorden
+  | 'artist_photo' // wie is dit? (jeugdfoto, bandlid weggelakt)
+  | 'video_still' // stilstaand beeld uit een videoclip: titel en artiest
+  | 'connection' // de rode draad: wat is het verband tussen deze nummers?
+  | 'trivia' // algemene muziekkennis: eigen vraag, open of meerkeuze
+  | 'soundtrack'; // bij welke film, serie of game hoort deze muziek?
 
 export type RebusPart = string | { emoji: string; minus?: string };
 
@@ -37,7 +43,13 @@ export interface Question {
   play?: Song; // wat er klinkt als dat niet het antwoord is (parodie)
   puzzle?: RebusPart[]; // rebus: emoji/klassiek/missing
   lines?: string[]; // vertaalde lyrics
-  answer?: string; // finish the lyrics: de te raden zin
+  answer?: string; // finish the lyrics: de te raden zin; zelfgemaakte vragen: het goede antwoord (meerkeuze: de goede optie)
+  accept?: string[]; // ook goed (andere spelling, trefwoorden)
+  ask?: string; // eigen vraagtekst (kennisvraag; bij de andere zelfgemaakte types optioneel)
+  choices?: string[]; // kennisvraag: meerkeuze-opties (leeg = open vraag)
+  image?: string; // foto of screenshot (/img/…), zichtbaar tijdens de vraag
+  revealImage?: string; // foto bij de onthulling (bv. zonder afgedekt bandlid)
+  playAt?: 'question' | 'reveal'; // kennisvraag/foto: wanneer het nummer klinkt (standaard: bij de onthulling)
   options?: number[]; // decennium-opties, bv. [1970, 1980, 1990, 2000]
   mix?: Mix; // medley als echte mix (Deezer-fragmenten)
 }
@@ -78,6 +90,7 @@ export type Answer =
   | { order: number[] } // indexen van songs, oud → nieuw
   | { slot: number } // plek in eigen tijdlijn
   | { text: string }
+  | { choice: number } // meerkeuze: index in choices
   | { items: { title: string; artist: string }[] }
   | { pass: true }; // speler weet het niet
 

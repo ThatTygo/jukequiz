@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Answer } from '../shared/types.ts';
   import { connect } from './socket.svelte.ts';
-  import { answerText, prompt } from './format.ts';
+  import { answerText, askOf } from './format.ts';
   import Input from './questions/Input.svelte';
   import Reveal from './questions/Reveal.svelte';
   import Puzzle from './questions/Puzzle.svelte';
@@ -90,8 +90,8 @@
       {:else if v.question && v.phase === 'open'}
         <span class="eyebrow">Vraag {v.q + 1} van {v.questionCount}</span>
         {#if v.timer}<Countdown timer={v.timer} />{/if}
-        <h2 class="q">{prompt[v.question.type]}</h2>
-        {#if v.question.type === 'rebus'}<Puzzle q={v.question} small />{/if}
+        <h2 class="q">{askOf(v.question)}</h2>
+        {#if v.question.type === 'rebus' || v.question.image}<Puzzle q={v.question} small />{/if}
         {#if v.playing}<div class="playing"><span class="eq"><span></span><span></span><span></span><span></span><span></span></span> Muziek speelt</div>{/if}
         {#key qKey}
           <Input q={v.question} timeline={me.timeline} sent={me.submission?.answer} onsubmit={answer} ondraft={(a) => socket.emit('draft', a)} />
@@ -101,7 +101,7 @@
           <span class="big-ic muted-ic"><Icon name="clock" size={30} /></span>
           <h2>Vraag gesloten</h2>
           <p class="muted">Even wachten op de uitslag…</p>
-          <p class="mine">Jouw antwoord: <b>{answerText(me.submission?.answer)}</b></p>
+          <p class="mine">Jouw antwoord: <b>{answerText(me.submission?.answer, v.question)}</b></p>
         </div>
       {:else if v.question && v.phase === 'reveal'}
         {const parts = $derived(me.submission?.parts ?? [])}
@@ -117,7 +117,7 @@
             </li>
           {/each}
         </ul>
-        <p class="mine">Jouw antwoord: <b>{answerText(me.submission?.answer)}</b></p>
+        <p class="mine">Jouw antwoord: <b>{answerText(me.submission?.answer, v.question)}</b></p>
         {#if v.question.type === 'rebus'}<Puzzle q={v.question} small />{/if}
         <Reveal q={v.question} />
       {:else if v.phase === 'scores' || v.phase === 'end'}
