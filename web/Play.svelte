@@ -12,7 +12,9 @@
   import CardShow from './CardShow.svelte';
   import type { CardEvent } from '../shared/types.ts';
 
-  const { socket, store } = connect({ role: 'player' });
+  // Speler-ID gaat mee bij elke herverbinding: een antwoord dat tijdens een wifi-hapering werd ingestuurd,
+  // komt dan meteen goed aan (socket.io verstuurt zulke berichten nog vóór 'connect' en dus vóór opnieuw aanmelden).
+  const { socket, store } = connect(() => ({ role: 'player', id: localStorage.getItem('mq-id') ?? '' }));
   // Via de QR-code op de tv: kamercode staat in de link (…/#/play?code=ABCD)
   const linkCode = new URLSearchParams(location.hash.split('?')[1] ?? '').get('code')?.toUpperCase().slice(0, 4);
   let code = $state(linkCode || localStorage.getItem('mq-code') || '');

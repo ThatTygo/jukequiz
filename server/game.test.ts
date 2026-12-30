@@ -294,3 +294,32 @@ test('host can grade while the question is open; a different answer afterwards n
   assert.equal(game.score('p'), 1);
   assert.equal(game.viewFor('tv').players.find((p) => p.id === 'p')?.score, 0);
 });
+
+test('answers from phones are cleaned: wrong types never crash grading or turn scores into NaN', () => {
+  assert.equal(game.cleanAnswer(null), undefined);
+  assert.equal(game.cleanAnswer('x'), undefined);
+  assert.equal(game.cleanAnswer({ year: NaN }), undefined);
+  assert.deepEqual(game.cleanAnswer({ year: 1984.6, extra: 'x' }), { year: 1985 });
+  assert.deepEqual(game.cleanAnswer({ title: 5, artist: 'a'.repeat(500) }), { title: '', artist: 'a'.repeat(200) });
+  assert.deepEqual(game.cleanAnswer({ items: [null, { title: 'x' }] }), { items: [{ title: '', artist: '' }, { title: 'x', artist: '' }] });
+  assert.deepEqual(game.cleanAnswer({ order: [2, 'x', 0] }), { order: [2, 0] });
+
+  start(quiz([q('a', 1970)]));
+  game.next();
+  game.next();
+  game.submit('p', { year: 'nope' });
+  assert.equal(game.state.answers['a']?.p, undefined);
+  game.submit('p', { year: Infinity });
+  game.submit('p', { title: { evil: true } }); // vorm van een andere vraag: telt als fout, geen crash
+  game.next();
+  assert.ok(Number.isFinite(game.score('p')));
+  assert.equal(game.join(game.state.code, '‮evil\u0000').id ? game.state.players.at(-1)?.name : '', 'evil');
+});
+
+test('lost phone: rejoining with the same name takes over the player only while that player is offline', () => {
+  start(quiz([q('a', 1970)]));
+  assert.equal(game.join(game.state.code, 'p').error, 'Die naam is al bezet'); // P is verbonden
+  game.state.players[0].connected = false;
+  assert.equal(game.join(game.state.code, ' P ').id, 'p'); // zelfde speler, punten blijven
+  assert.equal(game.state.players.length, 1);
+});

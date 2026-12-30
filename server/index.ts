@@ -105,7 +105,7 @@ function broadcast() {
   clearTimeout(soon);
   soon = undefined;
   scheduleAutoClose();
-  game.save();
+  saveSoon();
   io.to('host').emit('state', { ...game.viewFor('host'), lanUrl, spotify: hasLogin(), playing, screen });
   io.to('tv').emit('state', { ...game.viewFor('tv'), lanUrl });
   for (const [id, v] of game.playerViews()) io.to(`p:${id}`).emit('state', { ...v, playing });
@@ -132,7 +132,13 @@ io.on('connection', (socket: Socket) => {
         switch (msg.action) {
           case 'load': game.loadQuiz(msg.file); break;
           case 'mode': game.setMode(msg.mode); break;
-          case 'newRoom': game.newRoom(); io.socketsLeave(game.state.players.map((p) => `p:${p.id}`)); break;
+          case 'newRoom': {
+            // Telefoons van de oude kamer terug naar het meedoen-scherm (anders blijven ze de oude stand tonen).
+            const rooms = game.state.players.map((p) => `p:${p.id}`);
+            if (rooms.length) io.to(rooms).emit('kicked'), io.socketsLeave(rooms);
+            game.newRoom();
+            break;
+          }
           case 'next':
           case 'skip': {
             const cmd = msg.action === 'next' ? game.next() : game.skip();
@@ -227,24 +233,31 @@ io.on('connection', (socket: Socket) => {
       if (playing !== !!p) (playing = !!p), broadcast();
     });
   } else {
-    socket.emit('state', game.viewFor('player')); // nog niet aangemeld: lobby-info (bv. team-modus)
+    // Herverbinding van een bekende speler: meteen koppelen, vóór de berichten die de telefoon tijdens de hapering bewaarde.
+    const pid = (socket.handshake.auth as { id?: unknown }).id;
+    if (typeof pid === 'string' && game.state.players.some((p) => p.id === pid)) {
+      socket.join(`p:${pid}`);
+      socket.data.playerId = pid;
+      syncConnected();
+    } else socket.emit('state', game.viewFor('player')); // nog niet aangemeld: lobby-info (bv. team-modus)
   }
 
-  socket.on('join', (msg: { code: string; name: string; id?: string }, ack: (r: { id?: string; error?: string }) => void) => {
-    const r = game.join(String(msg.code ?? ''), String(msg.name ?? ''), msg.id);
+  // Alles hieronder komt van onbekende telefoons: nooit aannemen dat de vorm klopt (een fout hier stopt anders de hele server).
+  socket.on('join', (msg: { code?: unknown; name?: unknown; id?: unknown }, ack: unknown) => {
+    if (!msg || typeof msg !== 'object' || typeof ack !== 'function') return;
+    const r = game.join(String(msg.code ?? ''), String(msg.name ?? ''), typeof msg.id === 'string' ? msg.id : undefined);
     if (r.id) socket.join(`p:${r.id}`), (socket.data.playerId = r.id);
     ack(r);
     broadcastSoon();
   });
 
-  // Antwoorden komen van telefoons: alleen kleine objecten (een kwaadwillende speler kan geen megabytes opslaan).
-  const small = (a: unknown) => !!a && typeof a === 'object' && JSON.stringify(a).length <= 2000;
-  socket.on('answer', (answer) => {
-    if (socket.data.playerId && small(answer)) game.submit(socket.data.playerId, answer), broadcastSoon();
+  // Antwoorden: game.cleanAnswer houdt alleen de bekende velden over, met de juiste soort en lengte.
+  socket.on('answer', (answer: unknown) => {
+    if (socket.data.playerId) game.submit(socket.data.playerId, answer), broadcastSoon();
   });
   // Concept: niemand hoeft het te zien, dus geen broadcast.
-  socket.on('draft', (answer) => {
-    if (socket.data.playerId && (answer === null || small(answer))) game.draft(socket.data.playerId, answer ?? undefined);
+  socket.on('draft', (answer: unknown) => {
+    if (socket.data.playerId) game.draft(socket.data.playerId, answer);
   });
 
   socket.on('disconnect', () => {
@@ -256,6 +269,25 @@ io.on('connection', (socket: Socket) => {
   broadcastSoon();
 });
 
+// Spelstand bewaren kost bij 100+ spelers meer dan alles uitrekenen en versturen samen (1+ MB JSON naar schijf):
+// hooguit 1× per seconde, en altijd bij afsluiten (herstart, deploy, Ctrl+C).
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+function saveSoon() {
+  saveTimer ??= setTimeout(() => {
+    saveTimer = undefined;
+    try {
+      game.save();
+    } catch (e) {
+      console.error('Spelstand opslaan mislukt:', e); // bv. schijf vol: spel loopt door, volgende keer opnieuw
+    }
+  }, 1000);
+}
+for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(sig, () => {
+    if (saveTimer) clearTimeout(saveTimer), game.save();
+    process.exit(0);
+  });
+}
 // Een fout in een losse taak (bv. een netwerkverzoek) mag het spel niet stoppen.
 process.on('unhandledRejection', (e) => console.error('Onverwachte fout (genegeerd):', e));
 

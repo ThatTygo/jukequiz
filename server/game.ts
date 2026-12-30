@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import * as quizzes from './quizzes.ts';
 import type { Answer, CardEvent, GameState, Overview, Part, PlayCommand, PlayerTimeline, Question, Quiz, Song, Submission, TimerSettings, View } from '../shared/types.ts';
 import { grade, sortByYear } from './scoring.ts';
@@ -7,12 +8,21 @@ import { newId, stableJson, withIds } from '../shared/quiz.ts';
 import { DEFAULT_STYLE, isStyle, validCustom } from '../shared/styles.ts';
 import { mergeSettings, type QuizSettings } from '../shared/settings.ts';
 
-const SAVE = 'data/game.json';
+const SAVE = process.env.GAME_FILE ?? 'data/game.json';
+
+/** JSON-bestand lezen; kapot (bv. schijf vol tijdens schrijven) → opzij zetten en verder zonder, anders start de server nooit meer. */
+function readJson(file: string): any {
+  if (!existsSync(file)) return;
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch (e) {
+    console.error(`${file} is kapot, bewaard als ${file}.kapot:`, e);
+    renameSync(file, `${file}.kapot`);
+  }
+}
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
 
-export let state: GameState = existsSync(SAVE)
-  ? JSON.parse(readFileSync(SAVE, 'utf8'))
-  : { code: newCode(), quizFile: '', quiz: { title: '', rounds: [] }, mode: 'solo', phase: 'lobby', round: 0, q: 0, players: [], answers: {} };
+export let state: GameState = readJson(SAVE) ?? { code: newCode(), quizFile: '', quiz: { title: '', rounds: [] }, mode: 'solo', phase: 'lobby', round: 0, q: 0, players: [], answers: {} };
 state.players.forEach((p) => (p.connected = false));
 migrateIds();
 
@@ -29,7 +39,7 @@ function migrateIds() {
 }
 
 export function save() {
-  mkdirSync('data', { recursive: true });
+  mkdirSync(dirname(SAVE), { recursive: true });
   // Eerst naar een tijdelijk bestand, dan hernoemen: een crash halverwege laat nooit een half bestand achter.
   writeFileSync(`${SAVE}.tmp`, JSON.stringify(state));
   renameSync(`${SAVE}.tmp`, SAVE);
@@ -40,12 +50,12 @@ export const listQuizzes = quizzes.listFiles;
 // ---------- instellingen ----------
 
 const SETTINGS = process.env.SETTINGS_FILE ?? 'data/settings.json';
-let defaults: unknown = existsSync(SETTINGS) ? JSON.parse(readFileSync(SETTINGS, 'utf8')) : undefined;
+let defaults: unknown = readJson(SETTINGS);
 /** Standaardinstellingen van de host (voor quizzes zonder eigen instellingen). */
 export const defaultSettings = () => mergeSettings(defaults);
 export function saveDefaults(x: unknown): QuizSettings {
   defaults = mergeSettings(x);
-  mkdirSync('data', { recursive: true });
+  mkdirSync(dirname(SETTINGS), { recursive: true });
   writeFileSync(SETTINGS, JSON.stringify(defaults, null, 2));
   return defaults as QuizSettings;
 }
@@ -77,9 +87,12 @@ export function join(code: string, name: string, id?: string): { id?: string; er
     existing.connected = true;
     return { id: existing.id };
   }
-  name = name.trim().slice(0, 24);
+  name = name.replace(/\p{C}/gu, '').trim().slice(0, 24); // geen onzichtbare of stuurtekens (bv. tekst omdraaien)
   if (!name) return { error: 'Vul een naam in' };
-  if (state.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return { error: 'Die naam is al bezet' };
+  const same = state.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  // Telefoon leeg of ander toestel: met dezelfde naam terug in het spel, mits die speler nu niet verbonden is.
+  if (same && !same.connected) return (same.connected = true), { id: same.id };
+  if (same) return { error: 'Die naam is al bezet' };
   if (state.players.length >= MAX_PLAYERS) return { error: `Vol: er doen al ${MAX_PLAYERS} spelers mee` };
   const p = { id: randomBytes(8).toString('hex'), name, connected: true, adjust: 0 };
   state.players.push(p);
@@ -87,7 +100,32 @@ export function join(code: string, name: string, id?: string): { id?: string; er
 }
 
 /** Insturen: meteen automatisch nakijken, zodat de host al tijdens de vraag kan nakijken. */
-export function submit(playerId: string, answer: Answer) {
+const str = (x: unknown) => (typeof x === 'string' ? x.slice(0, 200) : '');
+const int = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x) : undefined);
+
+/**
+ * Antwoord van een telefoon in de juiste vorm, of undefined. Alles van buiten gaat hierdoor:
+ * een getal als titel of NaN als jaartal liet anders het nakijken crashen of maakte scores NaN.
+ */
+export function cleanAnswer(x: unknown): Answer | undefined {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return;
+  const a = x as Record<string, unknown>;
+  if (a.pass === true) return { pass: true };
+  if ('items' in a) return Array.isArray(a.items) ? { items: a.items.slice(0, 10).map((i) => ({ title: str(i?.title), artist: str(i?.artist) })) } : undefined;
+  if ('order' in a) return Array.isArray(a.order) ? { order: a.order.slice(0, 10).map(int).filter((n) => n !== undefined) } : undefined;
+  for (const k of ['year', 'decade', 'slot'] as const) {
+    if (k in a) {
+      const n = int(a[k]);
+      return n === undefined ? undefined : ({ [k]: n } as Answer);
+    }
+  }
+  if ('text' in a) return { text: str(a.text) };
+  if ('title' in a || 'artist' in a) return { title: str(a.title), artist: str(a.artist) };
+}
+
+export function submit(playerId: string, raw: unknown) {
+  const answer = cleanAnswer(raw);
+  if (!answer) return;
   if (state.phase !== 'open' || !state.players.some((p) => p.id === playerId)) return;
   const subs = (state.answers[key()] ??= {});
   const old = subs[playerId];
@@ -107,7 +145,9 @@ function autoGrade(sub: Submission, playerId: string) {
 }
 
 /** Getypt maar nog niet ingestuurd: alleen bewaren zolang er niets is ingestuurd (wijzigen kan alleen met de knop). */
-export function draft(playerId: string, answer: Answer | undefined) {
+export function draft(playerId: string, raw: unknown) {
+  const answer = raw == null ? undefined : cleanAnswer(raw);
+  if (raw != null && !answer) return;
   if (state.phase !== 'open' || !state.players.some((p) => p.id === playerId)) return;
   const subs = (state.answers[key()] ??= {});
   if (subs[playerId]?.answer) return;
@@ -154,14 +194,23 @@ export function cardLog(): NonNullable<View['cardLog']> {
     .sort((a, b) => a.at - b.at);
 }
 
-export function score(playerId: string, hideCurrent = false): number {
-  const player = state.players.find((p) => p.id === playerId);
-  let total = (player?.adjust ?? 0) - reds(player?.cards?.length ?? 0) * settings().redPenalty;
+export const score = (playerId: string, hideCurrent = false): number => scores(hideCurrent).get(playerId) ?? 0;
+
+/** Alle scores in één keer: één ronde over de antwoorden in plaats van één per speler (scheelt veel bij 30+ spelers). */
+export function scores(hideCurrent = false): Map<string, number> {
+  const penalty = settings().redPenalty;
+  const out = new Map(state.players.map((p) => [p.id, p.adjust - reds(p.cards?.length ?? 0) * penalty]));
+  const skip = hideCurrent ? key() : undefined;
   for (const [k, subs] of Object.entries(state.answers)) {
-    if (hideCurrent && k === key()) continue;
-    for (const p of subs[playerId]?.parts ?? []) total += p.points;
+    if (k === skip) continue;
+    for (const [id, sub] of Object.entries(subs)) {
+      if (!out.has(id) || !sub.parts) continue;
+      let t = out.get(id)!;
+      for (const p of sub.parts) t += p.points;
+      out.set(id, t);
+    }
   }
-  return total;
+  return out;
 }
 
 // ---------- host ----------
@@ -328,7 +377,7 @@ export function skip(): PlayCommand | undefined {
 export function override(qKey: string, playerId: string, partIdx: number, points: number) {
   const p: Part | undefined = state.answers[qKey]?.[playerId]?.parts?.[partIdx];
   if (!p) return;
-  p.points = Math.max(0, Math.min(p.max, points));
+  p.points = Math.max(0, Math.min(p.max, Number(points) || 0));
   p.verdict = p.points === p.max ? 'ok' : p.points ? 'partial' : 'wrong';
   const sub = state.answers[qKey][playerId];
   sub.checked = true;
@@ -525,7 +574,7 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
       ? { leftMs: Math.max(0, state.deadline - Date.now()), totalMs: Math.max(timerSettings().seconds * 1000, state.deadline - Date.now()), autoClose: timerSettings().autoClose }
       : undefined,
     // Telefoons krijgen de spelerslijst niet (alleen hun eigen rang): scheelt bij 30+ spelers veel verkeer.
-    players: role === 'player' ? [] : state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: score(p.id, hideCurrent), answered: !!subs[p.id]?.answer, cards: p.cards?.length ?? 0 })),
+    players: role === 'player' ? [] : withScores(scores(hideCurrent), subs),
   };
   if (role === 'host') {
     v.answers = subs;
@@ -552,7 +601,9 @@ export function viewFor(role: 'host' | 'tv' | 'player', playerId?: string): View
 
 /** Vóór de onthulling tellen de punten van de huidige vraag nog niet mee (tv/telefoon). */
 const currentHidden = () => state.phase === 'open' || state.phase === 'closed';
-const scoresNow = () => new Map(state.players.map((p) => [p.id, score(p.id, currentHidden())]));
+const scoresNow = () => scores(currentHidden());
+const withScores = (sc: Map<string, number>, subs: Record<string, Submission>) =>
+  state.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, score: sc.get(p.id) ?? 0, answered: !!subs[p.id]?.answer, cards: p.cards?.length ?? 0 }));
 
 function meFor(p: GameState['players'][number], scores: Map<string, number>): NonNullable<View['me']> {
   const sub = state.answers[key()]?.[p.id];

@@ -13,6 +13,7 @@ export const STYLES = [
   { id: 'oudnieuw', name: 'Oud & Nieuw', swatch: ['#121212', '#d4af37', '#f6f3ea'] },
   { id: 'songfestival', name: 'Songfestival', swatch: ['#1a1464', '#e6007e', '#2bd9fe'] },
   { id: 'contrast', name: 'Hoog contrast', swatch: ['#000000', '#ffffff', '#0036c8'] },
+  { id: 'via', name: 'via', swatch: ['#304ba3', '#f1b434', '#da291c'] },
 ] as const;
 
 export type StyleId = (typeof STYLES)[number]['id'] | 'custom';
