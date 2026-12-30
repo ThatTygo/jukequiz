@@ -10,8 +10,8 @@ export const MULTI = process.env.MULTI_ROOM === '1';
 const DIR = process.env.ROOMS_DIR ?? 'data/rooms';
 /** Gastkamers laden alleen quizzes uit deze map (de openbare catalogus); de eigen kamer houdt quizzes/. */
 export const CATALOG = process.env.CATALOG_DIR ?? 'quizzes-publiek';
-/** Gastkamers tegelijk in het geheugen; daarboven: "het is druk". Bijstellen na de belastingtest op de VPS. */
-export const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 200;
+/** Gastkamers tegelijk in het geheugen; daarboven: "het is druk". */
+export const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60; // gemeten op 1 vCPU, zie README
 const IDLE_MS = 10 * 60_000; // zonder verbindingen: uit het geheugen (staat blijft op schijf)
 const KEEP_MS = 24 * 3600_000; // zonder activiteit: helemaal weg (privacy: er staan spelersnamen in)
 

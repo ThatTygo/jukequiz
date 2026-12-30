@@ -18,8 +18,8 @@ const PUBLIC_URL = process.env.PUBLIC_URL?.replace(/\/$/, '');
 const lanIp = Object.values(networkInterfaces()).flat().find((i) => i?.family === 'IPv4' && !i.internal)?.address ?? '127.0.0.1';
 const lanUrl = PUBLIC_URL ?? `http://${lanIp}:${PORT}`;
 const localUrl = PUBLIC_URL ?? `http://127.0.0.1:${PORT}`;
-/** Verbindingen tegelijk op dit proces; daarboven: "het is druk" in plaats van omvallen. Bijstellen na de belastingtest. */
-const MAX_SOCKETS = Number(process.env.MAX_SOCKETS) || 4000;
+/** Verbindingen tegelijk op dit proces; daarboven: "het is druk" in plaats van omvallen. */
+const MAX_SOCKETS = Number(process.env.MAX_SOCKETS) || 800; // gemeten op 1 vCPU, zie README (eigen kamer: max 200 spelers)
 
 const pending = new Map<string, Socket>(); // koppelcode → wachtend tv-scherm (zonder sleutel)
 

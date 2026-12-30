@@ -263,6 +263,44 @@ Nieuwe code? Push vanaf je laptop en draai op de VPS `git pull && npm ci && npx 
 
 **Hoeveel spelers?** Getest met een stresstest van 30, 100 en 150 spelers tegelijk (aanmelden, typen, antwoorden, wifi die even wegvalt): ook bij 150 spelers ~7% CPU, ~140 MB geheugen en vertraging onder 0,1 sec. Het maximum per kamer is 200. Bij veel antwoorden tegelijk stuurt de server hooguit 4 keer per seconde een nieuwe stand, en telefoons krijgen alleen hun eigen stand.
 
+### Meerdere kamers (`MULTI_ROOM=1`)
+
+Met `MULTI_ROOM=1` in `.env` staat op de startpagina de knop *Nieuwe kamer*. Daarmee kan iedereen een eigen kamer maken, met een kamercode van 6 letters en een eigen host-sleutel.
+
+**Wat gastkamers wel en niet kunnen:**
+
+- Ze spelen alleen quizzes uit `quizzes-publiek/` (`CATALOG_DIR`), en kunnen die niet bewerken.
+- Bewerken, quizzes maken en Claude kunnen alleen in jouw eigen kamer, met de sleutel uit `data/host-key.txt`.
+- Een tv koppelen gaat met een code van 6 cijfers.
+- Een lege kamer gaat na 10 minuten uit het geheugen. Een kamer die 24 uur niet gebruikt is, wordt verwijderd.
+- Er zijn grenzen per IP: kamers maken, verbinden, foute kamercodes en berichten per seconde. Directe verbindingen van de machine zelf (zonder proxy) tellen niet mee.
+
+**Belastingtest op deze VPS** (30-12-2026, 1 vCPU, 848 MB). De testserver en `deploy/belastingtest.mjs` draaiden samen op de VPS, naast de echte quiz:
+
+| Kamers × spelers | Verbindingen | Vertraging naar alle telefoons (mediaan / p95) | CPU server | Geheugen server |
+|---|---|---|---|---|
+| 20 × 10 | 220 | 14 / 33 ms | 14% | 115 MB |
+| 50 × 10 | 550 | 15 / 96 ms | 27% | 119 MB |
+| 100 × 10 | 1.100 | 52 / 310 ms | 41% | 141 MB |
+| 20 × 50 | 1.020 | 35 / 270 ms | 35% | 125 MB |
+
+Er waren geen fouten en geen verbroken verbindingen. quiz.ttenwolde.nl bleef de hele tijd snel (mediaan ±65 ms, max 0,2 s).
+
+**Wat de cijfers betekenen:**
+
+- Het geheugen is hier niet de grens, de CPU wel. Rond de 1.000 verbindingen loopt de vertraging op naar ±0,3 s.
+- Het testprogramma gebruikte zelf ook CPU. Echte spelers zitten op hun eigen telefoon, dus de echte grens ligt wat hoger.
+
+**Advies voor deze VPS:** `MAX_ROOMS=60` en `MAX_SOCKETS=800`. Dat zijn ook de standaardwaarden. Daarboven krijgen nieuwe hosts en spelers de melding "het is druk", en loopt de server niet vol.
+
+Bij een grotere VPS draai je de test opnieuw, met een server met `MULTI_ROOM=1` en een quiz in `quizzes-publiek/`:
+
+```bash
+node deploy/belastingtest.mjs http://127.0.0.1:PORT KAMERS SPELERS PID SECONDEN
+```
+
+Kies de waarden net onder het punt waar de p95 boven ±200 ms komt.
+
 ## Ontwikkelen
 
 ```bash
