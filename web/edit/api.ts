@@ -13,6 +13,16 @@ export const makeCall =
 
 export type Call = ReturnType<typeof makeCall>;
 
+/** Context-sleutel: nummer opzoeken op Spotify-URI (hoes, lengte), gezet door de editor. */
+export const LOOKUP = Symbol('lookup');
+export type Lookup = (uri: string) => Promise<{ cover?: string; trackMs?: number; title: string; artists: string[] } | undefined>;
+
+/** "https://open.spotify.com/intl-nl/track/ID?si=…" of "spotify:track:ID" → "spotify:track:ID" (anders ongewijzigd). */
+export function spotifyUri(v: string): string {
+  const id = v.trim().match(/(?:spotify:track:|open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/)([A-Za-z0-9]{22})/)?.[1];
+  return id ? `spotify:track:${id}` : v.trim();
+}
+
 /** "Queen, David Bowie" → ["Queen", "David Bowie"] */
 export const splitList = (v: string) => v.split(',').map((x) => x.trim()).filter(Boolean);
 

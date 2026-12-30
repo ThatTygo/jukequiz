@@ -9,7 +9,8 @@
   import type { Job } from '../server/jobs.ts';
   import { connect } from './socket.svelte.ts';
   import { saveHostKey } from './key.ts';
-  import { makeCall } from './edit/api.ts';
+  import { LOOKUP, makeCall, type Lookup } from './edit/api.ts';
+  import { setContext } from 'svelte';
   import QuestionCard from './edit/QuestionCard.svelte';
   import SongFields from './edit/SongFields.svelte';
   import Icon from './Icon.svelte';
@@ -22,6 +23,7 @@
   socket.once('state', () => saveHostKey(key));
   socket.on('fatal', () => saveHostKey(''));
   const call = makeCall(socket);
+  setContext<Lookup>(LOOKUP, (uri) => call('track', { uri }));
 
   type Entry = { file: string; title: string; rounds: number; questions: number; modified: number };
   let list = $state<Entry[]>([]);

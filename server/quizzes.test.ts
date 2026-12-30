@@ -70,3 +70,12 @@ test('editor: non-admins cannot use Claude, prep or the server defaults; only th
   assert.deepEqual(list.quizzes.map((q) => q.file), store.listFiles(other));
   await assert.rejects(handleEdit({ action: 'read', file: 'hernoemd.json' }, hooks), /niet gevonden/); // van "me"
 });
+
+test('spotifyUri accepts links and URIs', async () => {
+  const { spotifyUri } = await import('../web/edit/api.ts');
+  const id = '4uLU6hMCjMI75M1A2tKUQC';
+  assert.equal(spotifyUri(`https://open.spotify.com/intl-nl/track/${id}?si=abc`), `spotify:track:${id}`);
+  assert.equal(spotifyUri(`https://open.spotify.com/track/${id}`), `spotify:track:${id}`);
+  assert.equal(spotifyUri(` spotify:track:${id} `), `spotify:track:${id}`);
+  assert.equal(spotifyUri('iets anders'), 'iets anders');
+});

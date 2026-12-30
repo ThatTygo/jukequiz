@@ -97,6 +97,11 @@ export async function handleEdit(msg: { action: string; [k: string]: any }, hook
       return (await searchTracks(String(msg.query ?? ''))).map((t) => toSong(t, 0, 20000));
     case 'enrich':
       return enrich(msg.song as Song, !!msg.withLyrics);
+    case 'track': {
+      // Andere Spotify-link ingevuld in de editor: hoes en lengte van dat nummer.
+      const t = await trackByUri(String(msg.uri ?? ''));
+      return t && { cover: t.cover, trackMs: t.durationMs, title: t.title, artists: t.artists };
+    }
     default:
       throw new Error(`Onbekende editor-actie: ${msg.action}`);
   }
